@@ -36,12 +36,12 @@ def test_hero_montage_has_no_embedded_letterbox(name, ext):
 
 
 @pytest.mark.parametrize('name', ('hero-wide', 'hero-wide-720', 'hero-tall'))
-def test_hero_poster_shows_the_amphibious_machine_frame(name):
-    """Перевіряє поставлений файл: зміна лише константи збірки тест не задовольнить."""
+def test_hero_poster_matches_the_worksite_frame(name):
+    """Перевіряє постер за декодованим кадром поставленого кліпу."""
     reference = frame(VIDEO / f'{name}.mp4', 7.2)
     poster = Image.open(VIDEO / f'{name}.webp').convert('RGB').resize(reference.size)
     difference = np.abs(np.asarray(poster, dtype=float) - np.asarray(reference, dtype=float)).mean()
-    assert difference < 8, f'{name}: постер не відповідає кадру амфібії, MAE={difference:.2f}'
+    assert difference < 8, f'{name}: постер не відповідає кадру робіт, MAE={difference:.2f}'
 
 
 @pytest.mark.parametrize('ext', ('webp', 'mp4', 'webm'))
@@ -58,18 +58,19 @@ def test_amphibious_clip_has_no_foreign_panel_above_the_sky(ext):
 def test_canonical_source_crops_stay_inside_visible_panels():
     media = runpy.run_path(str(ROOT / 'tools/media.py'))
     for parts, _, _ in media['BUILDS'].values():
-        for _, _, _, crop in parts:
+        for source, _, _, crop in parts:
             width, height, x, y = map(int, crop.split(':'))
+            source_width, source_height = (media['FIELD_SOURCES'][source][2]
+                                           if source in media['FIELD_SOURCES'] else (576, 1024))
             assert min(width, height) > 0 and min(x, y) >= 0
-            assert x + width <= 576 and y + height <= 1024
+            assert x + width <= source_width and y + height <= source_height
 
-    for source, _, _, crop in media['BUILDS']['hero-tall'][0]:
-        width, height, _, _ = map(int, crop.split(':'))
-        assert width * 16 == height * 9, f'{source}: портретний кроп спотворює пропорції'
-
-    sunset = next(part for part in media['BUILDS']['hero-tall'][0] if part[0] == 'sunset')
-    width, height, _, y = map(int, sunset[3].split(':'))
-    assert y >= 130 and y + height <= 893, 'sunset: кроп перетинає летербокс джерела'
+    for name, (parts, resolution, _) in media['BUILDS'].items():
+        out_width, out_height = map(int, resolution.split(':'))
+        for source, _, _, crop in parts:
+            if source in media['FIELD_SOURCES']:
+                width, height, _, _ = map(int, crop.split(':'))
+                assert width * out_height == height * out_width, f'{name}: кроп спотворює пропорції'
 
     amph = media['BUILDS']['proof-amph'][0][0]
     _, height, _, y = map(int, amph[3].split(':'))

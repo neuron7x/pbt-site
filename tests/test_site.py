@@ -247,9 +247,8 @@ def _lum(px):
 
 @pytest.mark.parametrize('theme', ['sky', 'precision'])
 @pytest.mark.parametrize('w,h,mobile', [(1440, 900, False), (390, 844, True)], ids=['desktop', 'phone'])
-def test_hero_lead_contrast_on_every_montage_frame(page_factory, w, h, mobile, theme):
-    """Підзаголовок героя на монтажі, обидві теми. Раніше Sky давала 2.2:1 на білому MAN.
-    10 точок монтажу, текст сховано, 90-й перцентиль яскравості фону під ним → ≥ 4.5:1."""
+def test_hero_lead_contrast_across_video_frames(page_factory, w, h, mobile, theme):
+    """Десять точок відео в обох темах, 90-й перцентиль яскравості фону під текстом → ≥ 4.5:1."""
     import io
     from PIL import Image
     pg = page_factory(w, h, mobile=mobile)
@@ -258,7 +257,7 @@ def test_hero_lead_contrast_on_every_montage_frame(page_factory, w, h, mobile, t
     pg.wait_for_timeout(1500)                                         # слова заголовка й підзаголовок з'являються по черзі
     fg = _lum([float(x) for x in re.findall(r'[\d.]+', pg.evaluate("getComputedStyle(document.querySelector('.hero__lead')).color"))[:3]])
     pg.add_style_tag(content='.hero__lead{color:transparent!important;text-shadow:none!important}')
-    worst, seeks = [], []
+    worst, seeks, frames = [], [], set()
     for k in range(10):
         ok = pg.evaluate(f"""async () => {{ const v = document.getElementById('heroVideo'), to = ms => new Promise(r => setTimeout(r, ms));
             if (v.readyState < 1) await Promise.race([new Promise(r => v.addEventListener('loadedmetadata', r, {{once: true}})), to(4000)]);
@@ -266,11 +265,18 @@ def test_hero_lead_contrast_on_every_montage_frame(page_factory, w, h, mobile, t
             return await Promise.race([new Promise(r => v.addEventListener('seeked', () => r(1), {{once: true}})), to(3000).then(() => 0)]) }}""")
         seeks.append(ok)
         pg.wait_for_timeout(250)
+        frames.add(pg.locator('#heroVideo').evaluate("""video => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 32;
+            canvas.height = 18;
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL();
+        }"""))
         im = Image.open(io.BytesIO(pg.screenshot(clip=pg.locator('.hero__lead').bounding_box()))).convert('RGB').resize((80, 16))
         ls = sorted(_lum(px) for px in im.get_flattened_data()); bg = ls[int(len(ls) * .9)]
         worst.append(round((max(fg, bg) + .05) / (min(fg, bg) + .05), 2))
     assert sum(seeks) == 10, f'seeked прийшов {sum(seeks)}/10 — вимір не по різних кадрах'   # сетер currentTime повертає записане й без seek
-    assert len(set(worst)) >= 5, worst                              # різні кадри → різний фон
+    assert len(frames) >= 5, f'отримано лише {len(frames)} різних декодованих кадрів'
     assert min(worst) >= 4.5, worst
 
 

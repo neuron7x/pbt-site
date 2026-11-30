@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
-"""Відео сайту з канонічних кліпів клієнта (TikTok @poltavabudtehnika) — детерміновано, лише ffmpeg.
+"""Відео сайту з локальних оригіналів ПЛЕЙНБУД і TikTok @poltavabudtehnika, лише FFmpeg.
 references/ (не версіюється; імена → docs/PROVENANCE.md):
-  compilation.mp4 = 7589580903878380856   hyundai.mp4 = 7587032869399301432   sunset.mp4 = 7688658909661334805
+  compilation.mp4 = 7589580903878380856   sunset.mp4 = 7688658909661334805
   amph3.mp4 = 7625991020492098837 (три смуги)  longreach.mp4 = 7579201889854606604   trailer.mp4 = 7638993833958722837
-  night.mp4 = 7600714811185401108   winter.mp4 = 7588156683126459659   snowjcb.mp4 = 7604826347097050375
+  night.mp4 = 7600714811185401108   winter.mp4 = 7588156683126459659
 Вихід: web/media/video/<name>.mp4 + .webm + .webp (постер).
 Кодування (25.11.2026): шматки — проміжні без втрат (qp 0), тож фінальний файл має одне покоління втрат, а не два;
-H.264 і VP9 — у два проходи на цільовому бітрейті. Вимір на hero-wide проти еталона без втрат, той самий розмір:
-VP9 36,55 → 37,60 дБ PSNR (SSIM 0,9623 → 0,9697), H.264 36,31 → 36,72 дБ (SSIM 0,9667 → 0,9688). docs/PROVENANCE.md. Усі кадри вихідні 576×1024; кропи прибирають накладені написи.
+H.264 і VP9 — у два проходи на цільовому бітрейті. Кропи TikTok з вихідних кадрів 576×1024 прибирають написи.
 Якщо є references/sr/<name>.mp4 (tools/sr.py, Real-ESRGAN ×2) — беремо його, кропи множимо на 2.
 SR не відновлює доказово справжні деталі; розмір виходу не є роздільністю оригінальної зйомки."""
 import argparse
+from hashlib import sha256
 import subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REF = ROOT / 'references'
+FIELD_REF = REF / 'field'
 OUT = ROOT / 'web' / 'media' / 'video'
 X264 = ['-c:v', 'libx264', '-threads', '2', '-preset', 'slow', '-tune', 'film', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', '-r', '30']
 VP9 = ['-c:v', 'libvpx-vp9', '-threads', '2', '-row-mt', '1', '-tile-columns', '2', '-an', '-r', '30']
@@ -23,6 +24,8 @@ VP9 = ['-c:v', 'libvpx-vp9', '-threads', '2', '-row-mt', '1', '-tile-columns', '
 
 def src(name):
     """(шлях, множник кропу): SR-версія ×2, якщо є, інакше оригінал."""
+    if name in FIELD_SOURCES:
+        return str(FIELD_REF / FIELD_SOURCES[name][0]), 1
     sr = REF / 'sr' / f'{name}.mp4'
     if sr.exists():
         return str(sr), 2
@@ -39,21 +42,28 @@ def k_crop(crop, k):
 LUT = ROOT / 'config' / 'pbt-look.cube'   # tools/lut.py; після SR кадри чисті — look на 90 % (було 75 % через блоковий шум)
 GRADE = ('normalize=blackpt=black:whitept=white:smoothing=24:independence=0:strength=0.5,split[a][b];'
          f'[b]lut3d=file={LUT}:interp=tetrahedral[g];[a][g]blend=all_mode=normal:all_opacity=0.9,hqdn3d=0.8:0.8:2:2,unsharp=13:13:0.18:5:5:0')   # SR вже дає край; cas + clarity 0.30 давали ореоли й «акварель» (огляд 08.10)
+FIELD_GRADE = ('colorspace=all=bt709:range=tv:format=yuv420p,hqdn3d=0.45:0.55:1.15:1.35,'
+               'unsharp=5:5:0.13:5:5:0')
+FIELD_COLOR = ['-colorspace', 'bt709', '-color_trc', 'bt709', '-color_primaries', 'bt709', '-color_range', 'tv']
 
 
 def seg(name, ss, to, vf, out):
     path, _ = src(name)
+    field = name in FIELD_SOURCES
+    filters = f'{FIELD_GRADE},{vf}' if field else f'{vf},{GRADE}'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-threads', '2', '-filter_complex_threads', '1', '-ss', str(ss), '-to', str(to), '-i', path,
-                    '-filter_complex', f'{vf},{GRADE}', '-c:v', 'libx264', '-threads', '2', '-preset', 'ultrafast', '-qp', '0',
-                    '-pix_fmt', 'yuv420p', '-an', '-r', '30', str(out)], check=True)   # проміжний без втрат
+                    '-filter_complex', filters, '-c:v', 'libx264', '-threads', '2', '-preset', 'ultrafast', '-qp', '0',
+                    '-pix_fmt', 'yuv420p', '-an', '-r', '30', *(FIELD_COLOR if field else ()), str(out)], check=True)
 
 
 def poster(name):
-    """Амфібія в герої замість першого кадру з демонтованим дахом."""
-    timestamp = HERO_POSTER_TIME if name.startswith('hero-') else 0.4
+    """Кадр з готового кліпу в тих самих пропорціях."""
+    hero = name.startswith('hero-')
+    timestamp = HERO_POSTER_TIME if hero else 0.4
+    resize = ['-vf', r'scale=min(1120\,iw):-2:flags=lanczos', '-filter_threads', '1'] if hero else []
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-threads', '1', '-ss', str(timestamp),
-                    '-i', str(OUT / f'{name}.mp4'), '-frames:v', '1', '-threads', '1',
-                    '-c:v', 'libwebp', '-quality', '80', str(OUT / f'{name}.webp')], check=True)
+                    '-i', str(OUT / f'{name}.mp4'), '-frames:v', '1', '-threads', '1', *resize,
+                    '-c:v', 'libwebp', '-quality', '74' if hero else '80', str(OUT / f'{name}.webp')], check=True)
 
 
 def build(name, parts, scale, cap):
@@ -67,11 +77,12 @@ def build(name, parts, scale, cap):
             lines.append(f"file '{f}'")
         lst.write_text('\n'.join(lines))
         base = ['ffmpeg', '-v', 'error', '-y', '-threads', '2', '-f', 'concat', '-safe', '0', '-i', str(lst)]
+        color = FIELD_COLOR if all(s in FIELD_SOURCES for s, *_ in parts) else []
         kh, kv = TARGET_KBPS.get(name, (round(cap * 970), round(cap * 740)))
-        h264 = base + X264 + ['-b:v', f'{kh}k', '-maxrate', f'{round(kh * 1.65)}k', '-bufsize', f'{kh * 3}k', '-passlogfile', str(Path(td) / 'x264')]
+        h264 = base + X264 + color + ['-b:v', f'{kh}k', '-maxrate', f'{round(kh * 1.65)}k', '-bufsize', f'{kh * 3}k', '-passlogfile', str(Path(td) / 'x264')]
         subprocess.run(h264 + ['-pass', '1', '-f', 'null', '/dev/null'], check=True)
         subprocess.run(h264 + ['-pass', '2', str(OUT / f'{name}.mp4')], check=True)
-        vp9 = base + VP9 + ['-deadline', 'good', '-cpu-used', '1', '-auto-alt-ref', '1', '-lag-in-frames', '25', '-b:v', f'{kv}k',
+        vp9 = base + VP9 + color + ['-deadline', 'good', '-cpu-used', '2' if color else '1', '-auto-alt-ref', '1', '-lag-in-frames', '25', '-b:v', f'{kv}k',
                             '-passlogfile', str(Path(td) / 'vp9')]
         subprocess.run(vp9 + ['-pass', '1', '-f', 'null', '/dev/null'], check=True)
         subprocess.run(vp9 + ['-pass', '2', str(OUT / f'{name}.webm')], check=True)
@@ -83,21 +94,23 @@ def build(name, parts, scale, cap):
 
 W = '576:324:0:350'            # ландшафтна смуга з портретного кадру
 HERO_POSTER_TIME = 7.2
-# Межі перевірено на оригіналі 576×1024: sunset має чорні рядки 0–128 і 894–1023.
-# Вікно sunset точно 9:16; воно не розтягує зображення й не включає чорні смуги.
-HERO_TALL_CROPS = {'sunset': '414:736:80:144', 'hyundai': '432:768:32:64'}
 # Середня панель amph3 займає y=353…669; старий y=340 захоплював сусідню панель.
 PROOF_AMPH_CROP = '552:310:12:356'
-HERO = [('compilation', 3.0, 5.8, None), ('compilation', 36.0, 39.5, None), ('compilation', 27.0, 29.0, None), ('compilation', 12.0, 14.5, None),
-        ('sunset', 6.0, 9.0, None), ('hyundai', 4.0, 7.0, None)]
+FIELD_SOURCES = {
+    'field-earth': ('video_12@30-11-2026_11-41-47.mp4', 'e63cbe8b1c3615d005e983168f6ca2ca58cd993d8d66024bdae867ac603b8766', (1280, 720)),
+    'field-trailer': ('video_13@30-11-2026_11-41-47.mp4', 'f2e1adcee711d473aee765709ba18e3641d3081db9afa7442a82e59f0b00e8b8', (1280, 720)),
+    'field-water-wide': ('video_31@30-11-2026_11-41-48.mp4', '4d2e9869a0766c834de696319de2d7f12e9c052409e02221138bdedbc746a14b', (1280, 720)),
+    'field-water-tall': ('video_32@30-11-2026_11-41-48.mp4', '0ffa35c4f4394920b0a51021732da4998accb5a01c14b8928ceeb17c2730211e', (720, 1280)),
+}
+HERO_WIDE = [('field-water-wide', 7.2, 24.0, '1280:720:0:0')]
 JOB, J = '960:540', 1.6
 BUILDS = {
-    'hero-wide': ([(s, a, b, W if s != 'hyundai' else '576:324:0:330') for s, a, b, _ in HERO], '1920:1080', 4.5),
-    'hero-wide-720': ([(s, a, b, W if s != 'hyundai' else '576:324:0:330') for s, a, b, _ in HERO], '1280:720', 2.2),
-    'hero-tall': ([(s, a, b, HERO_TALL_CROPS.get(s, '576:1024:0:0')) for s, a, b, _ in HERO], '720:1280', 3),
+    'hero-wide': (HERO_WIDE, '1920:1080', 2.8),
+    'hero-wide-720': (HERO_WIDE, '1280:720', 1.75),
+    'hero-tall': ([('field-water-tall', 11.5, 28.3, '720:1280:0:0')], '720:1280', 1.75),
     'job-voda': ([('compilation', 36.0, 40.0, W)], JOB, J),
-    'job-zemlia': ([('snowjcb', 2.0, 8.0, '498:280:39:240')], JOB, J),
-    'job-trans': ([('trailer', 12.0, 17.0, '576:324:0:180')], JOB, J),
+    'job-zemlia': ([('field-earth', 6.0, 12.0, '1280:720:0:0')], JOB, 1.05),
+    'job-trans': ([('field-trailer', 18.0, 24.0, '1280:720:0:0')], JOB, 1.05),
     'job-lis': ([('compilation', 12.0, 14.5, W), ('compilation', 16.0, 18.0, W)], JOB, J),
     'job-demont': ([('compilation', 3.0, 9.0, '576:324:0:300')], JOB, J),
     'proof-amph': ([('amph3', 0.5, 6.5, PROOF_AMPH_CROP)], JOB, J),
@@ -111,23 +124,32 @@ BUILDS = {
 
 POSTERS = True
 # цільовий бітрейт (кбіт/с) = розмір попереднього файлу: якість порівнюється на тому самому бюджеті ваги
-TARGET_KBPS = {'hero-tall': (2741, 2430), 'job-voda': (1815, 1370), 'job-zemlia': (1747, 1588), 'job-lis': (1722, 1812), 'job-demont': (1648, 1426), 'proof-amph': (1760, 1419), 'proof-long': (1707, 1149), 'proof-night': (1239, 745), 'proof-winter': (1606, 1583), 'proof-sunset': (526, 634)}
+TARGET_KBPS = {'job-voda': (1815, 1370), 'job-lis': (1722, 1812), 'job-demont': (1648, 1426), 'proof-amph': (1760, 1419), 'proof-long': (1707, 1149), 'proof-night': (1239, 745), 'proof-winter': (1606, 1583), 'proof-sunset': (526, 634)}
 
 
 def main():
-    global REF, OUT, POSTERS
+    global REF, FIELD_REF, OUT, POSTERS
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--reference-dir', type=Path, default=REF, help='тека вихідних кліпів, лише читання')
+    parser.add_argument('--field-dir', type=Path, help='тека оригіналів ПЛЕЙНБУД (типово field у --reference-dir)')
     parser.add_argument('--only', nargs='+', choices=BUILDS, help='генерувати лише названі кліпи')
     parser.add_argument('--out-dir', type=Path, default=OUT, help='куди писати (за замовчуванням web/media/video)')
     parser.add_argument('--no-posters', action='store_true', help='не перезаписувати постери .webp (їхні sha256 закріплено)')
     parser.add_argument('--posters-only', action='store_true', help='постери з готових mp4 без перекодування відео')
     args = parser.parse_args()
     REF = args.reference_dir.resolve()
+    FIELD_REF = args.field_dir.resolve() if args.field_dir else REF / 'field'
     OUT = args.out_dir.resolve()
     POSTERS = not args.no_posters
+    names = args.only or BUILDS
+    if not args.posters_only:
+        sources = {source for name in names for source, *_ in BUILDS[name][0]}
+        for source in sorted(sources & FIELD_SOURCES.keys()):
+            path = Path(src(source)[0])
+            if not path.is_file() or sha256(path.read_bytes()).hexdigest() != FIELD_SOURCES[source][1]:
+                parser.error(f'відсутнє джерело або не збігається SHA-256: {path}')
     OUT.mkdir(parents=True, exist_ok=True)
-    for name in args.only or BUILDS:
+    for name in names:
         if args.posters_only:
             poster(name)
         else:
