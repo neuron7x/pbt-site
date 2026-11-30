@@ -226,6 +226,11 @@ def css_block():
     sw, sh = FRAMES['count'] * FW * CELL, FH * CELL
     mobile = MOBILE_SCALE
     fw, body_h = FW * CELL, BODY * CELL
+    # Рамка гака з вантажем охоплює будівельника разом із розгойдуванням. WebKit (Safari/iOS) обрізає композитний шар
+    # анімованого ::after межами предка з filter:drop-shadow — без цього від будівельника лишалось 19,5 px (63…82,5).
+    # Висота: верх вантажу 63 + кадр sh + запас 8 на load-catch; ширина: ±4° розгойдування навколо (50%, −4 px)
+    # зсуває низ кадру на sh·sin4° ≈ 6 px, кадр 32 px з відступом −19 → потрібно ≥ 2·(19 + 6) = 50, беремо 56.
+    HANG_H, HANG_W = 63 + sh + 8, 56
     rules = f'''{BEGIN}
 /* кран-глибиномір: сталевий канат виходить просто з гусениці прогресу, на ньому гакова підвіска. Гак опускається з прокруткою;
    унизу сторінки підчіплює будівельника за підвіс і підіймає його, коли гортаєш назад (махає, губить монети). Клік по вантажу — він
@@ -235,12 +240,12 @@ P .gauge{{--crane-h:{travel};top:calc(var(--nav-h,64px) + 21px);transform:none;h
 P .track.is-up ~ .gauge{{top:21px}}
 P .gauge__scale{{opacity:1;z-index:2;width:11px;height:7px;top:-7px;bottom:auto;left:50%;margin-left:-5.5px;background:linear-gradient(90deg,#11161C,#56606C 16%,#C9D1DA 40%,#F4F6F8 50%,#8D98A4 66%,#343C46 90%,#11161C);clip-path:polygon(0 0,100% 0,78% 100%,22% 100%)}}
 P .gauge__scale i,P .gauge__stops,P .s-cine.is-pinned .cine__rail{{display:none}}
-P .gauge__float{{z-index:1;width:44px;height:82.5px;margin:0 0 0 -22px;border-radius:0;background:{uri(HOOK)} center/44px 82.5px no-repeat;box-shadow:none;filter:drop-shadow(0 5px 6px rgba(2,7,22,.6));transition:transform {move}}}
-P .gauge__float::before{{content:"";position:absolute;left:50%;bottom:calc(100% - 5px);width:5px;margin-left:-2.5px;height:calc(var(--crane-h) + 12px);background:{uri(ROPE)} center bottom/5px 7.5px repeat-y}}
+P .gauge__float{{z-index:1;width:44px;height:82.5px;margin:0 0 0 -22px;border-radius:0;background:{uri(HOOK)} center top/44px 82.5px no-repeat;box-shadow:none;filter:drop-shadow(0 5px 6px rgba(2,7,22,.6));transition:transform {move}}}
+P .gauge__float::before{{content:"";position:absolute;left:50%;top:calc(-7px - var(--crane-h));width:5px;margin-left:-2.5px;height:calc(var(--crane-h) + 12px);background:{uri(ROPE)} center bottom/5px 7.5px repeat-y}}
 P .gauge::after,P .gauge.has-load .gauge__float::after{{content:"";position:absolute;left:50%;width:{fw}px;margin-left:-19px;background:{uri(sheet())} {px(FRAMES['idle'])} 0/{sw}px {sh}px no-repeat}}
 P .gauge::after{{top:calc(100% + 63px);height:{body_h}px;filter:drop-shadow(0 3px 4px rgba(2,7,22,.5))}}
 P .gauge.has-load::after{{display:none}}
-P .gauge.has-load .gauge__float{{cursor:pointer}}
+P .gauge.has-load .gauge__float{{cursor:pointer;width:{HANG_W}px;height:{HANG_H}px;margin-left:-{HANG_W // 2}px}}
 /* підхоплення: вантаж пружинить на гаку, далі гойдається */
 P .gauge.has-load .gauge__float::after{{top:63px;height:{sh}px;background-position-x:{px(FRAMES['hang'])};transform-origin:50% -4px;animation:load-catch .5s cubic-bezier(.3,1.7,.5,1) both,load-sway 2.6s ease-in-out .5s infinite alternate}}
 P .gauge.has-load.is-lifting .gauge__float::after{{animation:load-sway 2.6s ease-in-out infinite alternate,load-wave .64s steps({WAVE_STEPS}) infinite}}
