@@ -227,7 +227,7 @@
   });
 
   /* ───── ГЕРОЙ ───── */
-  const sHero = $('.s-hero'), hero = $('#hero'), hVideo = $('#heroVideo'), hCenter = $('#heroCenter'), water = $('#heroWater'), spark = $('#spark');
+  const sHero = $('.s-hero'), hero = $('#hero'), hVideo = $('#heroVideo'), hCenter = $('#heroCenter'), spark = $('#spark');
   /* слова заголовка розмічено в HTML: перезапис DOM після JS створював новий кандидат LCP (simulate: render delay 4,7 с) */
   let heroTop = 0, heroBottom = 0, heroTravel = 0;
   let syncHeroVideo = () => {}, syncHeroLogo = () => {};
@@ -243,12 +243,12 @@
       const cp = seg(p, .35, .8);
       hCenter.style.opacity = (1 - cp).toFixed(3);
       hCenter.style.transform = `translate3d(0,calc(-50% - ${(cp * 90).toFixed(1)}px),0) scale(${(1 - .06 * cp).toFixed(4)})`;
-      water.style.setProperty('--wl', (seg(p, .45, .985) * 1.04).toFixed(4));
+      hero.style.setProperty('--wl', (seg(p, .45, .985) * 1.04).toFixed(4));
     } else {
       // Пауза посеред прокручування не залишає заголовок прозорим при поверненні нагору.
       hCenter.style.removeProperty('opacity'); hCenter.style.removeProperty('transform');
       if (hVideo) hVideo.style.removeProperty('transform');
-      water.style.removeProperty('--wl');
+      hero.style.removeProperty('--wl');
     }
   }
   /* блиски на воді — canvas, лише повна якість і лише поки герой у кадрі */

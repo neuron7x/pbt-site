@@ -112,6 +112,14 @@ def test_hero_video_plays_and_scene_dives(page_factory):
     pg.evaluate('scrollTo({top: innerHeight * 1.65, behavior: "instant"})'); pg.wait_for_timeout(300)
     wl2 = float(pg.evaluate('getComputedStyle(document.getElementById("heroWater")).getPropertyValue("--wl")'))
     assert wl2 > 0.9, wl2
+    # Перехід показує початок «Робіт», поки відео ще виходить із в’юпорту.
+    transition = pg.evaluate('''() => {
+      const hero = document.querySelector('#hero').getBoundingClientRect();
+      const edge = document.querySelector('#heroWater').getBoundingClientRect();
+      return {coverage: (hero.bottom - edge.top) / hero.height,
+              nextSection: document.querySelector('#roboty').getBoundingClientRect().top / innerHeight};
+    }''')
+    assert 0 < transition['coverage'] <= .25 and transition['nextSection'] <= .65, transition
     assert pg.evaluate('document.getElementById("heroVideo").paused') is True   # поза кадром відео не крутиться
     assert pg.evaluate('document.getElementById("gauge").classList.contains("is-on")')
 
