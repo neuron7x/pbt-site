@@ -47,7 +47,8 @@ def restore(model, name, field_dir, out_dir):
     with tempfile.TemporaryDirectory(prefix=f'.{name}-', dir=out_dir) as staging:
         rendered = Path(staging) / target.name
         decode_cmd = FFMPEG + ['-ss', str(start), '-i', str(source), '-map', '0:v:0', '-filter_threads', '1',
-                               '-vf', PREFILTER + ',fps=30', '-frames:v', str(count), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']
+                               '-vf', PREFILTER + ',fps=30', '-fps_mode', 'passthrough', '-frames:v', str(count),
+                               '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']
         encode_cmd = FFMPEG + ['-f', 'rawvideo', '-pixel_format', 'rgb24', '-video_size', f'{width*2}x{height*2}',
                                '-framerate', '30', '-i', '-', '-an', '-filter_threads', '1',
                                '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',

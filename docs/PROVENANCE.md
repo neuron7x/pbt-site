@@ -59,6 +59,30 @@ python3 tools/media.py --restored-dir references/restored \
   --only job-zemlia job-trans hero-tall hero-wide-720 hero-wide
 ```
 
+#### 4K майстри
+
+`tools/field_cinema.py` відновлює ті самі фрагменти з вихідного декоду за допомогою Real-ESRGAN general x4v3 і RealESRGAN_x2plus. RRDB ×2 уточнює контури в ділянках, де вони узгоджені з вихідним кадром. Високочастотний залишок із ×4 додається на сітці UHD, 3840×2160 або 2160×3840. Це оцінювання текстур із наданої зйомки 1280×720 або 720×1280. [Модель RRDB ×2](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.1)
+
+Оптичний потік узгоджує сусідні залишки в обох напрямках. При перекритті або зміні світла вага сусіднього кадру зменшується. За невідповідності напряму або сили деталей повторна інференція використовує дзеркальну орієнтацію, а покадровий контроль може послабити залишок. Геометрія і послідовність кадрів беруться зі зйомки. Глобальне освітлення, тіні, відбиття та оптична глибина збережені за кадрами.
+
+Точний seek може залишати першу мітку кадру ненульовою. Декодер із `-fps_mode passthrough` передає справжній порядок кадрів. Для двох первинних рендерів із початковим дублем `tools/cinema_splice.py` зберігає 172 зіставлені кадри й додає 8 повторно відновлених кадрів із кінця джерела. Попередній варіант, хеші й виміри зберігаються в аудиті. Верифікатор перевіряє всі PTS і не підганяє час нового майстра під старий.
+
+Для відновлення перерваного HEVC-рендера `tools/field_cinema.py --from-frame` запускає декодування з розігрівом на двох сусідніх кадрах. `tools/cinema_checkpoint.py` зберігає байти справних пакетів, звіряє параметри HEVC, відтворює шкалу PTS/DTS та перевіряє результат повторним читанням. `tools/cinema_controls.py` звіряє кадри з тим самим моментом вихідника та перевіряє чутливість детекторів до штучно внесених зсуву, дубля, мерехтіння й шуму.
+
+Грейд через OCIO Studio Config 4.0.0 використовує зворотний ACES 2.0 SDR Output Transform, налаштування сцени в ACEScg і прямий Rec.1886/Rec.709 Output Transform. Майстри збережено в HEVC Main10. PQ-версії перераховують SDR-майстри до опорного білого 203 ніти. [ACES 2.0](https://github.com/AcademySoftwareFoundation/OpenColorIO-Config-ACES/releases/tag/v4.0.0) · [ITU-R BT.2408-8 §5.1.2](https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-BT.2408-8-2024-PDF-E.pdf)
+
+```sh
+python3 -m pip install --target /tmp/plainbud-ocio opencolorio==2.5.0
+PYTHONPATH=/tmp/plainbud-ocio python3 tools/field_cinema.py \
+  --field-dir references/field --out-dir references/uhd
+python3 tools/cinema_verify.py --field-dir references/field \
+  --prior-dir references/restored --master-dir references/uhd --report /tmp/plainbud-uhd.json
+python3 tools/media.py --restored-dir references/uhd \
+  --only job-zemlia job-trans hero-tall hero-wide-720 hero-wide
+```
+
+Окремі 10-бітні PQ-файли створює `tools/cinema_pq.py` із перевіркою потоку після кодування.
+
 ### Кліпи з TikTok
 
 | Вихід `web/media/video/` | Джерело (TikTok id) | Фрагменти, кроп |

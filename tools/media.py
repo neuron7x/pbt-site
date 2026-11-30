@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REF = ROOT / 'references'
 RESTORED_REF = REF / 'restored'
+RESTORED_SCALE = 2
 OUT = ROOT / 'web' / 'media' / 'video'
 X264 = ['-c:v', 'libx264', '-threads', '2', '-preset', 'slow', '-tune', 'film', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', '-r', '30']
 VP9 = ['-c:v', 'libvpx-vp9', '-threads', '2', '-row-mt', '1', '-tile-columns', '2', '-an', '-r', '30']
@@ -26,7 +27,7 @@ VP9 = ['-c:v', 'libvpx-vp9', '-threads', '2', '-row-mt', '1', '-tile-columns', '
 def src(name):
     """(шлях, множник кропу): SR-версія ×2, якщо є, інакше оригінал."""
     if name in FIELD_SOURCES:
-        return str(RESTORED_REF / f'{name}.mp4'), 2
+        return str(RESTORED_REF / f'{name}.mp4'), RESTORED_SCALE
     sr = REF / 'sr' / f'{name}.mp4'
     if sr.exists():
         return str(sr), 2
@@ -74,7 +75,11 @@ def build(name, parts, scale, cap):
         lines = []
         for i, (s, a, b, crop) in enumerate(parts):
             f = Path(td) / f'{i:02d}.mp4'
-            seg(s, a, b, f'crop={k_crop(crop, src(s)[1])},scale={scale}:flags=lanczos,setsar=1', f)
+            _, factor = src(s)
+            resize = f'scale={scale}:flags=lanczos'
+            if s in FIELD_SOURCES and factor == 3:
+                resize = f'zscale={scale}:filter=lanczos:dither=error_diffusion,format=yuv420p'
+            seg(s, a, b, f'crop={k_crop(crop, factor)},{resize},setsar=1', f)
             lines.append(f"file '{f}'")
         lst.write_text('\n'.join(lines))
         base = ['ffmpeg', '-v', 'error', '-y', '-threads', '2', '-f', 'concat', '-safe', '0', '-i', str(lst)]
@@ -132,15 +137,19 @@ TARGET_KBPS = {'hero-wide': (4180, 3480), 'hero-tall': (2750, 2440),
 
 def check_restored(cuts):
     manifest = json.loads((RESTORED_REF / 'manifest.json').read_text(encoding='utf-8'))
+    scale = manifest.get('scale', 2)
+    if type(scale) is not int or scale not in (2, 3):
+        raise ValueError('Масштаб польового майстра має бути ×2 або ×3')
     for name, start, end in sorted(cuts):
         filename, source_sha, (width, height) = FIELD_SOURCES[name]
         path = Path(src(name)[0])
         item = manifest['clips'][name]
         expected = {'source': filename, 'source_sha256': source_sha, 'start': start, 'end': end,
-                    'width': width * 2, 'height': height * 2, 'frames': round((end - start) * 30),
+                    'width': width * scale, 'height': height * scale, 'frames': round((end - start) * 30),
                     'file': path.name, 'bytes': path.stat().st_size, 'sha256': digest(path)}
         if any(item.get(key) != value for key, value in expected.items()):
             raise ValueError(f'{path}: джерело, межі або SHA-256 майстра не збігаються')
+    return scale
 
 
 def digest(path):
@@ -152,7 +161,7 @@ def digest(path):
 
 
 def main():
-    global REF, RESTORED_REF, OUT, POSTERS
+    global REF, RESTORED_REF, RESTORED_SCALE, OUT, POSTERS
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--reference-dir', type=Path, default=REF, help='тека вихідних кліпів, лише читання')
     parser.add_argument('--restored-dir', type=Path, help='тека майстрів і manifest.json (типово restored у --reference-dir)')
@@ -170,7 +179,7 @@ def main():
         cuts = {(source, start, end) for name in names for source, start, end, _ in BUILDS[name][0] if source in FIELD_SOURCES}
         if cuts:
             try:
-                check_restored(cuts)
+                RESTORED_SCALE = check_restored(cuts)
             except (KeyError, OSError, TypeError, ValueError) as error:
                 parser.error(str(error))
     OUT.mkdir(parents=True, exist_ok=True)
