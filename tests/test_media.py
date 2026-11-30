@@ -14,16 +14,21 @@ def dims(p):
     return s['width'], s['height']
 
 
-@pytest.mark.parametrize('name,wh', [('hero-wide', (1920, 1080)), ('hero-wide-720', (1280, 720)), ('hero-tall', (720, 1280))])
+@pytest.mark.parametrize('name,wh', [('hero-wide', (1920, 1080)), ('hero-wide-720', (1280, 720)), ('hero-tall', (1080, 1920))])
 def test_hero_resolution(name, wh):
     for ext in ('mp4', 'webm'):
         assert dims(V / f'{name}.{ext}') == wh, f'{name}.{ext}'
 
 
-def test_cards_are_960():
-    clips = sorted(p for p in V.glob('*.mp4') if p.stem.startswith(('job-', 'proof-')))
+@pytest.mark.parametrize('ext', ('mp4', 'webm'))
+def test_card_resolutions(ext):
+    clips = sorted(p for p in V.glob(f'*.{ext}') if p.stem.startswith(('job-', 'proof-')))
     assert len(clips) == 11
-    bad = {p.stem: dims(p) for p in clips if dims(p) != (960, 540)}
+    restored = {'job-zemlia', 'job-trans'}
+    measured = {p.stem: dims(p) for p in clips}
+    assert restored <= measured.keys()
+    bad = {name: size for name, size in measured.items()
+           if size != ((1280, 720) if name in restored else (960, 540))}
     assert not bad, bad
 
 

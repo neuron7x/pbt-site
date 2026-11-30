@@ -11,12 +11,13 @@ H.264 і VP9 — у два проходи на цільовому бітрейт
 SR не відновлює доказово справжні деталі; розмір виходу не є роздільністю оригінальної зйомки."""
 import argparse
 from hashlib import sha256
+import json
 import subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REF = ROOT / 'references'
-FIELD_REF = REF / 'field'
+RESTORED_REF = REF / 'restored'
 OUT = ROOT / 'web' / 'media' / 'video'
 X264 = ['-c:v', 'libx264', '-threads', '2', '-preset', 'slow', '-tune', 'film', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', '-r', '30']
 VP9 = ['-c:v', 'libvpx-vp9', '-threads', '2', '-row-mt', '1', '-tile-columns', '2', '-an', '-r', '30']
@@ -25,7 +26,7 @@ VP9 = ['-c:v', 'libvpx-vp9', '-threads', '2', '-row-mt', '1', '-tile-columns', '
 def src(name):
     """(шлях, множник кропу): SR-версія ×2, якщо є, інакше оригінал."""
     if name in FIELD_SOURCES:
-        return str(FIELD_REF / FIELD_SOURCES[name][0]), 1
+        return str(RESTORED_REF / f'{name}.mp4'), 2
     sr = REF / 'sr' / f'{name}.mp4'
     if sr.exists():
         return str(sr), 2
@@ -42,16 +43,16 @@ def k_crop(crop, k):
 LUT = ROOT / 'config' / 'pbt-look.cube'   # tools/lut.py; після SR кадри чисті — look на 90 % (було 75 % через блоковий шум)
 GRADE = ('normalize=blackpt=black:whitept=white:smoothing=24:independence=0:strength=0.5,split[a][b];'
          f'[b]lut3d=file={LUT}:interp=tetrahedral[g];[a][g]blend=all_mode=normal:all_opacity=0.9,hqdn3d=0.8:0.8:2:2,unsharp=13:13:0.18:5:5:0')   # SR вже дає край; cas + clarity 0.30 давали ореоли й «акварель» (огляд 08.10)
-FIELD_GRADE = ('colorspace=all=bt709:range=tv:format=yuv420p,hqdn3d=0.45:0.55:1.15:1.35,'
-               'unsharp=5:5:0.13:5:5:0')
 FIELD_COLOR = ['-colorspace', 'bt709', '-color_trc', 'bt709', '-color_primaries', 'bt709', '-color_range', 'tv']
 
 
 def seg(name, ss, to, vf, out):
     path, _ = src(name)
     field = name in FIELD_SOURCES
-    filters = f'{FIELD_GRADE},{vf}' if field else f'{vf},{GRADE}'
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-threads', '2', '-filter_complex_threads', '1', '-ss', str(ss), '-to', str(to), '-i', path,
+    # Польовий майстер уже обрізаний до задокументованого фрагмента й має Rec.709.
+    filters = vf if field else f'{vf},{GRADE}'
+    trim = [] if field else ['-ss', str(ss), '-to', str(to)]
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-threads', '2', '-filter_complex_threads', '1', *trim, '-i', path,
                     '-filter_complex', filters, '-c:v', 'libx264', '-threads', '2', '-preset', 'ultrafast', '-qp', '0',
                     '-pix_fmt', 'yuv420p', '-an', '-r', '30', *(FIELD_COLOR if field else ()), str(out)], check=True)
 
@@ -82,7 +83,7 @@ def build(name, parts, scale, cap):
         h264 = base + X264 + color + ['-b:v', f'{kh}k', '-maxrate', f'{round(kh * 1.65)}k', '-bufsize', f'{kh * 3}k', '-passlogfile', str(Path(td) / 'x264')]
         subprocess.run(h264 + ['-pass', '1', '-f', 'null', '/dev/null'], check=True)
         subprocess.run(h264 + ['-pass', '2', str(OUT / f'{name}.mp4')], check=True)
-        vp9 = base + VP9 + color + ['-deadline', 'good', '-cpu-used', '2' if color else '1', '-auto-alt-ref', '1', '-lag-in-frames', '25', '-b:v', f'{kv}k',
+        vp9 = base + VP9 + color + ['-deadline', 'good', '-cpu-used', '3' if color else '1', '-auto-alt-ref', '1', '-lag-in-frames', '25', '-b:v', f'{kv}k',
                             '-passlogfile', str(Path(td) / 'vp9')]
         subprocess.run(vp9 + ['-pass', '1', '-f', 'null', '/dev/null'], check=True)
         subprocess.run(vp9 + ['-pass', '2', str(OUT / f'{name}.webm')], check=True)
@@ -105,12 +106,12 @@ FIELD_SOURCES = {
 HERO_WIDE = [('field-water-wide', 7.2, 24.0, '1280:720:0:0')]
 JOB, J = '960:540', 1.6
 BUILDS = {
-    'hero-wide': (HERO_WIDE, '1920:1080', 2.8),
-    'hero-wide-720': (HERO_WIDE, '1280:720', 1.75),
-    'hero-tall': ([('field-water-tall', 11.5, 28.3, '720:1280:0:0')], '720:1280', 1.75),
+    'hero-wide': (HERO_WIDE, '1920:1080', 4.4),
+    'hero-wide-720': (HERO_WIDE, '1280:720', 2.43),
+    'hero-tall': ([('field-water-tall', 11.5, 28.3, '720:1280:0:0')], '1080:1920', 3.1),
     'job-voda': ([('compilation', 36.0, 40.0, W)], JOB, J),
-    'job-zemlia': ([('field-earth', 6.0, 12.0, '1280:720:0:0')], JOB, 1.05),
-    'job-trans': ([('field-trailer', 18.0, 24.0, '1280:720:0:0')], JOB, 1.05),
+    'job-zemlia': ([('field-earth', 6.0, 12.0, '1280:720:0:0')], '1280:720', 1.84),
+    'job-trans': ([('field-trailer', 18.0, 24.0, '1280:720:0:0')], '1280:720', 1.84),
     'job-lis': ([('compilation', 12.0, 14.5, W), ('compilation', 16.0, 18.0, W)], JOB, J),
     'job-demont': ([('compilation', 3.0, 9.0, '576:324:0:300')], JOB, J),
     'proof-amph': ([('amph3', 0.5, 6.5, PROOF_AMPH_CROP)], JOB, J),
@@ -124,30 +125,54 @@ BUILDS = {
 
 POSTERS = True
 # цільовий бітрейт (кбіт/с) = розмір попереднього файлу: якість порівнюється на тому самому бюджеті ваги
-TARGET_KBPS = {'job-voda': (1815, 1370), 'job-lis': (1722, 1812), 'job-demont': (1648, 1426), 'proof-amph': (1760, 1419), 'proof-long': (1707, 1149), 'proof-night': (1239, 745), 'proof-winter': (1606, 1583), 'proof-sunset': (526, 634)}
+TARGET_KBPS = {'hero-wide': (4180, 3480), 'hero-tall': (2750, 2440),
+               'job-zemlia': (1750, 1470), 'job-trans': (1750, 1470),
+               'job-voda': (1815, 1370), 'job-lis': (1722, 1812), 'job-demont': (1648, 1426), 'proof-amph': (1760, 1419), 'proof-long': (1707, 1149), 'proof-night': (1239, 745), 'proof-winter': (1606, 1583), 'proof-sunset': (526, 634)}
+
+
+def check_restored(cuts):
+    manifest = json.loads((RESTORED_REF / 'manifest.json').read_text(encoding='utf-8'))
+    for name, start, end in sorted(cuts):
+        filename, source_sha, (width, height) = FIELD_SOURCES[name]
+        path = Path(src(name)[0])
+        item = manifest['clips'][name]
+        expected = {'source': filename, 'source_sha256': source_sha, 'start': start, 'end': end,
+                    'width': width * 2, 'height': height * 2, 'frames': round((end - start) * 30),
+                    'file': path.name, 'bytes': path.stat().st_size, 'sha256': digest(path)}
+        if any(item.get(key) != value for key, value in expected.items()):
+            raise ValueError(f'{path}: джерело, межі або SHA-256 майстра не збігаються')
+
+
+def digest(path):
+    digest_value = sha256()
+    with path.open('rb') as source:
+        for block in iter(lambda: source.read(1024 * 1024), b''):
+            digest_value.update(block)
+    return digest_value.hexdigest()
 
 
 def main():
-    global REF, FIELD_REF, OUT, POSTERS
+    global REF, RESTORED_REF, OUT, POSTERS
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--reference-dir', type=Path, default=REF, help='тека вихідних кліпів, лише читання')
-    parser.add_argument('--field-dir', type=Path, help='тека оригіналів ПЛЕЙНБУД (типово field у --reference-dir)')
+    parser.add_argument('--restored-dir', type=Path, help='тека майстрів і manifest.json (типово restored у --reference-dir)')
     parser.add_argument('--only', nargs='+', choices=BUILDS, help='генерувати лише названі кліпи')
     parser.add_argument('--out-dir', type=Path, default=OUT, help='куди писати (за замовчуванням web/media/video)')
     parser.add_argument('--no-posters', action='store_true', help='не перезаписувати постери .webp (їхні sha256 закріплено)')
     parser.add_argument('--posters-only', action='store_true', help='постери з готових mp4 без перекодування відео')
     args = parser.parse_args()
     REF = args.reference_dir.resolve()
-    FIELD_REF = args.field_dir.resolve() if args.field_dir else REF / 'field'
+    RESTORED_REF = args.restored_dir.resolve() if args.restored_dir else REF / 'restored'
     OUT = args.out_dir.resolve()
     POSTERS = not args.no_posters
     names = args.only or BUILDS
     if not args.posters_only:
-        sources = {source for name in names for source, *_ in BUILDS[name][0]}
-        for source in sorted(sources & FIELD_SOURCES.keys()):
-            path = Path(src(source)[0])
-            if not path.is_file() or sha256(path.read_bytes()).hexdigest() != FIELD_SOURCES[source][1]:
-                parser.error(f'відсутнє джерело або не збігається SHA-256: {path}')
+        cuts = {(source, start, end) for name in names for source, start, end, _ in BUILDS[name][0] if source in FIELD_SOURCES}
+        if cuts:
+            try:
+                check_restored(cuts)
+            except (KeyError, OSError, TypeError, ValueError) as error:
+                parser.error(str(error))
     OUT.mkdir(parents=True, exist_ok=True)
     for name in names:
         if args.posters_only:

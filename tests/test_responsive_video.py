@@ -6,7 +6,7 @@ from playwright.sync_api import expect
 def test_hero_reselects_format_on_rotation_and_keeps_playing(page_factory):
     page = page_factory(390, 844, mobile=True, dpr=1)
     video = page.locator("#heroVideo")
-    expect(video).to_have_js_property("videoHeight", 1280, timeout=10000)
+    expect(video).to_have_js_property("videoHeight", 1920, timeout=10000)
     page.wait_for_function("() => document.querySelector('#heroVideo').currentTime > 1")
     position = video.evaluate("node => node.currentTime")
 
@@ -18,7 +18,7 @@ def test_hero_reselects_format_on_rotation_and_keeps_playing(page_factory):
     assert video.locator("source").count() <= 2
 
     page.set_viewport_size({"width": 390, "height": 844})
-    expect(video).to_have_js_property("videoHeight", 1280, timeout=10000)
+    expect(video).to_have_js_property("videoHeight", 1920, timeout=10000)
     page.wait_for_function("() => !document.querySelector('#heroVideo').paused")
     assert video.locator("source").count() <= 2
 
