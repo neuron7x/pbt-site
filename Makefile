@@ -14,7 +14,7 @@ test-api:       ## лише API/безпека
 test-site:      ## лише браузерні тести
 	$(PY) -m pytest -q -p no:cacheprovider tests/test_site.py
 
-media:          ## відео героя/робіт/доказу з канонічних кліпів клієнта (references/*.mp4 → web/media/video), детерміновано, ffmpeg
+media:          ## відео героя/робіт/доказу з кліпів та майстрів у references/ → web/media/video (docs/PROVENANCE.md)
 	$(PY) tools/media.py
 
 stock:          ## секція «Масштаб»: кліпи Wikimedia Commons (config/stock.json → web/media/cine + web/js/cine.js), ліцензія й sha256 — fail-closed

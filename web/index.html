@@ -87,10 +87,10 @@ var font=document.getElementById('themeFontPreload');if(font)font.href='fonts/'+
 
 <main id="main">
 
-<!-- ═══ S01 ГЕРОЙ: небо, золото, власні кадри (монтаж із TikTok клієнта) ═══ -->
+<!-- ═══ S01 ГЕРОЙ: власна зйомка очищення водойми ═══ -->
 <section class="s-hero" id="top">
   <div class="hero" id="hero">
-    <video class="hero__video" id="heroVideo" poster="media/video/hero-wide.webp" muted playsinline loop aria-hidden="true" tabindex="-1"></video>
+    <video class="hero__video" id="heroVideo" width="1920" height="1080" poster="media/video/hero-wide.webp" muted playsinline loop aria-hidden="true" tabindex="-1"></video>
     <div class="hero__sky" aria-hidden="true"></div>
     <div class="hero__beams" aria-hidden="true"></div>
     <div class="hero__sky2" aria-hidden="true"></div>
@@ -100,12 +100,12 @@ var font=document.getElementById('themeFontPreload');if(font)font.href='fonts/'+
       <div class="logo-hero" role="img" aria-label="ПЛЕЙНБУД"><img class="logo-hero__img" src="media/logo/plainbud-logo.webp" width="960" height="352" alt="" fetchpriority="high" decoding="async"><video class="logo-hero__anim" id="logoAnim" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
       <h1 id="heroTitle"><span class="line"><span class="w" style="transition-delay:.45s">Спецтехніка</span></span> <span class="line" style="display:block"><span class="w" style="transition-delay:.52s">для</span> <span class="w" style="transition-delay:.59s">складних</span> <span class="w" style="transition-delay:.66s">робіт</span></span></h1>
       <p class="hero__lead">Амфібії, крани, трали. З оператором і пальним.</p>
-      <div class="row"><a class="btn" href="#zapyt" data-req="rent">Викликати техніку</a><a class="btn btn--ghost" href="#cina">Отримати кошторис</a></div>
+      <div class="row"><a class="btn" href="#zapyt" data-req="rent">Викликати техніку</a><a class="btn btn--ghost" href="#cina">Запросити кошторис</a></div>
       <ul class="hero__stats" aria-label="Коротко про каталог">
-        <li><b data-count="32">32</b><span>позиції</span></li>
-        <li><b data-count="120" data-suffix=" т">120 т</b><span>кран</span></li>
-        <li><b data-count="60" data-suffix=" т">60 т</b><span>трал</span></li>
-        <li><b data-count="9">9</b><span>областей</span></li>
+        <li><b>32</b><span>позиції</span></li>
+        <li><b>120 т</b><span>кран</span></li>
+        <li><b>60 т</b><span>трал</span></li>
+        <li><b>9</b><span>областей</span></li>
       </ul>
     </div>
     <p class="hero__hint" aria-hidden="true">Гортайте</p>
@@ -124,11 +124,11 @@ var font=document.getElementById('themeFontPreload');if(font)font.href='fonts/'+
       <p class="lead">П’ять напрямів робіт. Техніку, спосіб подачі та умови підбираємо для кожного об’єкта.</p>
     </div>
     <div class="jobs" id="jobs">
-      <article class="job"><figure><img src="media/video/job-voda.webp" alt="Довгорукий екскаватор очищає водойму" width="640" height="360" loading="lazy" decoding="async"><video data-video="job-voda" aria-hidden="true" tabindex="-1"></video><span class="job__n">01</span></figure><div class="job__body"><h3>Очищення водойм</h3><p class="job__v">Амфібія заходить туди, куди берегова техніка не дійде.</p><ul class="job__b"><li>Днопоглиблення</li><li>Мул, очерет, корчі</li><li>Намив земснарядом</li></ul><a class="job__go" href="#zapyt" data-req="rent" data-subject="Екскаватор-амфібія">Замовити</a></div></article>
-      <article class="job"><figure><img src="media/video/job-zemlia.webp" alt="Екскаватор вантажить ґрунт у самоскид" width="640" height="360" loading="lazy" decoding="async"><video data-video="job-zemlia" aria-hidden="true" tabindex="-1"></video><span class="job__n">02</span></figure><div class="job__body"><h3>Земляні роботи</h3><p class="job__v">Котлован, траншея, планування — рахуємо за зміну, не за обіцянки.</p><ul class="job__b"><li>Риття котлованів</li><li>Розробка ґрунту</li><li>Планування бульдозером</li></ul><a class="job__go" href="#zapyt" data-req="rent" data-subject="Гусеничний екскаватор 22 т">Замовити</a></div></article>
-      <article class="job"><figure><img src="media/video/job-trans.webp" alt="Екскаватор JCB на тралі" width="640" height="360" loading="lazy" decoding="async"><video data-video="job-trans" aria-hidden="true" tabindex="-1"></video><span class="job__n">03</span></figure><div class="job__body"><h3>Перевезення негабариту</h3><p class="job__v">У каталозі трали 40 і 60 т. Маршрут і дату подачі погоджуємо окремо.</p><ul class="job__b"><li>Трал до 60 т</li><li>Вивіз будівельного сміття</li><li>Пісок і щебінь самоскидами</li></ul><a class="job__go" href="#zapyt" data-req="transport" data-subject="Перевезення техніки тралом">Замовити</a></div></article>
-      <article class="job"><figure><img src="media/video/job-lis.webp" alt="Екскаватор корчує пні на березі" width="640" height="360" loading="lazy" decoding="async"><video data-video="job-lis" aria-hidden="true" tabindex="-1"></video><span class="job__n">04</span></figure><div class="job__body"><h3>Розліснення, корчування</h3><p class="job__v">Мульчер і дробарка замість бригади з пилами.</p><ul class="job__b"><li>Вирубка дерев</li><li>Корчування коренів</li><li>Мульчування порослі</li></ul><a class="job__go" href="#zapyt" data-req="rent" data-subject="Мульчер">Замовити</a></div></article>
-      <article class="job"><figure><img src="media/video/job-demont.webp" alt="Автокран знімає панелі даху при демонтажі" width="640" height="360" loading="lazy" decoding="async"><video data-video="job-demont" aria-hidden="true" tabindex="-1"></video><span class="job__n">05</span></figure><div class="job__body"><h3>Демонтаж</h3><p class="job__v">Гідромолот, гідроножиці, кран — від стіни до вивозу.</p><ul class="job__b"><li>Знесення будівель</li><li>Гідромолот, гідроножиці</li><li>Розбір завалів автокраном</li></ul><a class="job__go" href="#zapyt" data-req="rent" data-subject="Демонтаж: екскаватор з гідромолотом">Замовити</a></div></article>
+      <article class="job"><figure><img src="media/video/job-voda.webp" alt="Довгорукий екскаватор очищає водойму" width="640" height="360" loading="lazy" decoding="async"><video data-video="job-voda" aria-hidden="true" tabindex="-1"></video><span class="job__n">01</span></figure><div class="job__body"><h3>Очищення водойм</h3><p class="job__v">Амфібія заходить туди, куди берегова техніка не дійде.</p><ul class="job__b"><li>Днопоглиблення</li><li>Мул, очерет, корчі</li><li>Намив земснарядом</li></ul><a class="job__go" href="#zapyt" data-req="rent" data-subject="Очищення водойм" aria-label="Замовити: Очищення водойм">Замовити</a></div></article>
+      <article class="job"><figure><img src="media/video/job-zemlia.webp" alt="Ківш екскаватора біля піднятого кузова самоскида" width="640" height="360" loading="lazy" decoding="async"><video width="1280" height="720" data-video="job-zemlia" aria-hidden="true" tabindex="-1"></video><span class="job__n">02</span></figure><div class="job__body"><h3>Земляні роботи</h3><p class="job__v">Риття котлованів і траншей, розробка ґрунту та планування ділянки.</p><ul class="job__b"><li>Риття котлованів</li><li>Розробка ґрунту</li><li>Планування бульдозером</li></ul><a class="job__go" href="#zapyt" data-req="rent" data-subject="Земляні роботи" aria-label="Замовити: Земляні роботи">Замовити</a></div></article>
+      <article class="job"><figure><img src="media/video/job-trans.webp" alt="Гусеничний бульдозер заїжджає на трал" width="640" height="360" loading="lazy" decoding="async"><video width="1280" height="720" data-video="job-trans" aria-hidden="true" tabindex="-1"></video><span class="job__n">03</span></figure><div class="job__body"><h3>Перевезення негабариту</h3><p class="job__v">У каталозі трали 40 і 60 т. Маршрут і дату подачі погоджуємо окремо.</p><ul class="job__b"><li>Трал до 60 т</li><li>Вивіз будівельного сміття</li><li>Пісок і щебінь самоскидами</li></ul><a class="job__go" href="#zapyt" data-req="transport" data-subject="Перевезення техніки тралом" aria-label="Замовити перевезення негабариту">Замовити</a></div></article>
+      <article class="job"><figure><img src="media/video/job-lis.webp" alt="Екскаватор корчує пні на березі" width="640" height="360" loading="lazy" decoding="async"><video data-video="job-lis" aria-hidden="true" tabindex="-1"></video><span class="job__n">04</span></figure><div class="job__body"><h3>Розліснення, корчування</h3><p class="job__v">Розчищаємо ділянки від дерев, порослі й коренів.</p><ul class="job__b"><li>Вирубка дерев</li><li>Корчування коренів</li><li>Мульчування порослі</li></ul><a class="job__go" href="#zapyt" data-req="rent" data-subject="Розліснення, корчування" aria-label="Замовити: Розліснення, корчування">Замовити</a></div></article>
+      <article class="job"><figure><img src="media/video/job-demont.webp" alt="Автокран знімає панелі даху при демонтажі" width="640" height="360" loading="lazy" decoding="async"><video data-video="job-demont" aria-hidden="true" tabindex="-1"></video><span class="job__n">05</span></figure><div class="job__body"><h3>Демонтаж</h3><p class="job__v">Гідромолот, гідроножиці, кран — від стіни до вивозу.</p><ul class="job__b"><li>Знесення будівель</li><li>Гідромолот, гідроножиці</li><li>Розбір завалів автокраном</li></ul><a class="job__go" href="#zapyt" data-req="rent" data-subject="Демонтаж" aria-label="Замовити: Демонтаж">Замовити</a></div></article>
     </div>
   </div>
 </section>

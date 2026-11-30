@@ -227,7 +227,7 @@
   });
 
   /* ───── ГЕРОЙ ───── */
-  const sHero = $('.s-hero'), hero = $('#hero'), hVideo = $('#heroVideo'), hCenter = $('#heroCenter'), water = $('#heroWater'), spark = $('#spark');
+  const sHero = $('.s-hero'), hero = $('#hero'), hVideo = $('#heroVideo'), hCenter = $('#heroCenter'), spark = $('#spark');
   /* слова заголовка розмічено в HTML: перезапис DOM після JS створював новий кандидат LCP (simulate: render delay 4,7 с) */
   let heroTop = 0, heroBottom = 0, heroTravel = 0;
   let syncHeroVideo = () => {}, syncHeroLogo = () => {};
@@ -243,12 +243,12 @@
       const cp = seg(p, .35, .8);
       hCenter.style.opacity = (1 - cp).toFixed(3);
       hCenter.style.transform = `translate3d(0,calc(-50% - ${(cp * 90).toFixed(1)}px),0) scale(${(1 - .06 * cp).toFixed(4)})`;
-      water.style.setProperty('--wl', (seg(p, .45, .985) * 1.04).toFixed(4));
+      hero.style.setProperty('--wl', (seg(p, .45, .985) * 1.04).toFixed(4));
     } else {
       // Пауза посеред прокручування не залишає заголовок прозорим при поверненні нагору.
       hCenter.style.removeProperty('opacity'); hCenter.style.removeProperty('transform');
       if (hVideo) hVideo.style.removeProperty('transform');
-      water.style.removeProperty('--wl');
+      hero.style.removeProperty('--wl');
     }
   }
   /* блиски на воді — canvas, лише повна якість і лише поки герой у кадрі */
@@ -942,14 +942,16 @@
   const MSG = { subject: { rent: 'Вкажіть, яка техніка потрібна.', material: 'Вкажіть матеріал і фракцію.', transport: 'Вкажіть, що й куди перевезти.' },
     hours: 'Ціле число від 1 до 5000.', km: 'Ціле число від 0 до 3000.', date: 'Дата — не раніше за сьогоднішню.', contact: 'Перевірте контакт: 0XX XXX XX XX або @нік у Telegram.', comment: 'Опишіть завдання кількома словами.' };
   const form = $('#lead'), done = $('#done'), fallback = $('#fallback'), msg = $('#formMsg');
-  const method = $('#method'), contact = $('#contact');
+  const method = $('#method'), contact = $('#contact'), subject = $('#subject');
   const offlineLead = !!window.PBT_BUNDLE || location.protocol === 'file:';
   // Підставлені дані можна замінити вручну або повернути до попередньої чернетки.
   const draftValues = new Map();
   const hoursByType = new Map();
   const subjectsByType = new Map();
   let currentRequestType = form.querySelector('input[name="type"]:checked')?.value || 'rent';
+  let subjectIsManual = false;
   ['subject', 'place', 'date', 'comment'].forEach(name => $(`#${name}`).addEventListener('input', () => draftValues.delete(name)));
+  subject.addEventListener('input', () => { subjectIsManual = !!subject.value.trim(); });
   function releaseDraftValues() {
     draftValues.forEach((saved, name) => {
       const field = $(`#${name}`);
@@ -971,9 +973,11 @@
     if (!next || next === currentRequestType) return;
     releaseDraftValues();
     hoursByType.set(currentRequestType, $('#hours').value);
-    subjectsByType.set(currentRequestType, $('#subject').value);
+    subjectsByType.set(currentRequestType, { value: subject.value, manual: subjectIsManual });
     $('#hours').value = hoursByType.get(next) || '';
-    $('#subject').value = subjectsByType.get(next) || '';
+    const saved = subjectsByType.get(next);
+    subject.value = saved?.value || '';
+    subjectIsManual = saved?.manual || false;
     currentRequestType = next;
     setErr('hours', ''); setErr('subject', '');
   }
@@ -987,6 +991,7 @@
   form.addEventListener('change', e => { if (e.target.name === 'type') switchRequestType(e.target.value); });
   form.addEventListener('reset', () => {
     draftValues.clear(); hoursByType.clear(); subjectsByType.clear();
+    subjectIsManual = false;
     queueMicrotask(() => {
       currentRequestType = form.querySelector('input[name="type"]:checked')?.value || 'rent';
       syncContactMode();
@@ -1165,22 +1170,26 @@
     const b = /** @type {HTMLElement} */ (e.target).closest('[data-req], [data-request-nav]'); if (!(b instanceof HTMLElement)) return;
     if (b.tagName === 'A' && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
     e.preventDefault();
-    if (b.getAttribute('href') === '#zapyt') navigateTo('#zapyt');
+    navigateTo('#zapyt');
     if (b.hasAttribute('data-request-nav')) {
-      focusRequest(form.hidden ? (done.classList.contains('is-on') ? done : fallback) : $('#subject'));
+      focusRequest(form.hidden ? (done.classList.contains('is-on') ? done : fallback) : subject);
       return;
     }
-    beginRequest(b.dataset.req);
-    if (b.dataset.subject) {
-      $('#subject').value = b.dataset.subject;
-      setErr('subject', '');
+    if (!$('#send').disabled) {
+      beginRequest(b.dataset.req);
+      if (b.dataset.subject) {
+        if (subjectIsManual) fillDraftValue('subject', b.dataset.subject);
+        else subject.value = b.dataset.subject;
+        setErr('subject', '');
+      }
     }
-    focusRequest($('#subject'));
+    focusRequest(subject);
   });
 
   function focusRequest(target) {
+    // Заявка й кошторис можуть бути за кілька екранів. Спочатку показуємо поле, тоді віддаємо йому фокус.
+    target.scrollIntoView({ behavior: 'instant', block: 'center' });
     target.focus({ preventScroll: true });
-    target.scrollIntoView({ behavior: motion() ? 'smooth' : 'auto', block: 'center' });
   }
 
   /* ───── курсорне світло ───── */
