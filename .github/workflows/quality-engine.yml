@@ -4,6 +4,8 @@ name: PBT / Двигун якості
 # якщо гейт лишився зеленим на дефекті, червоніє сам job.
 on:
   pull_request:
+  push:
+    branches: ['codex/quality-engine-*']   # власна гілка двигуна: доказ до злиття, коли PR не в main
   workflow_dispatch:
     inputs:
       base:
@@ -25,7 +27,7 @@ env:
   PYTHONDONTWRITEBYTECODE: '1'
   PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
   PBT_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-  PBT_BASE: ${{ github.event.pull_request.base.sha || inputs.base }}
+  PBT_BASE: ${{ github.event.pull_request.base.sha || inputs.base || 'origin/codex/blue-reference-anim-20261202' }}
 
 jobs:
   static-gates:

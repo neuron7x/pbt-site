@@ -10,6 +10,12 @@ on:
       - tests/states.yaml
       - tools/quality_harness.py
       - tools/visual_regress.py
+  push:
+    branches: ['codex/quality-engine-*']
+    paths:
+      - tests/states.yaml
+      - tools/quality_harness.py
+      - tools/visual_regress.py
 
 permissions:
   contents: read

@@ -12,6 +12,13 @@ on:
       - tools/stryker_ratchet.py
       - tests/stryker-baseline.json
       - .github/workflows/stryker.yml
+  push:
+    branches: ['codex/quality-engine-*']
+    paths:
+      - tools/stryker/**
+      - tools/stryker_ratchet.py
+      - tests/stryker-baseline.json
+      - .github/workflows/stryker.yml
 
 permissions:
   contents: read
