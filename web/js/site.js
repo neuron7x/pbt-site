@@ -171,8 +171,6 @@
     });
     const meta = $('meta[name="theme-color"]');
     if (meta) meta.content = next === 'precision' ? '#101820' : '#040A16';
-    const face = $('#themeFontPreload');
-    if (face) face.href = 'fonts/' + (next === 'precision' ? 'IBMPlexSans-600-cyrillic.woff2' : 'Tektur-var-cyrillic.woff2');
     if (persist) {
       try { localStorage.setItem(THEME_KEY, next); } catch { /* приватний режим / заблоковане сховище */ }
     }
