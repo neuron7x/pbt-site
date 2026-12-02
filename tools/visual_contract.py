@@ -102,10 +102,10 @@ def audit_layout(probe: dict) -> list[str]:
     # Позначка data-theme недостатня: перевіряємо реальний computed-style.
     expected = {
         "sky": {
-            "surface": "rgb(232, 239, 248)",
+            "surface": "rgb(6, 24, 54)",
             "hero": "rgb(4, 10, 22)",
             "heading_font": "Tektur",
-            "cta_radius": "0px",
+            "cta_radius": "14px",
         },
         "precision": {
             "surface": "rgb(245, 245, 242)",

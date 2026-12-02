@@ -78,7 +78,7 @@
   --t-hero-title-weight: 800;
   --t-hero-title-tracking: -.01em;
   --t-hero-line: #FFFFFF;
-  --t-hero-line-accent: #7CB6FF;
+  --t-hero-line-accent: #FDC501;
   --t-logo-margin: 6px auto 0;
   --t-hero-lead-color: #E3ECF8;
   --t-hero-lead-glow: none;
@@ -123,7 +123,7 @@
   --t-cine-case: uppercase;
   --t-cine-tracking: .01em;
   --t-cine-chapter-height: 66svh;
-  --t-cine-bgtext: var(--grad-gold);
+  --t-cine-bgtext: linear-gradient(135deg,#F8E901 0%,#FDC501 48%,#F97316 100%);
   --t-cine-fg: transparent;
   --t-map-home-animation: home 2.6s var(--ease) 3;
   --t-map-ring-animation: ring 2.2s var(--ease) 3;
@@ -1614,3 +1614,10 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .dock a.dock__go:focus-visible{outline-color:#2F42D6}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .tile__group{left:12px;top:12px;border-radius:999px;background:linear-gradient(135deg,#2F42D6,#4A64F0);box-shadow:0 0 0 1px rgba(160,190,255,.5)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-act :is(.done,.fallback){background-color:#0C1F5C}
+:is(:root[data-theme="sky"],:root:not([data-theme])) body{background:var(--r-void)}
+/* текст на кадрах (вода, техніка, «Масштаб») — золото лого, щоб не зливався з синім інтерфейсом і водою; слово власника 02.12 */
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.hero,.s-cine,.reel){--gold:#FDC501;--gold-2:#F8E901;--amber:#F97316;--grad-gold:linear-gradient(135deg,#F8E901 0%,#FDC501 48%,#F97316 100%);--sh-gold:0 8px 24px rgba(253,197,1,.25)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .reel b{color:var(--gold)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .reel figcaption{background:linear-gradient(180deg,transparent,rgba(4,10,22,.9))}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .reel i::after{border-left-color:#06122B}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .line:last-child,:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .line:last-child .w{color:var(--t-hero-line-accent)}

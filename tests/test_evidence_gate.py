@@ -26,8 +26,8 @@ def evidence(tmp_path, monkeypatch):
         records.append(vc.capture_record(blob, filename, "tiny", "top", 16, 12, theme))
         if theme == "sky":
             appearance = {
-                "surface": "rgb(232, 239, 248)", "hero": "rgb(4, 10, 22)",
-                "heading_font": "Tektur", "cta_radius": "0px", "pressed": ["sky"],
+                "surface": "rgb(6, 24, 54)", "hero": "rgb(4, 10, 22)",
+                "heading_font": "Tektur", "cta_radius": "14px", "pressed": ["sky"],
             }
         else:
             appearance = {

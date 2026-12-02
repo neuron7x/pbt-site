@@ -55,9 +55,10 @@ def test_css_block_is_exactly_what_the_generator_writes():
     assert subprocess.run([sys.executable, 'tools/reference_palette.py', '--check'], cwd=ROOT, capture_output=True).returncode == 0
 
 
-# кадри, гусениця, кран, лого, «Масштаб» і темна підкладка відео — зміст, не інтерфейс; #website — прихована пастка ботів
+# кадри, гусениця, кран, лого й темна підкладка відео — зміст, не інтерфейс; #website — прихована пастка ботів;
+# текст на кадрах (герой, «Масштаб», ролики) — золото лого, щоб не зливався з водою й синім інтерфейсом (слово 02.12)
 SKIP = ('#website,.hero__sky,video,img,picture,canvas,source,.track,.track *,.gauge,.gauge *,.brand,.brand *,'
-        '.logo-hero,.logo-hero *,.s-cine .cine__stage,.s-cine .cine__stage *')
+        '.logo-hero,.logo-hero *,.hero,.hero *,.s-cine,.s-cine *,.reel figcaption,.reel figcaption *,.reel i')
 
 PROBE = r"""(skip) => {
   const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -113,7 +114,7 @@ def test_video_and_footage_are_not_retinted(page_factory):
     hero = page.evaluate("getComputedStyle(document.querySelector('#hero video')).filter")
     css = (ROOT / 'web' / 'css' / 'site.css').read_text(encoding='utf-8')
     layer = css[css.index(ref.BEGIN):]
-    assert 'video' not in layer and 'cine' not in layer and 'gauge' not in layer and 'track' not in layer
+    assert 'mix-blend' not in layer and 'filter:' not in layer and '.track' not in layer and '.gauge' not in layer   # шар не тонує кадри
     assert hero != 'none' and 'hue-rotate' not in hero and 'sepia' not in hero
 
 
