@@ -113,7 +113,7 @@ def test_search_metadata_and_no_javascript_contacts_match_plainbud():
 
 def test_public_brand_assets_exist_and_retired_logos_are_not_referenced():
     doc = Document((ROOT / 'web/index.html').read_text(encoding='utf-8'))
-    assets = [attrs.get(key, '') for _, attrs in doc.nodes for key in ('src', 'href', 'poster', 'content')
+    assets = [attrs.get(key, '').split('?v=')[0] for _, attrs in doc.nodes for key in ('src', 'href', 'poster', 'content')   # ?v= — версія вмісту (tools/asset_version.py)
               if '/media/logo/' in '/' + attrs.get(key, '')]
     assert any(value.endswith('/plainbud-logo.webp') for value in assets)
     assert any(value.endswith('/plainbud-logo-nav.webp') for value in assets)

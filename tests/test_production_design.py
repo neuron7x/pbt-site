@@ -66,7 +66,7 @@ def test_hero_clip_is_requested_only_after_lcp_with_poster_first(page_factory):
     html = (Path(__file__).resolve().parent.parent / 'web' / 'index.html').read_text(encoding='utf-8')
     tag = html[html.index('<video class="hero__video"'):]
     tag = tag[:tag.index('>')]
-    assert 'poster="media/video/hero-wide.webp"' in tag and 'preload="none"' in tag and ' src=' not in tag
+    assert 'poster="media/video/hero-wide.webp' in tag and 'preload="none"' in tag and ' src=' not in tag
     page = page_factory(1440, 900)
     page.wait_for_function("() => !!document.getElementById('heroVideo').currentSrc", timeout=10000)
     timing = page.evaluate("""() => new Promise(done => new PerformanceObserver(list => {

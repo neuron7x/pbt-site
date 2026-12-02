@@ -6,7 +6,7 @@
 Безпека (OWASP Input Validation / CSRF): JSON-only, ліміт тіла, allowlist для
 скінченних полів, нормалізація, довжини, honeypot, rate limit, перевірка Origin.
 """
-import base64, email.utils, fcntl, hashlib, hmac, io, ipaddress, json, logging, math, os, posixpath, re, sqlite3, subprocess, sys, threading, time, urllib.parse, urllib.request
+import base64, email.utils, fcntl, functools, hashlib, hmac, io, ipaddress, json, logging, math, os, posixpath, re, sqlite3, subprocess, sys, threading, time, urllib.parse, urllib.request
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 from datetime import datetime, timezone
 from http import HTTPStatus
@@ -705,6 +705,16 @@ class _Slice(io.RawIOBase):
         self.f.close(); super().close()
 
 
+@functools.lru_cache(maxsize=512)
+def _content_version(path, mtime_ns, size):
+    """sha256[:12] вмісту; ключ кешу включає mtime і розмір — заміна файла дає нову версію без перезапуску."""
+    digest = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(1 << 20), b''):
+            digest.update(chunk)
+    return digest.hexdigest()[:12]
+
+
 class Handler(SimpleHTTPRequestHandler):
     server_version = 'pbt'
     sys_version = ''
@@ -890,11 +900,25 @@ class Handler(SimpleHTTPRequestHandler):
         if getattr(self, 'headers', None) and self.behind_trusted_proxy() and self.headers.get('X-Forwarded-Proto') == 'https':   # S6: HSTS лише коли запит прийшов по HTTPS
             self.send_header('Strict-Transport-Security', 'max-age=15552000; includeSubDomains')
         p = self.url_path()   # SEC-2: помилка розбору — path ще не присвоєно (url_path терпить); нормалізовано — /media/../js не кешується тиждень
-        if p.startswith(('/media/', '/fonts/')) and getattr(self, '_status', None) in (200, 206, 304):   # SEC-3: 404 не кешується тиждень
-            self.send_header('Cache-Control', 'public, max-age=604800')
+        if p.startswith(('/media/', '/fonts/')) and getattr(self, '_status', None) in (200, 206, 304):   # SEC-3: 404 не кешується
+            # Аудит 2 (D9): версія за вмістом (tools/asset_version.py) → рік і immutable; без версії або з чужою —
+            # ревалідація (no-cache + Last-Modified), щоб після деплою не жити тиждень зі старим файлом.
+            self.send_header('Cache-Control', 'public, max-age=31536000, immutable' if self.version_matches() else 'no-cache')
         elif not p.startswith('/api/'):
             self.send_header('Cache-Control', 'no-cache')
         super().end_headers()
+
+    def version_matches(self):
+        query = urllib.parse.urlsplit(self.path).query
+        wanted = urllib.parse.parse_qs(query).get('v', [''])
+        if len(wanted) != 1 or not re.fullmatch(r'[0-9a-f]{12}', wanted[0]):
+            return False
+        try:
+            path = self.translate_path(self.path)
+            st = os.stat(path)
+        except (OSError, ValueError):
+            return False
+        return _content_version(path, st.st_mtime_ns, st.st_size) == wanted[0]
 
     def send_json(self, code, obj, headers=()):
         raw = json.dumps(obj, ensure_ascii=False).encode()
