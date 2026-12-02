@@ -15,7 +15,7 @@ import quality_harness as qh  # noqa: E402
 SPEC = qh.load_states()
 CHECKS_JS = (ROOT / 'tools' / 'quality_page_checks.js').read_text(encoding='utf-8')
 INJECT = os.environ.get('QUALITY_INJECT') or None
-REPORT = ROOT / 'artifacts' / 'state-matrix'
+REPORT = ROOT / 'artifacts' / ('state-matrix' if not INJECT else f'state-matrix-neg/{INJECT}')   # контроль не перетирає звіт
 # Відомі дефекти сайту, знайдені цим гейтом: кожен запис — точна знахідка (стан-в'юпорт, перевірка, елемент, текст/правило)
 # з описом. Нова знахідка поза записами — червоне; запис, якого вже не видно, — червоне (викреслити). Лише зменшується.
 KNOWN = json.loads((ROOT / 'tests' / 'state_matrix_known.json').read_text(encoding='utf-8'))['findings']
