@@ -15,6 +15,12 @@ def test_preload_covers_selected_and_alternate_theme_without_late_font_swaps():
     for subset in ("Tektur-var-cyrillic.woff2", "Tektur-var-latin.woff2"):
         assert f'href="fonts/{subset}" as="font"' in html
     assert html.index('href="fonts/Tektur-var-latin.woff2"') < html.index('rel="stylesheet"')
+    # Regression (CI run 46889935859, 1364cf2): precision → sky, uncached Onest 700 (кнопки) і 800-latin (цифри
+    # показників героя) дали відкладений зсув 0.00688 через ~1,1 с після перемикання — понад поріг 0.001.
+    for subset in ("Onest-800-cyrillic.woff2", "Onest-400-cyrillic.woff2", "Onest-700-cyrillic.woff2", "Onest-800-latin.woff2"):
+        assert f'href="fonts/{subset}" as="font"' in html, subset
+        assert html.index(f'href="fonts/{subset}"') < html.index('rel="stylesheet"'), subset
+        assert (ROOT / "web" / "fonts" / subset).is_file() and subset in faces, subset
     assert "theme==='precision'?'IBMPlexSans-600-cyrillic.woff2':'Tektur-var-cyrillic.woff2'" in html
     for variant in ("IBMPlexSans-600-cyrillic.woff2", "IBMPlexSans-400-cyrillic.woff2",
                     "Tektur-var-cyrillic.woff2"):
