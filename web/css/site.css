@@ -27,7 +27,7 @@
   --t-heading-weight: 800;
   --t-h2-size: clamp(42px,6.2vw,108px);
   --t-h2-line: .9;
-  --t-h2-light: #1238A8;
+  --t-h2-light: var(--r-royal);
   --t-h2-deep-bg: none;
   --t-h2-deep-color: #FDC501;
   --t-h3-weight: 700;
@@ -57,12 +57,12 @@
   --t-btn-hover-bg: #FFFFFF;
   --t-btn-ghost-bg: transparent;
   --t-row-justify: flex-start;
-  --t-nav-bg: linear-gradient(180deg,rgba(25,57,93,.97),rgba(17,39,67,.97));
+  --t-nav-bg: linear-gradient(100deg,color-mix(in oklab,var(--r-void) 97%,transparent),color-mix(in oklab,var(--r-indigo) 97%,transparent));
   --t-nav-shadow: none;
-  --t-nav-rule: rgba(181,211,248,.3);
+  --t-nav-rule: color-mix(in oklab,var(--r-glow) 30%,transparent);
   --t-nav-hide: translateY(-110%);
   --t-decor: block;
-  --t-menu-bg: #122742;
+  --t-menu-bg: var(--r-night);
   --t-hero-bg: #040A16;
   --t-hero-grade: saturate(.9) contrast(1.2) brightness(.78);
   --t-hero-video-pos: 50% 45%;
@@ -92,9 +92,9 @@
   --t-hero-wipe-svg: none;
   --t-job-radius: 0;
   --t-job-shadow: none;
-  --t-job-border: 1px solid rgba(29,78,216,.16);
+  --t-job-border: 1px solid color-mix(in oklab,var(--r-royal) 18%,transparent);
   --t-job-hover-transform: none;
-  --t-job-hover-shadow: 0 0 0 1px #1D4ED8;
+  --t-job-hover-shadow: 0 0 0 1px var(--r-royal);
   --t-job-columns: repeat(12,minmax(0,1fr));
   --t-job-col: span 4;
   --t-job-first: span 6;
@@ -114,7 +114,7 @@
   --t-calc-radius: 0;
   --t-calc-max: none;
   --t-calc-margin: 0;
-  --t-quote-bg: #061230;
+  --t-quote-bg: var(--r-night);
 
 
 
@@ -127,7 +127,7 @@
   --t-cine-fg: transparent;
   --t-map-home-animation: home 2.6s var(--ease) 3;
   --t-map-ring-animation: ring 2.2s var(--ease) 3;
-  --t-footer-bg: #020716;
+  --t-footer-bg: var(--r-void);
   --t-tag-bg:#FDC501; --t-tag-fg:#06122B;
   --t-logo-width:96px; --t-logo-mobile:80px; --t-fact-bg:transparent;
   --t-cine-veil:radial-gradient(62% 34% at 50% 52%,rgba(4,31,69,.66),rgba(4,31,69,.46) 55%,transparent),linear-gradient(180deg,rgba(4,31,69,.82),rgba(4,31,69,.12) 30%,rgba(4,31,69,.12) 62%,rgba(4,31,69,.9));
@@ -1517,3 +1517,43 @@ html:has(#passport[open]){overflow:hidden}
   .field select{appearance:auto;-webkit-appearance:auto;background-image:none}
   .field :is(input,select,textarea):focus-visible{outline:2px solid Highlight;outline-offset:2px}
 }
+/* ═══ «ЕТАЛОН» (02.12.2026, слово власника: «де немає анімацій, а інші кольори — візьми точно цей колір», найтемніше — трішки світліше) ═══
+   Токени нижче обчислює tools/reference_palette.py з docs/design/blue-reference-20261202.jpeg; руками — лише правила, що читають --r-*.
+   Відео героя, «Масштаб», фото, гусениця, кран і лого не перефарбовуються (слово 25.11). Золото лишається тільки дією. */
+/* ref:begin — згенеровано tools/reference_palette.py, руками не правити */
+/* еталон blue-reference-20261202.jpeg 2752×1536, sha256 31fd0c80ef6a3327…; підйом темного: ΔL ≤ 0.07 при L < 0.36 */
+/* void   еталон #02102D → #061836 (L 0.181 → 0.216, h 260°) */
+/* night  еталон #051744 → #0A1E4C (L 0.225 → 0.251, h 263°) */
+/* indigo еталон #131D5F → #172264 (L 0.274 → 0.290, h 270°) */
+/* royal  еталон #1E2989 → #1E2A89 (L 0.345 → 0.348, h 270°) */
+/* cobalt еталон #2135B7 → #2135B7 (L 0.415 → 0.415, h 268°) */
+/* rim    еталон #2A4BB7 → #2A4BB7 (L 0.458 → 0.458, h 266°) */
+/* azure  еталон #0962E5 → #0962E5 (L 0.535 → 0.535, h 260°) */
+/* ray    еталон #4E97E2 → #4E97E2 (L 0.663 → 0.663, h 251°) */
+/* glow   еталон #7CD0F5 → #7CD0F5 (L 0.819 → 0.819, h 228°) */
+:is(:root[data-theme="sky"],:root:not([data-theme])){--r-void:#061836;--r-night:#0A1E4C;--r-indigo:#172264;--r-royal:#1E2A89;--r-cobalt:#2135B7;--r-rim:#2A4BB7;--r-azure:#0962E5;--r-ray:#4E97E2;--r-glow:#7CD0F5;--r-day-0:#E6F6FF;--r-day-1:#D6F0FF;--r-day-2:#C5E8FF;--r-day-3:#B5DFFF;--a-night:linear-gradient(100deg,#061836 0%,#0A1E4C 30%,#172264 54%,#1E2A89 78%,#2135B7 100%);--a-royal:linear-gradient(100deg,#0A1E4C 0%,#172264 40%,#1E2A89 72%,#2135B7 100%);--a-aurora:radial-gradient(38% 46% at 100% 0%,rgba(124,208,245,0.55),rgba(78,151,226,0.28) 42%,rgba(9,98,229,0) 78%),radial-gradient(46% 34% at 74% 100%,rgba(9,98,229,0.42),rgba(9,98,229,0) 74%);--a-vignette:linear-gradient(90deg,rgba(6,24,54,0.35),rgba(6,24,54,0) 30%);--a-limb-cap:linear-gradient(180deg,#0A1E4C 0%,rgba(23,34,100,0.3) 32%,transparent 100%);--a-grid-d:linear-gradient(rgba(124,208,245,0.035) 1px,transparent 1px),linear-gradient(90deg,rgba(124,208,245,0.035) 1px,transparent 1px);--a-grid-l:linear-gradient(rgba(30,42,137,0.07) 1px,transparent 1px),linear-gradient(90deg,rgba(30,42,137,0.07) 1px,transparent 1px);--a-sun:radial-gradient(44% 40% at 100% 0%,rgba(124,208,245,0.5),rgba(124,208,245,0) 72%),radial-gradient(40% 30% at 0% 70%,rgba(9,98,229,0.12),rgba(9,98,229,0) 70%);--a-dusk:linear-gradient(0deg,rgba(30,42,137,0.12),rgba(30,42,137,0));--a-rise:#D6F0FF;--w-ice-0:#E6F6FF;--w-ice:#D6F0FF;--w-ice-2:#C5E8FF;--w-pool:#B5DFFF;--w-deep:#0A1E4C;--w-abyss:#061836}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(#roboty,#cina,#materialy,#geo){--a-sky:linear-gradient(180deg,#C5E8FF 0,#C5E8FF var(--a-limb-h),#D6F0FF 24%,#E6F6FF 50%,#D6F0FF 74%,#B5DFFF 100%);--a-zenith:#C5E8FF}
+/* ref:end */
+:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act::before,:is(:root[data-theme="sky"],:root:not([data-theme])) .foot::before{background:linear-gradient(90deg,var(--r-void),var(--r-indigo) 34%,var(--r-cobalt) 64%,var(--r-azure) 84%,var(--r-glow));height:3px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .calc__out{background-color:var(--r-night);background-image:var(--a-grain),radial-gradient(70% 60% at 100% 0%,color-mix(in oklab,var(--r-glow) 30%,transparent),transparent 70%),linear-gradient(rgba(124,208,245,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(124,208,245,.04) 1px,transparent 1px),linear-gradient(110deg,var(--r-void) 0%,var(--r-night) 40%,var(--r-indigo) 100%);box-shadow:inset 0 1px 0 color-mix(in oklab,var(--r-glow) 55%,transparent)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit figure{background:var(--r-night)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .foot{background-image:var(--a-grain),radial-gradient(40% 70% at 100% 0%,color-mix(in oklab,var(--r-glow) 16%,transparent),transparent 72%),linear-gradient(100deg,var(--r-void) 0%,var(--r-night) 55%,var(--r-indigo) 100%);background-size:180px 180px,100% 100%,100% 100%;background-repeat:repeat,no-repeat,no-repeat;color:#C3D3EC}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .foot h4{color:var(--r-glow)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .menu{background-image:radial-gradient(90% 40% at 100% 0%,color-mix(in oklab,var(--r-glow) 24%,transparent),transparent 74%),linear-gradient(180deg,var(--r-indigo) 0%,var(--r-night) 55%,var(--r-void) 100%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle{background:var(--r-night)}
+@media (max-width:699px) and (orientation:portrait) and (min-height:600px){:is(:root[data-theme="sky"],:root:not([data-theme])) .dock,:is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle:not([aria-pressed=true]){background:var(--r-night)}}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .field input,:is(:root[data-theme="sky"],:root:not([data-theme])) .field select,:is(:root[data-theme="sky"],:root:not([data-theme])) .field textarea{border-color:var(--r-royal)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light .btn:not(.btn--ghost):hover{background:var(--r-night)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl{fill:var(--r-day-3);stroke:var(--r-day-0)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served{fill:var(--r-royal)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served:hover{fill:var(--r-cobalt)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .request-steps .num{color:var(--r-glow)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .job,:is(:root[data-theme="sky"],:root:not([data-theme])) .tile{box-shadow:0 0 0 1px color-mix(in oklab,var(--r-royal) 18%,transparent),inset 0 1px 0 #FFFFFF,0 22px 44px -30px color-mix(in oklab,var(--r-royal) 55%,transparent)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .job:hover,:is(:root[data-theme="sky"],:root:not([data-theme])) .tile:hover{box-shadow:0 0 0 1px var(--r-royal),inset 0 1px 0 #FFFFFF,0 26px 52px -28px color-mix(in oklab,var(--r-cobalt) 70%,transparent)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .calc,:is(:root[data-theme="sky"],:root:not([data-theme])) .form{box-shadow:0 0 0 1px color-mix(in oklab,var(--r-royal) 26%,transparent),0 30px 60px -34px color-mix(in oklab,var(--r-cobalt) 60%,transparent)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light h2 span{background-image:linear-gradient(90deg,var(--r-royal) 0%,var(--r-cobalt) 100%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light .sec-head::after{-webkit-text-stroke-color:var(--r-cobalt)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light{background-color:var(--r-day-1)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light.alt{background-color:var(--r-day-0)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home{background:linear-gradient(100deg,var(--r-night),var(--r-royal) 70%,var(--r-cobalt));color:#FFFFFF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home span{color:var(--r-glow)}

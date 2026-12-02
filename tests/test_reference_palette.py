@@ -1,0 +1,126 @@
+"""Тема «Еталон» (02.12.2026): кольори інтерфейсу взято з docs/design/blue-reference-20261202.jpeg.
+
+Умови спростування: (1) еталон підмінено або блок CSS не збігається з генератором; (2) найтемніше не підняте або
+підйом зламав порядок світлості; (3) будь-яка поверхня інтерфейсу теми «Сталь» має колір поза синім сектором OKLab
+(крім білого відблиску й золота дії); (4) відео чи кадри перефарбовано; (5) перевірка не ловить підкинутий червоний.
+"""
+import hashlib
+import math
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+import reference_palette as ref  # noqa: E402
+
+
+def test_reference_image_is_pinned():
+    assert hashlib.sha256(ref.REF.read_bytes()).hexdigest() == ref.REF_SHA256
+
+
+def test_samples_are_the_reference_colours_and_dark_side_is_lifted_slightly():
+    p = ref.palette()
+    r = p['roles']
+    assert ref.audit(p) == []
+    # сирі зразки еталона (контроль семплера: ліва темна сторона, королівський синій, світіння кута)
+    assert r['void']['raw'] == '#02102D' and r['royal']['raw'] == '#1E2989' and r['glow']['raw'] == '#7CD0F5'
+    # «трішки світліше»: найтемніше піднято, але не більше ніж на LIFT_MAX і без зміни відтінку
+    assert 0.02 < r['void']['L'] - r['void']['raw_L'] <= ref.LIFT_MAX
+    assert r['night']['L'] - r['night']['raw_L'] < r['void']['L'] - r['void']['raw_L']
+    assert all(v['L'] == v['raw_L'] for k, v in r.items() if v['raw_L'] >= ref.LIFT_TO)
+    order = sorted(r, key=lambda k: r[k]['raw_L'])
+    assert order == sorted(r, key=lambda k: r[k]['L'])          # порядок світлостей еталона збережено
+
+
+def test_audit_catches_a_broken_palette():
+    p = ref.palette()
+    p['roles']['void']['hue'] = 30.0
+    assert any('синім сектором' in b for b in ref.audit(p))
+    q = ref.palette()
+    q['day']['day-0'] = '#5A6B80'
+    assert any('день' in b for b in ref.audit(q))
+    z = ref.palette()
+    z['roles']['void']['L'] = z['roles']['void']['raw_L']
+    assert any('не підняте' in b for b in ref.audit(z))
+
+
+def test_css_block_is_exactly_what_the_generator_writes():
+    css = (ROOT / 'web' / 'css' / 'site.css').read_text(encoding='utf-8')
+    assert css.count(ref.BEGIN) == 1 and css.count(ref.END) == 1
+    assert css[css.index(ref.BEGIN):css.index(ref.END) + len(ref.END)] == ref.css_block(ref.palette())
+    assert css.index(ref.BEGIN) > css.index('/* sky:end */')        # шар еталона стоїть після моделі неба й «Атмосфери»
+    assert subprocess.run([sys.executable, 'tools/reference_palette.py', '--check'], cwd=ROOT, capture_output=True).returncode == 0
+
+
+SURFACES = ('main section.on-light, main section.on-deep, .foot, .calc, .calc__out, .form, .job, .tile, .unit, .fact,'
+            ' .channels a, .channels div, .field input, .field select, .field textarea, .geo__list li, .geo__base, .seg')
+
+PROBE = r"""(sel) => {
+  const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const lab = (r, g, b) => {
+    [r, g, b] = [r, g, b].map(lin);
+    const l = Math.cbrt(0.4122214708*r + 0.5363325363*g + 0.0514459929*b);
+    const m = Math.cbrt(0.2119034982*r + 0.6806995451*g + 0.1073969566*b);
+    const s = Math.cbrt(0.0883024619*r + 0.2817188376*g + 0.6299787005*b);
+    return [0.2104542553*l + 0.7936177850*m - 0.0040720468*s, 1.9779984951*l - 2.4285922050*m + 0.4505937099*s,
+            0.0259040371*l + 0.7827717662*m - 0.8086757660*s];
+  };
+  const bad = [];
+  let n = 0;
+  for (const el of document.querySelectorAll(sel)) {
+    const s = getComputedStyle(el);
+    const text = s.backgroundColor + ' ' + s.backgroundImage.replace(/url\([^)]*\)/g, '');
+    for (const m of text.matchAll(/rgba?\(([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+))?\)/g)) {
+      const a = m[4] === undefined ? 1 : +m[4];
+      if (a < 0.03) continue;
+      n++;
+      const [L, A, B] = lab(+m[1], +m[2], +m[3]);
+      const C = Math.hypot(A, B), h = (Math.atan2(B, A) * 180 / Math.PI + 360) % 360;
+      const white = L > 0.97 && C < 0.03;
+      const blue = C >= 0.015 && h >= 215 && h <= 295;
+      if (!white && !blue) bad.push(`${el.tagName.toLowerCase()}#${el.id}.${el.className}: ${m[0]} h${h.toFixed(0)} C${C.toFixed(3)}`);
+    }
+  }
+  return {n, bad};
+}"""
+
+
+@pytest.mark.parametrize('width,height,mobile', [(1440, 900, False), (390, 844, True)])
+def test_every_interface_surface_is_blue_from_the_reference(page_factory, width, height, mobile):
+    page = page_factory(width, height, mobile=mobile, reduced=True)
+    assert page.evaluate('document.documentElement.dataset.theme') == 'sky'
+    out = page.evaluate(PROBE, SURFACES)
+    assert out['n'] > 40, out                                    # перевірка справді бачить поверхні
+    assert out['bad'] == [], out['bad'][:12]
+    # контроль чутливості: підкинутий червоний і сірий мусять бути спіймані
+    page.evaluate("document.querySelector('#cina').style.backgroundColor = 'rgb(200, 30, 30)'")
+    page.evaluate("document.querySelector('.foot').style.backgroundImage = 'linear-gradient(rgb(90,90,90),rgb(60,60,60))'")
+    caught = page.evaluate(PROBE, SURFACES)['bad']
+    assert any('rgb(200, 30, 30)' in b for b in caught) and any('rgb(90, 90, 90)' in b for b in caught)
+
+
+def test_video_and_footage_are_not_retinted(page_factory):
+    page = page_factory(reduced=True)
+    media = page.evaluate("""() => [...document.querySelectorAll('video, .unit figure img, .tile img, .job img')].map(el => {
+        const s = getComputedStyle(el); return [el.tagName, s.mixBlendMode, s.filter];
+    })""")
+    assert media, 'немає медіа для перевірки'
+    assert all(blend == 'normal' for _, blend, _ in media), media
+    hero = page.evaluate("getComputedStyle(document.querySelector('#hero video')).filter")
+    css = (ROOT / 'web' / 'css' / 'site.css').read_text(encoding='utf-8')
+    layer = css[css.index(ref.BEGIN):]
+    assert 'video' not in layer and 'cine' not in layer and 'gauge' not in layer and 'track' not in layer
+    assert hero != 'none' and 'hue-rotate' not in hero and 'sepia' not in hero
+
+
+def test_darkest_reference_surface_is_lifted_in_the_rendered_page(page_factory):
+    page = page_factory(reduced=True)
+    bg = page.evaluate("getComputedStyle(document.querySelector('.foot')).backgroundImage")
+    lifted = ref.palette()['roles']['void']['hex']
+    r, g, b = (int(lifted[i:i + 2], 16) for i in (1, 3, 5))
+    assert f'rgb({r}, {g}, {b})' in bg and 'rgb(2, 16, 45)' not in bg
+    assert math.isclose(sum((r, g, b)), 6 + 24 + 54)
+
