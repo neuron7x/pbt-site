@@ -766,20 +766,6 @@ h3{font-weight:var(--t-h3-weight);font-size:clamp(20px,1.5vw,24px);line-height:1
 @media (max-width:380px){.hero__stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:8px}.hero__stats li{min-width:0}.hero__stats b{font-size:clamp(19px,6vw,22px)}.hero__stats span{font-size:11px;letter-spacing:.06em}}   /* 320 px: усі чотири показники лишаються в одному рядку */
 
 
-/* ── Issue #4: перемикач у спільній навігації; розміри не залежать від теми. ── */
-.theme-switch{display:inline-flex;align-items:center;flex:none;gap:3px;
-  border:1px solid currentColor;border-radius:6px;padding:3px;max-width:100%;
-  background:rgba(11,21,29,.20);font-family:var(--f-b)}
-.theme-switch__button{flex:none;min-height:42px;min-width:48px;padding:10px 12px;
-  border-radius:3px;color:inherit;font:600 12px/1.1 var(--f-b);
-  white-space:nowrap;transition:background-color .15s ease,color .15s ease}
-.theme-switch__button:hover{background:rgba(255,255,255,.15)}
-.theme-switch__button[aria-pressed=true]{background:var(--gold);color:#14202A}
-.theme-switch__button:focus-visible{outline:3px solid var(--gold);
-  outline-offset:2px;position:relative;z-index:2}
-.nav.is-solid .theme-switch{background:rgba(20,32,42,.03)}
-.nav.is-solid .theme-switch__button:hover{background:rgba(20,32,42,.10)}
-.nav.is-solid .theme-switch__button[aria-pressed=true]{background:var(--gold);color:#14202A}
 
 /* Мобільна навігація: спільний доступний dialog для обох тем. */
 .menu{z-index:90;overflow-y:auto;overscroll-behavior:contain;
@@ -840,15 +826,10 @@ main section[id]{scroll-margin-top:88px}
   .brand__name{display:none}
   .brand__logo,.brand__ink{height:26px}
   .nav{padding:12px var(--gut)}
-  .theme-switch__button{padding:10px 9px;font-size:11px}
-  .theme-switch{gap:2px;padding:2px}
 }
 @media(max-height:650px){
   .menu{padding-top:82px}
   .menu a{padding-block:3px;font-size:clamp(23px,7vw,30px)}
-}
-@media(prefers-reduced-motion:reduce){
-  .theme-switch__button{transition:none}
 }
 
 /* Низький landscape: всі дії та показники мають вміститись під навігацією. */
@@ -1085,10 +1066,7 @@ html:has(#passport[open]){overflow:hidden}
 
 /* заголовок секції: номер, жорстка вертикаль, гігантська цифра-контур */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head{position:relative;counter-increment:sec;width:100%}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head .eyebrow::before{content:counter(sec,decimal-leading-zero);width:auto;height:auto;padding:2px 6px;background:var(--gold);color:#08142A;border-radius:0;font:700 11px/1 var(--f-m);letter-spacing:.06em}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head::after{content:counter(sec,decimal-leading-zero);position:absolute;right:0;top:-.06em;font:800 clamp(110px,17vw,300px)/.78 var(--f-d);letter-spacing:-.04em;color:transparent;-webkit-text-stroke:2px #08142A;opacity:.16;pointer-events:none;z-index:0}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head > *{position:relative;z-index:1}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head .lead{border-left:3px solid var(--gold);padding-left:20px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep .eyebrow{color:#FFFFFF}
 
 /* кнопки: прямокутник, капітель, стрілка */
@@ -1108,10 +1086,6 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .nav__bar{background:var(--gold);height:2px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .nav__links{text-transform:uppercase;letter-spacing:.08em;font:600 12.5px/1 var(--f-b)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .nav__links a::after{border-radius:0}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .theme-switch{border-radius:0}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .theme-switch__button{border-radius:0}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .nav.is-solid .theme-switch{background:rgba(255,255,255,.04)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .nav.is-solid .theme-switch__button:hover{background:rgba(255,255,255,.14)}
 
 /* ГЕРОЙ: монумент */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center::before{background:radial-gradient(ellipse closest-side,rgba(4,10,22,.82) 0%,rgba(4,10,22,.74) 64%,rgba(4,10,22,.4) 84%,transparent 100%);width:min(1100px,140vw)}
@@ -1123,7 +1097,6 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__hint::after{border-radius:0;background:var(--gold)}
 @media (max-width:699px){
   :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats li{padding:0 10px}
-  :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head::after{font-size:120px;top:-.1em}
 }
 
 /* РОБОТИ */
@@ -1205,7 +1178,6 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .facts{max-width:none;margin:0 0 clamp(36px,5vw,56px)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .park__note{text-align:left;margin-left:0}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .gauge{mix-blend-mode:normal;color:#8C9DB5}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep .sec-head::after{-webkit-text-stroke-color:#FFFFFF;opacity:.13}
 @media (max-height:520px){
   :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats{padding-top:8px;padding-bottom:0;border-bottom:0}
 }
@@ -1348,8 +1320,6 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero .btn--ghost{background:rgba(6,22,62,.58);box-shadow:inset 0 0 0 1.5px rgba(205,235,255,.82)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats,:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats li + li{border-color:rgba(124,200,255,.34)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats span{color:#BFD6F2}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep .sec-head::after{-webkit-text-stroke-color:#7CC8FF;opacity:.17}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light .sec-head::after{-webkit-text-stroke-color:#1D4ED8}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .chip{box-shadow:inset 0 0 0 1px rgba(124,200,255,.3)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .chip:not([aria-pressed=true]):hover{background:rgba(59,143,245,.2);box-shadow:inset 0 0 0 1px rgba(124,200,255,.7)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .fact{background:linear-gradient(180deg,rgba(59,143,245,.16),rgba(59,143,245,.03));box-shadow:inset 0 0 0 1px rgba(124,200,255,.18),inset 0 1px 0 rgba(124,200,255,.6)}
@@ -1424,8 +1394,6 @@ html:has(#passport[open]){overflow:hidden}
 /* ═══ «ДОМІНАНТА» (25.11.2026, третій прохід): синій як світло, скло, одна секція-домінанта; подача відео й появ ═══
    Колір кадрів не змінюється: відео, фото й ролики мають власний відтінок. Усе нижче — світло, край і рух інтерфейсу.
    Кожен рух вимикається prefers-reduced-motion (загальне правило), data-quality=static і паузою руху. */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head::after{-webkit-text-stroke-width:1.5px;background:linear-gradient(180deg,rgba(29,78,216,.95),rgba(29,78,216,.05) 82%);-webkit-background-clip:text;background-clip:text}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep .sec-head::after{background-image:linear-gradient(180deg,rgba(160,210,255,.95),rgba(46,107,255,.05) 82%)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .fact{background:radial-gradient(120% 70% at 50% 0%,rgba(46,107,255,.3),rgba(46,107,255,0) 64%),linear-gradient(180deg,rgba(16,44,110,.7),rgba(5,15,42,.7));box-shadow:inset 0 0 0 1px rgba(124,200,255,.2),inset 0 1px 0 rgba(160,210,255,.7),inset 0 -1px 0 rgba(2,7,22,.9),0 30px 60px -40px rgba(46,107,255,.6)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .channels a,:is(:root[data-theme="sky"],:root:not([data-theme])) .channels div{background:linear-gradient(90deg,rgba(255,255,255,.2),rgba(255,255,255,.06));box-shadow:inset 0 0 0 1px rgba(205,235,255,.34),inset 0 1px 0 rgba(255,255,255,.5)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .channels a:hover{background:linear-gradient(90deg,rgba(255,255,255,.34),rgba(255,255,255,.14))}
@@ -1499,14 +1467,6 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .on-light h2 span{background-image:linear-gradient(90deg,#0E2E8F 0%,#1238A8 50%,#1D4ED8 100%)}
 @media print{:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light,:is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep,:is(:root[data-theme="sky"],:root:not([data-theme])) .foot{background-image:none}}
 
-/* нативний скрол-моушн: контурний номер секції пливе повільніше за текст і «набирає чорнило» біля центру екрана (без JS) */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion:no-preference) {
-    :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head::after{animation:sec-num linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
-  }
-}
-@keyframes sec-num{0%{transform:translateY(34%);opacity:.05}45%,55%{opacity:.2}100%{transform:translateY(-34%);opacity:.05}}
-[data-quality=static] .sec-head::after,[data-motion=paused] .sec-head::after{animation:none!important}
 
 /* Стрілка select і рамка помилки залишаються видимими під час фокусу. */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .field.is-err :is(input,select,textarea)[aria-invalid=true]{border-color:#B42318}
@@ -1581,9 +1541,6 @@ html:has(#passport[open]){overflow:hidden}
 @media (max-width:699px){:is(:root[data-theme="sky"],:root:not([data-theme])) .seg{border-radius:18px}:is(:root[data-theme="sky"],:root:not([data-theme])) .seg label{border-radius:14px}}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn--ghost,.on-light .btn--ghost,.hero .btn--ghost){border-radius:999px;color:#FFFFFF;background:rgba(5,13,39,.55);box-shadow:inset 0 0 0 1.5px rgba(150,170,235,.75)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .on-light .btn:not(.btn--ghost):hover{background:#FFFFFF;color:var(--r-void)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .theme-switch{border-radius:999px;padding:3px;border:1px solid var(--v-edge);background:rgba(5,13,39,.5)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .theme-switch__button{border-radius:999px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .theme-switch__button[aria-pressed=true],:is(:root[data-theme="sky"],:root:not([data-theme])) .nav.is-solid .theme-switch__button[aria-pressed=true]{background:#FFFFFF;color:var(--r-void)}
 /* поля: непрозоре тло (стрілка select лишається в background-image) */
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field input,.field select,.field textarea){background-color:var(--r-void);border:1px solid var(--v-edge);border-radius:12px;color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .field :is(input,textarea)::placeholder{color:#9AA6CE}

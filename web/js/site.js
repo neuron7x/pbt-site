@@ -157,7 +157,6 @@
   const menuBackdrop = [nav, $('#main'), $('.foot'), $('#gauge'), motionToggle, $('#dock'), $('.skip')].filter(Boolean);
   const menuInertBefore = new Map();
   let lastY = scrollY, navHidden = false, returnFocus = null;
-  const themeButtons = $$('[data-theme-choice]');
   const THEME_KEY = 'pbt-theme-preview';   // службовий перегляд «Графіту»; старий публічний ключ 'pbt-theme' видаляє передмалювальний скрипт
   function applyTheme(value, persist) {
     const next = value === 'precision' ? 'precision' : 'sky';
@@ -166,9 +165,6 @@
       nav.classList.remove('is-hidden');
       navHidden = false;
     }
-    themeButtons.forEach(button => {
-      button.setAttribute('aria-pressed', String(button.dataset.themeChoice === next));
-    });
     const meta = $('meta[name="theme-color"]');
     if (meta) meta.content = next === 'precision' ? '#101820' : '#040A16';
     if (persist) {
@@ -178,7 +174,6 @@
     // перераховуємо геометрію й не підтримуємо прихований Canvas-цикл.
     requestAnimationFrame(() => { measure(); render(); sparkWake(); });
   }
-  themeButtons.forEach(button => button.addEventListener('click', () => applyTheme(button.dataset.themeChoice, true)));
   // Інші вкладки застосують спільний вибір під час наступного завантаження:
   // миттєва перебудова активної сторінки спричиняє непередбачений CLS.
 
