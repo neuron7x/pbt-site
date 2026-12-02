@@ -47,3 +47,12 @@ def test_section_headings_have_one_moderate_top_rhythm(page_factory, w, h, mobil
       .map(s => Math.round(s.querySelector('.sec-head').getBoundingClientRect().top - s.getBoundingClientRect().top))""")
     assert len(gaps) == 7, gaps
     assert max(gaps) <= limit and max(gaps) - min(gaps) <= 2, gaps
+
+
+
+def test_hero_title_words_have_no_transition_delay(page_factory):
+    """Аудит 2 (D7): LCP-елемент — слово заголовка героя (span.w), якому шар «Сталі» давав transition-delay .07–.28 с
+    поверх 1,05 с виходу з-під маски — штучна затримка LCP на кожному візиті. Тепер усі слова без затримки."""
+    page = page_factory(1440, 900)
+    delays = page.evaluate("[...document.querySelectorAll('#heroTitle .w')].map(w => getComputedStyle(w).transitionDelay)")
+    assert delays and all(d == '0s' for d in delays), delays

@@ -1443,13 +1443,10 @@ html:has(#passport[open]){overflow:hidden}
 /* плівкове зерно поверх кадру героя: нейтральне (overlay із середньо-сірим не зсуває ні яскравість, ні відтінок); лише повна якість */
 :is(:root[data-theme="sky"],:root:not([data-theme]))[data-quality=full] .hero__beams{display:block;inset:-12%;z-index:1;opacity:.24;background:var(--a-film);background-size:240px 240px;mix-blend-mode:overlay;animation:film .7s steps(1) infinite}
 @keyframes film{0%{transform:translate(0,0)}20%{transform:translate(-4%,3%)}40%{transform:translate(3%,-5%)}60%{transform:translate(-6%,-2%)}80%{transform:translate(5%,4%)}}
-/* заголовок героя: слова виходять з-під маски рядка, другий рядок — із затримкою; без opacity (LC:is(:root[data-theme="sky"],:root:not([data-theme])) бачить текст із першого кадру) */
+/* заголовок героя: слова виходять з-під маски рядка разом, без transition-delay (аудит 2, D7: затримка відкладала LCP); без opacity (LC:is(:root[data-theme="sky"],:root:not([data-theme])) бачить текст із першого кадру) */
 .js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .line{clip-path:inset(-30% -6% -14% -6%)}
 .js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .w{transform:translateY(.95em) skewY(5deg);transform-origin:0 100%;transition:transform 1.05s cubic-bezier(.16,1,.3,1)}
 .js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero.is-lit h1 .w{transform:none}
-.js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .line:nth-child(2) .w{transition-delay:.14s}
-.js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .w:nth-child(2){transition-delay:.07s}.js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .line:nth-child(2) .w:nth-child(2){transition-delay:.21s}
-.js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .w:nth-child(3){transition-delay:.14s}.js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .line:nth-child(2) .w:nth-child(3){transition-delay:.28s}
 /* поява блоків: більший хід за ті самі 0,8 с (контракт: картка стабільна через 0,9 с), експоненційне гальмування; кадр у картці «наїжджає» з 1,1 до 1 */
 .js.reveal-ready:is(:root[data-theme="sky"],:root:not([data-theme])) .rv{transform:translateY(30px);transition:opacity .6s cubic-bezier(.16,1,.3,1) min(var(--d),160ms),transform .8s cubic-bezier(.16,1,.3,1) min(var(--d),160ms)}
 .js.reveal-ready:is(:root[data-theme="sky"],:root:not([data-theme])) .rv--scale{transform:translateY(30px) scale(.955)}
