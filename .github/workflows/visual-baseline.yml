@@ -1,0 +1,64 @@
+name: PBT / Еталон візуального регресу (генерація)
+
+# Генерує tests/visual-baseline/ як артефакт на тому самому образі раннера, що й гейт. Нічого не комітить:
+# еталон потрапляє в гілку лише окремим комітом із міткою [baseline] (tools/visual_regress.py guard).
+# pull_request з фільтром шляхів: зміна стенду чи матриці станів робить старий еталон недійсним — кандидат готовий одразу.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tests/states.yaml
+      - tools/quality_harness.py
+      - tools/visual_regress.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pbt-visual-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TZ: UTC
+  LANG: C.UTF-8
+  LC_ALL: C.UTF-8
+  PYTHONHASHSEED: '0'
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  baseline:
+    name: Два знімання → однакові sha256 → артефакт tests/visual-baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Hash-locked dependencies + Chromium of the pinned Playwright
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Знімання двічі; еталон лише з детермінованого стенду
+        run: |
+          python tools/visual_regress.py capture --out artifacts/visual-baseline
+          python tools/visual_regress.py capture --out artifacts/visual-baseline-check
+          python - <<'PY'
+          import json
+          a = json.load(open('artifacts/visual-baseline/manifest.json'))['frames']
+          b = json.load(open('artifacts/visual-baseline-check/manifest.json'))['frames']
+          bad = sorted(n for n in a if a[n] != b.get(n))
+          assert a.keys() == b.keys() and not bad, f'nondeterministic frames: {bad}'
+          print(f'{len(a)} frames, byte-identical across two runs')
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: visual-baseline-${{ github.run_id }}
+          path: artifacts/visual-baseline/
+          if-no-files-found: error
+          retention-days: 30
