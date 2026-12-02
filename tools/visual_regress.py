@@ -43,8 +43,7 @@ def capture(out, inject=None):
     out.mkdir(parents=True, exist_ok=True)
     frames = {}
     with qh.serve() as base, sync_playwright() as pw:
-        browser = pw.chromium.launch(args=['--font-render-hinting=none', '--disable-skia-runtime-opts',
-                                           '--force-color-profile=srgb', '--disable-gpu'])
+        browser = pw.chromium.launch(args=qh.CHROMIUM_ARGS)
         try:
             for state, vp in qh.matrix(spec):
                 ctx, page = qh.new_page(browser, spec, vp, base, reduced=True, inject=inject)

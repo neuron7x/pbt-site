@@ -210,8 +210,24 @@ def apply_state(page, spec, state, base):
     return page
 
 
-def screenshot(page):
-    return page.screenshot(animations='disabled', caret='hide', scale='css', full_page=False)
+# Прапорці Chromium проти асинхронного растру: без часткового растру й «шахового» декодування зображень,
+# усі стадії композитора — до кадру; анімації й прокрутка — не в окремому потоці.
+CHROMIUM_ARGS = ['--font-render-hinting=none', '--force-color-profile=srgb', '--disable-gpu', '--disable-skia-runtime-opts',
+                 '--disable-partial-raster', '--disable-checker-imaging', '--run-all-compositor-stages-before-draw',
+                 '--disable-threaded-animation', '--disable-threaded-scrolling', '--disable-image-animation-resync']
+
+
+def screenshot(page, attempts=12):
+    """Кадр, що не змінюється між двома послідовними зніманнями з кроком годинника 500 мс (асинхронні observer-и,
+    декодування зображень). Не стабілізувався — помилка стенду, а не випадковий кадр."""
+    prev = None
+    for _ in range(attempts):
+        raw = page.screenshot(animations='disabled', caret='hide', scale='css', full_page=False)
+        if raw == prev:
+            return raw
+        prev = raw
+        _settle(page, 500)
+    raise RuntimeError('frame did not stabilise')
 
 
 def matrix(spec):
