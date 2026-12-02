@@ -17,7 +17,7 @@ def valid_probe():
     return {
         "theme": "sky", "quality": "static",
         "appearance": {
-            "surface": "rgb(6, 24, 54)", "hero": "rgb(4, 10, 22)",
+            "surface": "rgb(2, 37, 64)", "hero": "rgb(4, 10, 22)",
             "heading_font": "Tektur, system-ui", "cta_radius": "14px",
             "pressed": ["sky"],
         },

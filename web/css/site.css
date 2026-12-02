@@ -28,13 +28,13 @@
   --t-h2-size: clamp(42px,6.2vw,108px);
   --t-h2-line: .9;
   --t-h2-light: var(--r-royal);
-  --t-h2-deep-bg: linear-gradient(90deg,#8CB8FF 0%,#D2E4FF 100%);
+  --t-h2-deep-bg: linear-gradient(90deg,#78BEFB 0%,#CDE6FD 100%);
   --t-h2-deep-color: transparent;
   --t-h3-weight: 700;
   --t-lead: var(--ink-2);
   --t-lead-max: 58ch;
   --t-lead-margin: 0;
-  --t-deep-lead: #C6D6EC;
+  --t-deep-lead: #C2D7EB;
   --t-head-align: left;
   --t-head-justify: start;
   --t-head-margin: 0 0 clamp(44px,5.5vw,88px);
@@ -48,12 +48,12 @@
   --t-eyebrow-width: 34px;
   --t-btn-radius: 14px;
   --t-btn-padding: 19px 30px;
-  --t-btn-bg: linear-gradient(180deg,#FFFFFF 0%,#D8E8FF 100%);
-  --t-btn-fg: #03132B;
+  --t-btn-bg: linear-gradient(180deg,#FFFFFF 0%,#D4EAFE 100%);
+  --t-btn-fg: #00152A;
   --t-btn-shadow: none;
   --t-btn-shine: block;
   --t-btn-hover-transform: none;
-  --t-btn-hover-shadow: 0 0 0 1px #FFFFFF,0 14px 34px -12px rgba(0,119,253,.75);
+  --t-btn-hover-shadow: 0 0 0 1px #FFFFFF,0 14px 34px -12px rgba(0,129,246,.75);
   --t-btn-hover-bg: #FFFFFF;
   --t-btn-ghost-bg: transparent;
   --t-row-justify: flex-start;
@@ -63,7 +63,7 @@
   --t-nav-hide: translateY(-110%);
   --t-decor: block;
   --t-menu-bg: var(--r-night);
-  --t-hero-bg: #030A16;
+  --t-hero-bg: #040A16;
   --t-hero-grade: saturate(.9) contrast(1.2) brightness(.78);
   --t-hero-video-pos: 50% 45%;
   --t-hero-overlay: radial-gradient(125% 95% at 50% 46%,rgba(0,0,0,0) 52%,rgba(0,0,0,.55) 100%),linear-gradient(180deg,rgba(5,8,13,.86),rgba(5,8,13,.42) 34%,rgba(5,8,13,.5) 66%,rgba(5,8,13,.96));
@@ -82,13 +82,13 @@
   --t-logo-margin: 6px auto 0;
   --t-hero-lead-color: #E3ECF8;
   --t-hero-lead-glow: none;
-  --t-hero-lead-scrim: radial-gradient(closest-side,rgba(3,25,54,.88),rgba(3,25,54,.72) 60%,rgba(3,25,54,0));
+  --t-hero-lead-scrim: radial-gradient(closest-side,rgba(0,27,53,.88),rgba(0,27,53,.72) 60%,rgba(0,27,53,0));
   --t-hero-stats-justify: center;
   --t-hero-stats-gap: 0px;
   --t-hero-stats-color: #FFFFFF;
   --t-hero-stats-font: 800 clamp(22px,min(3.4vw,5.6svh),54px)/1 var(--f-d);
   --t-hero-stats-shadow: none;
-  --t-hero-wipe-bg: var(--a-rise,#CBE1FA);
+  --t-hero-wipe-bg: var(--a-rise,#C9E2F9);
   --t-hero-wipe-svg: none;
   --t-job-radius: 22px;
   --t-job-shadow: none;
@@ -108,7 +108,7 @@
   --t-unit-img-hover: scale(1.04);
   --t-chip-radius: 999px;
   --t-chip-bg: transparent;
-  --t-chip-active-bg: linear-gradient(135deg,#0A3DB0,#1450D0);
+  --t-chip-active-bg: linear-gradient(135deg,#00398F,#0052C2);
   --t-chip-active-fg: #FFFFFF;
   --t-card-radius: 22px;
   --t-calc-radius: 22px;
@@ -118,7 +118,7 @@
 
 
 
-  --t-cine-bg: #030A16;
+  --t-cine-bg: #040A16;
   --t-cine-font: 800 clamp(56px,11vw,196px)/.84 var(--f-d);
   --t-cine-case: uppercase;
   --t-cine-tracking: .01em;
@@ -128,11 +128,11 @@
   --t-map-home-animation: home 2.6s var(--ease) 3;
   --t-map-ring-animation: ring 2.2s var(--ease) 3;
   --t-footer-bg: var(--r-void);
-  --t-tag-bg: linear-gradient(135deg,#0A3DB0,#1450D0); --t-tag-fg: #FFFFFF;
+  --t-tag-bg: linear-gradient(135deg,#004AAA,#005EC9); --t-tag-fg: #FFFFFF;
   --t-logo-width:96px; --t-logo-mobile:80px; --t-fact-bg:transparent;
-  --t-cine-veil:radial-gradient(62% 34% at 50% 52%,rgba(2,31,69,.66),rgba(2,31,69,.46) 55%,transparent),linear-gradient(180deg,rgba(2,31,69,.82),rgba(2,31,69,.12) 30%,rgba(2,31,69,.12) 62%,rgba(2,31,69,.9));
-  --t-hero-stats-border:1px solid rgba(255,255,255,.2); --t-hero-stats-padding:20px; --t-footer-legal:#A9B9CF;
-  --t-404-bg: #030A16;
+  --t-cine-veil:radial-gradient(62% 34% at 50% 52%,rgba(0,34,67,.66),rgba(0,34,67,.46) 55%,transparent),linear-gradient(180deg,rgba(0,34,67,.82),rgba(0,34,67,.12) 30%,rgba(0,34,67,.12) 62%,rgba(0,34,67,.9));
+  --t-hero-stats-border:1px solid rgba(255,255,255,.2); --t-hero-stats-padding:20px; --t-footer-legal:#A5BACE;
+  --t-404-bg: #040A16;
   --t-404-color: #fff;
 }
 :root[data-theme="precision"] {
@@ -1077,16 +1077,16 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .wave, :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__beams, :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__sky2, :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__spark{display:none}
 
 /* поля: креслярська сітка */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep{background-color:#05152A;background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);background-size:96px 96px;background-position:center top}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light{background-color:#E8EFF8;background-image:linear-gradient(rgba(0,102,213,.085) 1px,transparent 1px),linear-gradient(90deg,rgba(0,102,213,.085) 1px,transparent 1px);background-size:96px 96px;background-position:center top}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep{background-color:#011629;background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);background-size:96px 96px;background-position:center top}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light{background-color:#E8EFF8;background-image:linear-gradient(rgba(0,110,208,.085) 1px,transparent 1px),linear-gradient(90deg,rgba(0,110,208,.085) 1px,transparent 1px);background-size:96px 96px;background-position:center top}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .on-light.alt{background-color:#F3F7FC}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .sec{border-top:1px solid rgba(5,21,42,.12)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .sec{border-top:1px solid rgba(1,22,41,.12)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep.sec{border-top-color:rgba(255,255,255,.08)}
 
 /* заголовок секції: номер, жорстка вертикаль, гігантська цифра-контур */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head{position:relative;counter-increment:sec;width:100%}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head .eyebrow::before{content:counter(sec,decimal-leading-zero);width:auto;height:auto;padding:2px 6px;background:var(--gold);color:#05152A;border-radius:0;font:700 11px/1 var(--f-m);letter-spacing:.06em}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head::after{content:counter(sec,decimal-leading-zero);position:absolute;right:0;top:-.06em;font:800 clamp(110px,17vw,300px)/.78 var(--f-d);letter-spacing:-.04em;color:transparent;-webkit-text-stroke:2px #05152A;opacity:.16;pointer-events:none;z-index:0}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head .eyebrow::before{content:counter(sec,decimal-leading-zero);width:auto;height:auto;padding:2px 6px;background:var(--gold);color:#011629;border-radius:0;font:700 11px/1 var(--f-m);letter-spacing:.06em}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head::after{content:counter(sec,decimal-leading-zero);position:absolute;right:0;top:-.06em;font:800 clamp(110px,17vw,300px)/.78 var(--f-d);letter-spacing:-.04em;color:transparent;-webkit-text-stroke:2px #011629;opacity:.16;pointer-events:none;z-index:0}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head > *{position:relative;z-index:1}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head .lead{border-left:3px solid var(--gold);padding-left:20px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep .eyebrow{color:#FFFFFF}
@@ -1096,10 +1096,10 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .btn:not(.btn--sm)::before{content:"";order:2;width:16px;height:2px;background:currentColor;box-shadow:none;transition:width .3s var(--ease)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .btn:hover::before{width:26px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .btn--ghost{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7);backdrop-filter:none;-webkit-backdrop-filter:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .btn--ghost:hover{background:#FFFFFF;color:#05152A;box-shadow:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .hero .btn--ghost{background:rgba(3,10,22,.55)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .btn--ghost:hover{background:#FFFFFF;color:#011629;box-shadow:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .hero .btn--ghost{background:rgba(2,11,21,.55)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero .btn--ghost:hover{background:#FFFFFF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light .btn:not(.btn--ghost):hover{background:#05152A;color:var(--gold)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light .btn:not(.btn--ghost):hover{background:#011629;color:var(--gold)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .btn--sm{font-size:12px;letter-spacing:.08em;padding:12px 16px}
 
 /* навігація: темне скло, логотип світлий */
@@ -1114,12 +1114,12 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .nav.is-solid .theme-switch__button:hover{background:rgba(255,255,255,.14)}
 
 /* ГЕРОЙ: монумент */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center::before{background:radial-gradient(ellipse closest-side,rgba(3,10,22,.82) 0%,rgba(3,10,22,.74) 64%,rgba(3,10,22,.4) 84%,transparent 100%);width:min(1100px,140vw)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center::before{background:radial-gradient(ellipse closest-side,rgba(2,11,21,.82) 0%,rgba(2,11,21,.74) 64%,rgba(2,11,21,.4) 84%,transparent 100%);width:min(1100px,140vw)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1{line-height:.9;text-shadow:0 4px 40px rgba(0,0,0,.55)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats{gap:0;border-top:1px solid rgba(255,255,255,.2);border-bottom:1px solid rgba(255,255,255,.2);padding-bottom:18px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats li{padding:0 clamp(18px,2.8vw,44px);min-width:0}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats li + li{border-left:1px solid rgba(255,255,255,.2)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats span{color:#C6D2E2;letter-spacing:.16em}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats span{color:#C4D3E1;letter-spacing:.16em}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__hint::after{border-radius:0;background:var(--gold)}
 @media (max-width:699px){
   :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats li{padding:0 10px}
@@ -1130,81 +1130,81 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .job{background:#FFFFFF;transition:box-shadow .3s}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .job::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .job:hover::after,:is(:root[data-theme="sky"],:root:not([data-theme])) .job:focus-within::after{transform:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .job figure::after{background:linear-gradient(180deg,transparent,rgba(3,10,22,.55))}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .job figure::after{background:linear-gradient(180deg,transparent,rgba(2,11,21,.55))}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .job__n{border-radius:0;font:700 12px/1 var(--f-m);padding:8px 10px;left:0;top:0}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .job__body h3{font:800 clamp(20px,1.6vw,26px)/1.05 var(--f-d);text-transform:uppercase;letter-spacing:0}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .job__b li::before{border-radius:0;width:7px;height:7px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .job__go{color:#05152A;font:700 12px/1 var(--f-b);letter-spacing:.12em;text-transform:uppercase}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .job__go{color:#011629;font:700 12px/1 var(--f-b);letter-spacing:.12em;text-transform:uppercase}
 
 /* ПАРК: сталеві картки */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit{background:#0A1D35;color:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit figure{background:#10294A}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__cat{border-radius:0;background:var(--gold);color:#05152A;backdrop-filter:none;left:0;top:0;font-weight:700}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit{background:#031E34;color:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit figure{background:#032B48}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__cat{border-radius:0;background:var(--gold);color:#011629;backdrop-filter:none;left:0;top:0;font-weight:700}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit__body h3{color:#FFFFFF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__specs{color:#A9B9CF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__specs{color:#A5BACE}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit__specs div{border-bottom:1px solid rgba(255,255,255,.08)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit__specs dd{color:#FFFFFF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__purpose,.unit__estimate,.unit__status){color:#C6D2E2}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__purpose,.unit__estimate,.unit__status){color:#C4D3E1}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit__price{color:var(--gold);font-size:clamp(21px,1.6vw,26px)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__price small{color:#A9B9CF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__price.is-neg{color:#C6D2E2}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__price small{color:#A5BACE}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__price.is-neg{color:#C4D3E1}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit .btn{background:transparent;color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit .btn:hover{background:var(--gold);color:#05152A;box-shadow:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit .btn:hover{background:var(--gold);color:#011629;box-shadow:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .chip{font:600 12px/1 var(--f-b);letter-spacing:.05em;text-transform:uppercase;padding:11px 12px}
 
 /* ЦІНА */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .calc{box-shadow:0 0 0 1px rgba(5,21,42,.16)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .field input,:is(:root[data-theme="sky"],:root:not([data-theme])) .field select,:is(:root[data-theme="sky"],:root:not([data-theme])) .field textarea{border-radius:0;background-color:#F3F7FC;border:1.5px solid rgba(5,21,42,.2)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .field input:focus,:is(:root[data-theme="sky"],:root:not([data-theme])) .field select:focus,:is(:root[data-theme="sky"],:root:not([data-theme])) .field textarea:focus{border-color:#05152A;box-shadow:0 0 0 3px color-mix(in oklab,var(--gold) 65%,transparent)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .calc{box-shadow:0 0 0 1px rgba(1,22,41,.16)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .field input,:is(:root[data-theme="sky"],:root:not([data-theme])) .field select,:is(:root[data-theme="sky"],:root:not([data-theme])) .field textarea{border-radius:0;background-color:#F3F7FC;border:1.5px solid rgba(1,22,41,.2)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .field input:focus,:is(:root[data-theme="sky"],:root:not([data-theme])) .field select:focus,:is(:root[data-theme="sky"],:root:not([data-theme])) .field textarea:focus{border-color:#011629;box-shadow:0 0 0 3px color-mix(in oklab,var(--gold) 65%,transparent)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .field label,:is(:root[data-theme="sky"],:root:not([data-theme])) .field .lab{font:700 11.5px/1.25 var(--f-b);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .calc__out{background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:48px 48px;border-left:4px solid var(--gold)}
 
 /* МАТЕРІАЛИ */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .tile{box-shadow:inset 0 0 0 1px rgba(5,21,42,.14);position:relative}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .tile:hover{box-shadow:inset 0 0 0 1px #05152A}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .tile__group{border-radius:0;left:0;top:0;background:#05152A;color:#FFFFFF;font-weight:700}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .tile{box-shadow:inset 0 0 0 1px rgba(1,22,41,.14);position:relative}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .tile:hover{box-shadow:inset 0 0 0 1px #011629}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .tile__group{border-radius:0;left:0;top:0;background:#011629;color:#FFFFFF;font-weight:700}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .tile__body h3{font:800 clamp(18px,1.3vw,21px)/1.1 var(--f-d);text-transform:uppercase;letter-spacing:0}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .tile__price{color:#05152A}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .tile__price{color:#011629}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .tile__doc::before{border-radius:0}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .mats__note{border-radius:0;box-shadow:inset 4px 0 0 var(--gold),0 0 0 1px rgba(5,21,42,.12);text-align:left}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .mats__note{border-radius:0;box-shadow:inset 4px 0 0 var(--gold),0 0 0 1px rgba(1,22,41,.12);text-align:left}
 
 /* ДОКАЗ */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .reel .proof-card{box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .reel figcaption{background:linear-gradient(180deg,transparent,rgba(3,10,22,.92))}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .reel figcaption{background:linear-gradient(180deg,transparent,rgba(2,11,21,.92))}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .reel i{border-radius:0;background:var(--gold)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .fact{backdrop-filter:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);text-align:left;padding:26px 22px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .fact b{font-size:clamp(40px,4vw,64px)}
 
 /* ГЕОГРАФІЯ */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__map svg{filter:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .obl{fill:#C9D6E8;stroke:#E8EFF8}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served{fill:#163257}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served:hover{fill:#1F416E}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li{border-radius:0;box-shadow:inset 0 0 0 1px rgba(5,21,42,.12)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl{fill:#C6D7E7;stroke:#E8EFF8}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served{fill:#073455}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served:hover{fill:#0D446C}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li{border-radius:0;box-shadow:inset 0 0 0 1px rgba(1,22,41,.12)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home{background:var(--gold);box-shadow:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__base{border-radius:0;box-shadow:inset 4px 0 0 var(--gold),inset 0 0 0 1px rgba(5,21,42,.12)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__base{border-radius:0;box-shadow:inset 4px 0 0 var(--gold),inset 0 0 0 1px rgba(1,22,41,.12)}
 
 /* ЗАЯВКА */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-act{border-top:0}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act::before,:is(:root[data-theme="sky"],:root:not([data-theme])) .foot::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(-45deg,var(--gold) 0 14px,#05152A 14px 28px);pointer-events:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .foot{position:relative;color:#B6C4D8}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .foot h4{color:#8C9DB5}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act::before,:is(:root[data-theme="sky"],:root:not([data-theme])) .foot::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(-45deg,var(--gold) 0 14px,#011629 14px 28px);pointer-events:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .foot{position:relative;color:#B3C5D7}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .foot h4{color:#889FB4}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .channels a,:is(:root[data-theme="sky"],:root:not([data-theme])) .channels div{border-radius:0}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .form,:is(:root[data-theme="sky"],:root:not([data-theme])) .done,:is(:root[data-theme="sky"],:root:not([data-theme])) .fallback{border-radius:0}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .seg{border-radius:0;background:#E8EFF8}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .seg label{border-radius:0;text-transform:uppercase;letter-spacing:.06em;font-size:12.5px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .seg label:has(input:checked){background:#05152A;color:var(--gold)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .seg label:has(input:checked){background:#011629;color:var(--gold)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .form__msg,:is(:root[data-theme="sky"],:root:not([data-theme])) .fallback pre{border-radius:0}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle{border-radius:0;background:#19395D;border-color:rgba(255,255,255,.3);letter-spacing:.06em}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle:hover{background:#27517D}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle{border-radius:0;background:#103B5C;border-color:rgba(255,255,255,.3);letter-spacing:.06em}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle:hover{background:#1F537C}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .cine__ch figure{border-radius:0}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .cine__note{color:#C6D2E2}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .cine__note{color:#C4D3E1}
 
 /* вирівнювання за лівою віссю заголовків; глибиномір без інверсії кольору */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .chips{justify-content:flex-start;margin:0 0 30px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .facts{max-width:none;margin:0 0 clamp(36px,5vw,56px)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .park__note{text-align:left;margin-left:0}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .gauge{mix-blend-mode:normal;color:#8C9DB5}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .gauge{mix-blend-mode:normal;color:#889FB4}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep .sec-head::after{-webkit-text-stroke-color:#FFFFFF;opacity:.13}
 @media (max-height:520px){
   :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats{padding-top:8px;padding-bottom:0;border-bottom:0}
@@ -1212,33 +1212,33 @@ html:has(#passport[open]){overflow:hidden}
 
 /* фото парку: одна обробка для різних джерел (без зміни файлів) */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit img{filter:saturate(.9) contrast(1.06)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit figure::after{content:"";position:absolute;inset:auto 0 0;height:38%;background:linear-gradient(180deg,transparent,rgba(3,10,22,.5));pointer-events:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit figure::after{content:"";position:absolute;inset:auto 0 0;height:38%;background:linear-gradient(180deg,transparent,rgba(2,11,21,.5));pointer-events:none}
 
-:is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#05152A}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#011629}
 /* ═══ «ВОРОНЕНА СТАЛЬ» (25.11.2026, запит замовника: більше синього) ═══
    Воронування — реальна обробка сталі: окисна плівка дає глибокий синій. Нейтральна сталь шару вище стала синьою
    (#040A16–#14284A), бетон — кригою креслення (#E8EFF8 / #F3F7FC) із кобальтовою сіткою 96 px. Золото лишається
    дією й ціною. Другий рядок заголовка на світлому — кобальт #1D4ED8 (5,8:1 на #E8EFF8, AA). На темному — холодний
    ультрамариновий відблиск згори, як світло на воронованому листі. Кольори відпуску сталі (солома → бронза → пурпур →
    синь) — підпис при наведенні на картки: так золото бренду переходить у синь фізично, а не декоративно. */
-:is(:root[data-theme="sky"],:root:not([data-theme])){--temper:linear-gradient(90deg,var(--gold) 0%,#E0A03A 22%,#A8577A 46%,#0057C8 64%,#0056D6 82%,#5AA8FF 100%)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .calc,:is(:root[data-theme="sky"],:root:not([data-theme])) .form{box-shadow:0 0 0 1px rgba(0,86,214,.22),0 18px 40px -24px rgba(5,21,42,.35)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .job{box-shadow:0 0 0 1px rgba(0,86,214,.14)}
+:is(:root[data-theme="sky"],:root:not([data-theme])){--temper:linear-gradient(90deg,var(--gold) 0%,#E0A03A 22%,#A8577A 46%,#0061C2 64%,#0062CF 82%,#47ACFC 100%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .calc,:is(:root[data-theme="sky"],:root:not([data-theme])) .form{box-shadow:0 0 0 1px rgba(0,98,207,.22),0 18px 40px -24px rgba(1,22,41,.35)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .job{box-shadow:0 0 0 1px rgba(0,98,207,.14)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .job::after{background:var(--temper);transition:transform .32s cubic-bezier(.16,1,.3,1)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit{position:relative}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;z-index:4;background:var(--temper);transform:scaleX(0);transform-origin:left;transition:transform .32s cubic-bezier(.16,1,.3,1);pointer-events:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit:hover::after,:is(:root[data-theme="sky"],:root:not([data-theme])) .unit:focus-within::after{transform:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit:hover{box-shadow:inset 0 0 0 1px rgba(90,168,255,.35)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .tile:hover{box-shadow:inset 0 0 0 1px #0056D6}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .field input:focus,:is(:root[data-theme="sky"],:root:not([data-theme])) .field select:focus,:is(:root[data-theme="sky"],:root:not([data-theme])) .field textarea:focus{border-color:#0056D6}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit:hover{box-shadow:inset 0 0 0 1px rgba(71,172,252,.35)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .tile:hover{box-shadow:inset 0 0 0 1px #0062CF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .field input:focus,:is(:root[data-theme="sky"],:root:not([data-theme])) .field select:focus,:is(:root[data-theme="sky"],:root:not([data-theme])) .field textarea:focus{border-color:#0062CF}
 @media (prefers-reduced-motion:reduce){:is(:root[data-theme="sky"],:root:not([data-theme])) .unit::after{transition:none}}
 /* креслення — справжня синька (ціанотипія): рентген картки, паспорт, панель маршруту */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__bp{background-color:#061F40}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .pass,:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__info{background-color:#1A3A5D}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .pass__head{background:#1A3A5D}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__pick[aria-pressed=true]{background:#1A3A5D}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__pass{background:rgba(5,21,42,.84)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .pass::backdrop{background:rgba(3,10,22,.8)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__bp{background-color:#00213E}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .pass,:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__info{background-color:#123B5C}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .pass__head{background:#123B5C}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__pick[aria-pressed=true]{background:#123B5C}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__pass{background:rgba(1,22,41,.84)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .pass::backdrop{background:rgba(2,11,21,.8)}
 
 /* ═══ «АТМОСФЕРА» (25.11.2026, слово власника: замість білого й чорного — сині й блакитні з переходом, як атмосфера планети з космосу) ═══
    Модель — знімок лімба з орбіти: космос #020716 → нічна синь #071A40 → кобальт #1D4ED8 → лазур #3B8FF5 → світіння #7CC8FF →
@@ -1269,10 +1269,10 @@ html:has(#passport[open]){overflow:hidden}
   background-position:center top,center bottom,center top,center top,center,center,center;
   background-repeat:no-repeat,no-repeat,repeat,repeat,no-repeat,no-repeat,no-repeat}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .on-light.alt{--_dusk:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep + .on-light{--_cap:var(--a-limb-cap);padding-top:calc(var(--sec) + var(--a-section-edge) * .5);border-top-color:#122742}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep + .on-light{--_cap:var(--a-limb-cap);padding-top:calc(var(--sec) + var(--a-section-edge) * .5);border-top-color:#0A2941}
 /* герой без «води» (спокій, короткий телефон, без JS): лімб на вході в «Роботи» */
-[data-quality=static]:is(:root[data-theme="sky"],:root:not([data-theme])) #roboty,:is(:root[data-theme="sky"],:root:not([data-theme])):not(.js) #roboty{--_cap:var(--a-limb-cap);padding-top:calc(var(--sec) + var(--a-section-edge) * .5);border-top-color:#122742}
-@media (max-width:699px) and (max-height:700px){:is(:root[data-theme="sky"],:root:not([data-theme])) #roboty{--_cap:var(--a-limb-cap);padding-top:calc(var(--sec) + var(--a-section-edge) * .5);border-top-color:#122742}}
+[data-quality=static]:is(:root[data-theme="sky"],:root:not([data-theme])) #roboty,:is(:root[data-theme="sky"],:root:not([data-theme])):not(.js) #roboty{--_cap:var(--a-limb-cap);padding-top:calc(var(--sec) + var(--a-section-edge) * .5);border-top-color:#0A2941}
+@media (max-width:699px) and (max-height:700px){:is(:root[data-theme="sky"],:root:not([data-theme])) #roboty{--_cap:var(--a-limb-cap);padding-top:calc(var(--sec) + var(--a-section-edge) * .5);border-top-color:#0A2941}}
 /* Перший екран: текст ліворуч, робочий кадр залишається відкритим праворуч. */
 @media (min-width:1024px) and (min-height:650px){
   :is(:root[data-theme="sky"],:root:not([data-theme])){
@@ -1293,7 +1293,7 @@ html:has(#passport[open]){overflow:hidden}
   }
   :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats li:first-child{padding-inline-start:0}
   :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .line:last-child,
-  :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .line:last-child .w{color:#DCEAFE}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .line:last-child .w{color:#D9EBFD}
 }
 @media (max-width:699px) and (min-height:701px) and (orientation:portrait){
   :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center{top:48%}
@@ -1326,45 +1326,45 @@ html:has(#passport[open]){overflow:hidden}
   background-position:center top;
   background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,repeat,repeat,no-repeat}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep.sec{border-top-color:transparent}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act{background-image:var(--a-grain),radial-gradient(50% 26% at 88% 0%,rgba(170,209,250,.14),rgba(170,209,250,0) 70%),var(--a-grid-d),var(--a-royal);background-size:180px 180px,100% 100%,96px 96px,96px 96px,100% 100%;background-repeat:repeat,no-repeat,repeat,repeat,no-repeat}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act{background-image:var(--a-grain),radial-gradient(50% 26% at 88% 0%,rgba(167,210,249,.14),rgba(167,210,249,0) 70%),var(--a-grid-d),var(--a-royal);background-size:180px 180px,100% 100%,96px 96px,96px 96px,100% 100%;background-repeat:repeat,no-repeat,repeat,repeat,no-repeat}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .lead,:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-steps p,:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-faq details p{color:#E6EEFB}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-steps .num{color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-cine{box-shadow:inset 0 1px 0 rgba(124,200,255,.55)}
 /* другий рядок заголовка на небі: кобальт із переходом (найсвітліша зупинка #2563EB — 4,0:1 на #CBE1FA, великий текст) */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light h2 span{background:linear-gradient(90deg,#0047B6 0%,#0056D6 50%,#0069E9 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light h2 span{background:linear-gradient(90deg,#0052B0 0%,#0062CF 50%,#0074E2 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 @media (forced-colors:active){:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light h2 span{background:none;-webkit-text-fill-color:currentColor}}
 /* поверхні: лід замість білого, ніч замість чорного */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .field input,:is(:root[data-theme="sky"],:root:not([data-theme])) .field select,:is(:root[data-theme="sky"],:root:not([data-theme])) .field textarea{background-color:#F8FBFF;border-color:#587695}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .calc__out{background-color:#122742;background-image:var(--a-grain),radial-gradient(80% 60% at 100% 0%,rgba(130,184,236,.17),rgba(130,184,236,0) 70%),linear-gradient(rgba(124,200,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(124,200,255,.04) 1px,transparent 1px),linear-gradient(170deg,#244B7C 0%,#18395E 52%,#122742 100%);background-size:180px 180px,100% 100%,48px 48px,48px 48px,100% 100%;box-shadow:inset 0 1px 0 rgba(124,200,255,.5)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit{background-color:#001C41;background-image:linear-gradient(112deg,rgba(160,210,255,0) 42%,rgba(160,210,255,.16) 50%,rgba(160,210,255,0) 58%),radial-gradient(120% 55% at 50% 0%,rgba(0,114,253,.3),rgba(0,114,253,0) 62%),linear-gradient(180deg,#002F6D 0%,#001C41 52%,#01102A 100%);background-size:260% 100%,100% 100%,100% 100%;background-position:130% 0,center,center;background-repeat:no-repeat;box-shadow:inset 0 0 0 1px rgba(124,200,255,.16),inset 0 1px 0 rgba(160,210,255,.55),inset 0 -1px 0 rgba(1,7,22,.9),0 30px 60px -40px rgba(0,114,253,.6);transition:box-shadow .5s cubic-bezier(.16,1,.3,1),background-position 1.1s cubic-bezier(.16,1,.3,1)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit:hover,:is(:root[data-theme="sky"],:root:not([data-theme])) .unit:focus-within{background-position:-40% 0,center,center;box-shadow:inset 0 0 0 1px rgba(143,208,255,.65),inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(1,7,22,.9),0 34px 70px -34px rgba(0,114,253,.95)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit figure{background:#042A56}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .obl{fill:#BCD3F0;stroke:#EAF3FD}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .field input,:is(:root[data-theme="sky"],:root:not([data-theme])) .field select,:is(:root[data-theme="sky"],:root:not([data-theme])) .field textarea{background-color:#F8FBFF;border-color:#567794}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .calc__out{background-color:#0A2941;background-image:var(--a-grain),radial-gradient(80% 60% at 100% 0%,rgba(128,185,235,.17),rgba(128,185,235,0) 70%),linear-gradient(rgba(124,200,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(124,200,255,.04) 1px,transparent 1px),linear-gradient(170deg,#134E7A 0%,#0E3B5D 52%,#0A2941 100%);background-size:180px 180px,100% 100%,48px 48px,48px 48px,100% 100%;box-shadow:inset 0 1px 0 rgba(124,200,255,.5)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit{background-color:#001E3F;background-image:linear-gradient(112deg,rgba(160,210,255,0) 42%,rgba(160,210,255,.16) 50%,rgba(160,210,255,0) 58%),radial-gradient(120% 55% at 50% 0%,rgba(0,126,246,.3),rgba(0,126,246,0) 62%),linear-gradient(180deg,#00346A 0%,#001E3F 52%,#001229 100%);background-size:260% 100%,100% 100%,100% 100%;background-position:130% 0,center,center;background-repeat:no-repeat;box-shadow:inset 0 0 0 1px rgba(124,200,255,.16),inset 0 1px 0 rgba(160,210,255,.55),inset 0 -1px 0 rgba(0,8,21,.9),0 30px 60px -40px rgba(0,126,246,.6);transition:box-shadow .5s cubic-bezier(.16,1,.3,1),background-position 1.1s cubic-bezier(.16,1,.3,1)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit:hover,:is(:root[data-theme="sky"],:root:not([data-theme])) .unit:focus-within{background-position:-40% 0,center,center;box-shadow:inset 0 0 0 1px rgba(143,208,255,.65),inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(0,8,21,.9),0 34px 70px -34px rgba(0,126,246,.95)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit figure{background:#002D54}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl{fill:#B8D5EF;stroke:#EAF3FD}
 /* підвал: тональна глибина під контактами */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .foot{background-image:var(--a-grain),linear-gradient(180deg,#122742 0%,#19375A 100%);background-size:180px 180px,100% 100%;background-position:center;background-repeat:repeat,no-repeat}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .menu{background-image:radial-gradient(90% 40% at 100% 0%,rgba(130,184,236,.18),rgba(130,184,236,0) 74%),linear-gradient(180deg,#22446A 0%,#193555 55%,#122742 100%)}
-@media (max-width:699px) and (orientation:portrait) and (min-height:600px){:is(:root[data-theme="sky"],:root:not([data-theme])) .dock,:is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle:not([aria-pressed=true]){background:#19395D}}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .foot{background-image:var(--a-grain),linear-gradient(180deg,#0A2941 0%,#103959 100%);background-size:180px 180px,100% 100%;background-position:center;background-repeat:repeat,no-repeat}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .menu{background-image:radial-gradient(90% 40% at 100% 0%,rgba(128,185,235,.18),rgba(128,185,235,0) 74%),linear-gradient(180deg,#1A4669 0%,#123654 55%,#0A2941 100%)}
+@media (max-width:699px) and (orientation:portrait) and (min-height:600px){:is(:root[data-theme="sky"],:root:not([data-theme])) .dock,:is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle:not([aria-pressed=true]){background:#103B5C}}
 /* другий прохід синього: акценти, скло, глибина */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .hero .btn--ghost{background:rgba(0,24,61,.58);box-shadow:inset 0 0 0 1.5px rgba(205,235,255,.82)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .hero .btn--ghost{background:rgba(0,27,59,.58);box-shadow:inset 0 0 0 1.5px rgba(205,235,255,.82)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats,:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats li + li{border-color:rgba(124,200,255,.34)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats span{color:#BFD6F2}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats span{color:#BCD7F1}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep .sec-head::after{-webkit-text-stroke-color:#7CC8FF;opacity:.17}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light .sec-head::after{-webkit-text-stroke-color:#0056D6}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light .sec-head::after{-webkit-text-stroke-color:#0062CF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .chip{box-shadow:inset 0 0 0 1px rgba(124,200,255,.3)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .chip:not([aria-pressed=true]):hover{background:rgba(59,143,245,.2);box-shadow:inset 0 0 0 1px rgba(124,200,255,.7)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .fact{background:linear-gradient(180deg,rgba(59,143,245,.16),rgba(59,143,245,.03));box-shadow:inset 0 0 0 1px rgba(124,200,255,.18),inset 0 1px 0 rgba(124,200,255,.6)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .channels a,:is(:root[data-theme="sky"],:root:not([data-theme])) .channels div{background:linear-gradient(90deg,rgba(59,143,245,.2),rgba(59,143,245,.05));box-shadow:inset 0 0 0 1px rgba(124,200,255,.24)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .channels a:hover{background:linear-gradient(90deg,rgba(59,143,245,.34),rgba(59,143,245,.12))}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .chip:not([aria-pressed=true]):hover{background:rgba(0,149,240,.2);box-shadow:inset 0 0 0 1px rgba(124,200,255,.7)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .fact{background:linear-gradient(180deg,rgba(0,149,240,.16),rgba(0,149,240,.03));box-shadow:inset 0 0 0 1px rgba(124,200,255,.18),inset 0 1px 0 rgba(124,200,255,.6)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .channels a,:is(:root[data-theme="sky"],:root:not([data-theme])) .channels div{background:linear-gradient(90deg,rgba(0,149,240,.2),rgba(0,149,240,.05));box-shadow:inset 0 0 0 1px rgba(124,200,255,.24)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .channels a:hover{background:linear-gradient(90deg,rgba(0,149,240,.34),rgba(0,149,240,.12))}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-steps,:is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq,:is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq details{border-color:rgba(124,200,255,.2)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-steps .num{color:#9AD4FF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit__specs div{border-bottom-color:rgba(124,200,255,.14)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .job,:is(:root[data-theme="sky"],:root:not([data-theme])) .tile{box-shadow:0 0 0 1px rgba(0,86,214,.16),inset 0 1px 0 #FFFFFF,0 22px 44px -30px rgba(0,86,214,.5)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .job:hover,:is(:root[data-theme="sky"],:root:not([data-theme])) .tile:hover{box-shadow:0 0 0 1px #0056D6,inset 0 1px 0 #FFFFFF,0 26px 52px -28px rgba(0,86,214,.7)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .calc,:is(:root[data-theme="sky"],:root:not([data-theme])) .form{box-shadow:0 0 0 1px rgba(0,86,214,.24),0 30px 60px -34px rgba(0,86,214,.6)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served{fill:#00449D}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served:hover{fill:#0056D6}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .foot{color:#B9CCE6}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .foot h4{color:#8FB6E8}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .job,:is(:root[data-theme="sky"],:root:not([data-theme])) .tile{box-shadow:0 0 0 1px rgba(0,98,207,.16),inset 0 1px 0 #FFFFFF,0 22px 44px -30px rgba(0,98,207,.5)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .job:hover,:is(:root[data-theme="sky"],:root:not([data-theme])) .tile:hover{box-shadow:0 0 0 1px #0062CF,inset 0 1px 0 #FFFFFF,0 26px 52px -28px rgba(0,98,207,.7)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .calc,:is(:root[data-theme="sky"],:root:not([data-theme])) .form{box-shadow:0 0 0 1px rgba(0,98,207,.24),0 30px 60px -34px rgba(0,98,207,.6)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served{fill:#004B98}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served:hover{fill:#0062CF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .foot{color:#B5CEE5}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .foot h4{color:#86B9E6}
 /* crane:begin — згенеровано tools/crane.py, руками не правити */
 /* кран-глибиномір: сталевий канат виходить просто з гусениці прогресу, на ньому гакова підвіска. Гак опускається з прокруткою;
    унизу сторінки підчіплює будівельника за підвіс і підіймає його, коли гортаєш назад (махає, губить монети). Клік по вантажу — він
@@ -1418,26 +1418,26 @@ html:has(#passport[open]){overflow:hidden}
 }
 /* crane:end */
 @supports (background:linear-gradient(in oklab,red,blue)){
-  :is(:root[data-theme="sky"],:root:not([data-theme])){--a-sky:linear-gradient(in oklab 180deg,#CBE1FA 0,#CBE1FA var(--a-limb-h),#E1EEFC 24%,#F2F8FE 50%,#E6F1FD 74%,#D2E5FA 100%);
+  :is(:root[data-theme="sky"],:root:not([data-theme])){--a-sky:linear-gradient(in oklab 180deg,#C9E2F9 0,#C9E2F9 var(--a-limb-h),#E0EEFC 24%,#F2F8FE 50%,#E6F1FD 74%,#D0E6F9 100%);
     --a-night:linear-gradient(in oklab 180deg,#244C7C 0%,#1C3C64 24%,#172F50 64%,#122742 100%)}
 }
 /* ═══ «ДОМІНАНТА» (25.11.2026, третій прохід): синій як світло, скло, одна секція-домінанта; подача відео й появ ═══
    Колір кадрів не змінюється: відео, фото й ролики мають власний відтінок. Усе нижче — світло, край і рух інтерфейсу.
    Кожен рух вимикається prefers-reduced-motion (загальне правило), data-quality=static і паузою руху. */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head::after{-webkit-text-stroke-width:1.5px;background:linear-gradient(180deg,rgba(0,86,214,.95),rgba(0,86,214,.05) 82%);-webkit-background-clip:text;background-clip:text}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep .sec-head::after{background-image:linear-gradient(180deg,rgba(160,210,255,.95),rgba(0,114,253,.05) 82%)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .fact{background:radial-gradient(120% 70% at 50% 0%,rgba(0,114,253,.3),rgba(0,114,253,0) 64%),linear-gradient(180deg,rgba(0,47,109,.7),rgba(1,16,42,.7));box-shadow:inset 0 0 0 1px rgba(124,200,255,.2),inset 0 1px 0 rgba(160,210,255,.7),inset 0 -1px 0 rgba(1,7,22,.9),0 30px 60px -40px rgba(0,114,253,.6)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head::after{-webkit-text-stroke-width:1.5px;background:linear-gradient(180deg,rgba(0,98,207,.95),rgba(0,98,207,.05) 82%);-webkit-background-clip:text;background-clip:text}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep .sec-head::after{background-image:linear-gradient(180deg,rgba(160,210,255,.95),rgba(0,126,246,.05) 82%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .fact{background:radial-gradient(120% 70% at 50% 0%,rgba(0,126,246,.3),rgba(0,126,246,0) 64%),linear-gradient(180deg,rgba(0,52,106,.7),rgba(0,18,41,.7));box-shadow:inset 0 0 0 1px rgba(124,200,255,.2),inset 0 1px 0 rgba(160,210,255,.7),inset 0 -1px 0 rgba(0,8,21,.9),0 30px 60px -40px rgba(0,126,246,.6)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .channels a,:is(:root[data-theme="sky"],:root:not([data-theme])) .channels div{background:linear-gradient(90deg,rgba(255,255,255,.2),rgba(255,255,255,.06));box-shadow:inset 0 0 0 1px rgba(205,235,255,.34),inset 0 1px 0 rgba(255,255,255,.5)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .channels a:hover{background:linear-gradient(90deg,rgba(255,255,255,.34),rgba(255,255,255,.14))}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-steps,:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-faq,:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-faq details{border-color:rgba(205,235,255,.3)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .form,:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .done,:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .fallback{box-shadow:0 0 0 1px rgba(205,235,255,.5),0 40px 80px -36px rgba(1,7,22,.85)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep .btn--ghost{background:linear-gradient(180deg,rgba(0,114,253,.3),rgba(0,114,253,.1));box-shadow:inset 0 0 0 1.5px rgba(160,210,255,.75)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .form,:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .done,:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .fallback{box-shadow:0 0 0 1px rgba(205,235,255,.5),0 40px 80px -36px rgba(0,8,21,.85)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep .btn--ghost{background:linear-gradient(180deg,rgba(0,126,246,.3),rgba(0,126,246,.1));box-shadow:inset 0 0 0 1.5px rgba(160,210,255,.75)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .btn:not(.btn--ghost):not(.btn--sm):hover{box-shadow:0 16px 38px -14px color-mix(in oklab,var(--gold) 60%,transparent)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .chip:not([aria-pressed=true]):hover{background:rgba(0,114,253,.28);box-shadow:inset 0 0 0 1px #8FD0FF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .field input:focus,:is(:root[data-theme="sky"],:root:not([data-theme])) .field select:focus,:is(:root[data-theme="sky"],:root:not([data-theme])) .field textarea:focus{border-color:#0072FD}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .calc__out{box-shadow:inset 0 1px 0 rgba(160,210,255,.6),inset 0 -1px 0 rgba(1,7,22,.9)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .chip:not([aria-pressed=true]):hover{background:rgba(0,126,246,.28);box-shadow:inset 0 0 0 1px #8FD0FF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .field input:focus,:is(:root[data-theme="sky"],:root:not([data-theme])) .field select:focus,:is(:root[data-theme="sky"],:root:not([data-theme])) .field textarea:focus{border-color:#007EF6}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .calc__out{box-shadow:inset 0 1px 0 rgba(160,210,255,.6),inset 0 -1px 0 rgba(0,8,21,.9)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .job,:is(:root[data-theme="sky"],:root:not([data-theme])) .tile{transition:box-shadow .5s cubic-bezier(.16,1,.3,1)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .job:hover,:is(:root[data-theme="sky"],:root:not([data-theme])) .tile:hover{box-shadow:0 0 0 1px #0072FD,inset 0 1px 0 #FFFFFF,0 34px 64px -30px rgba(0,114,253,.75)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .job:hover,:is(:root[data-theme="sky"],:root:not([data-theme])) .tile:hover{box-shadow:0 0 0 1px #007EF6,inset 0 1px 0 #FFFFFF,0 34px 64px -30px rgba(0,126,246,.75)}
 /* ── відео й поява: кінематографічна подача без зміни відтінку ── */
 :is(:root[data-theme="sky"],:root:not([data-theme])){--a-film:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)'/%3E%3C/svg%3E")}
 /* плівкове зерно поверх кадру героя: нейтральне (overlay із середньо-сірим не зсуває ні яскравість, ні відтінок); лише повна якість */
@@ -1498,8 +1498,8 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit{background-color:var(--w-abyss);background-image:linear-gradient(112deg,rgba(160,210,255,0) 42%,rgba(160,210,255,.16) 50%,rgba(160,210,255,0) 58%),linear-gradient(180deg,var(--w-deep) 0%,var(--w-abyss) 100%);background-size:260% 100%,100% 100%;background-position:130% 0,center}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit:hover,:is(:root[data-theme="sky"],:root:not([data-theme])) .unit:focus-within{background-position:-40% 0,center}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit figure{background:var(--w-deep)}
-:is(:root[data-theme="sky"],:root:not([data-theme])){--ink-2:#273B55;--ink-3:#364C6A;--a-sun:radial-gradient(60% 34% at 88% 30%,rgba(255,255,255,.34),rgba(255,255,255,0) 70%),radial-gradient(52% 30% at 0% 64%,rgba(59,143,245,.1),rgba(59,143,245,0) 70%)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light h2 span{background-image:linear-gradient(90deg,#00348E 0%,#003EA6 50%,#0056D6 100%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])){--ink-2:#223D54;--ink-3:#2F4E68;--a-sun:radial-gradient(60% 34% at 88% 30%,rgba(255,255,255,.34),rgba(255,255,255,0) 70%),radial-gradient(52% 30% at 0% 64%,rgba(0,149,240,.1),rgba(0,149,240,0) 70%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light h2 span{background-image:linear-gradient(90deg,#003D89 0%,#0048A0 50%,#0062CF 100%)}
 @media print{:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light,:is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep,:is(:root[data-theme="sky"],:root:not([data-theme])) .foot{background-image:none}}
 
 /* нативний скрол-моушн: контурний номер секції пливе повільніше за текст і «набирає чорнило» біля центру екрана (без JS) */
@@ -1521,23 +1521,23 @@ html:has(#passport[open]){overflow:hidden}
    Токени нижче обчислює tools/reference_palette.py з docs/design/blue-reference-20261202.jpeg; руками — лише правила, що читають --r-*.
    Відео героя, «Масштаб», фото, гусениця, кран і лого не перефарбовуються (слово 25.11). Золото лишається тільки дією. */
 /* ref:begin — згенеровано tools/reference_palette.py, руками не правити */
-/* еталон blue-reference-20261202.jpeg 2752×1536, sha256 31fd0c80ef6a3327…; підйом темного: ΔL ≤ 0.07 при L < 0.36 */
-/* void   еталон #02102D → #031936 (L 0.181 → 0.216, h 256°) */
-/* night  еталон #051744 → #00204B (L 0.225 → 0.251, h 256°) */
-/* indigo еталон #131D5F → #002863 (L 0.274 → 0.290, h 256°) */
-/* royal  еталон #1E2989 → #003388 (L 0.345 → 0.348, h 256°) */
-/* cobalt еталон #2135B7 → #0040B5 (L 0.415 → 0.415, h 256°) */
-/* rim    еталон #2A4BB7 → #0052B5 (L 0.458 → 0.458, h 256°) */
-/* azure  еталон #0962E5 → #0066E4 (L 0.535 → 0.535, h 256°) */
-/* ray    еталон #4E97E2 → #4E97E2 (L 0.663 → 0.663, h 251°) */
+/* еталон blue-reference-20261202.jpeg 2752×1536, sha256 31fd0c80ef6a3327…; підйом темного: ΔL ≤ 0.12 при L < 0.5 */
+/* void   еталон #02102D → #022540 (L 0.181 → 0.257, h 246°) */
+/* night  еталон #051744 → #002D54 (L 0.225 → 0.291, h 246°) */
+/* indigo еталон #131D5F → #00366C (L 0.274 → 0.328, h 246°) */
+/* royal  еталон #1E2989 → #00438F (L 0.345 → 0.382, h 246°) */
+/* cobalt еталон #2135B7 → #004FB7 (L 0.415 → 0.435, h 246°) */
+/* rim    еталон #2A4BB7 → #005CB4 (L 0.458 → 0.468, h 246°) */
+/* azure  еталон #0962E5 → #006EDE (L 0.535 → 0.535, h 246°) */
+/* ray    еталон #4E97E2 → #4299DF (L 0.663 → 0.663, h 246°) */
 /* glow   еталон #7CD0F5 → #7CD0F5 (L 0.819 → 0.819, h 228°) */
-:is(:root[data-theme="sky"],:root:not([data-theme])){--r-void:#031936;--r-night:#00204B;--r-indigo:#002863;--r-royal:#003388;--r-cobalt:#0040B5;--r-rim:#0052B5;--r-azure:#0066E4;--r-ray:#4E97E2;--r-glow:#7CD0F5;--r-day-0:#E6F6FF;--r-day-1:#D6F0FF;--r-day-2:#C5E8FF;--r-day-3:#B5DFFF;--a-night:linear-gradient(100deg,#031936 0%,#00204B 30%,#002863 54%,#003388 78%,#0040B5 100%);--a-royal:linear-gradient(100deg,#00204B 0%,#002863 40%,#003388 72%,#0040B5 100%);--a-aurora:radial-gradient(38% 46% at 100% 0%,rgba(124,208,245,0.55),rgba(78,151,226,0.28) 42%,rgba(0,102,228,0) 78%),radial-gradient(46% 34% at 74% 100%,rgba(0,102,228,0.42),rgba(0,102,228,0) 74%);--a-vignette:linear-gradient(90deg,rgba(3,25,54,0.35),rgba(3,25,54,0) 30%);--a-limb-cap:linear-gradient(180deg,#00204B 0%,rgba(0,40,99,0.3) 32%,transparent 100%);--a-grid-d:linear-gradient(rgba(124,208,245,0.035) 1px,transparent 1px),linear-gradient(90deg,rgba(124,208,245,0.035) 1px,transparent 1px);--a-grid-l:linear-gradient(rgba(0,51,136,0.07) 1px,transparent 1px),linear-gradient(90deg,rgba(0,51,136,0.07) 1px,transparent 1px);--a-sun:radial-gradient(44% 40% at 100% 0%,rgba(124,208,245,0.5),rgba(124,208,245,0) 72%),radial-gradient(40% 30% at 0% 70%,rgba(0,102,228,0.12),rgba(0,102,228,0) 70%);--a-dusk:linear-gradient(0deg,rgba(0,51,136,0.12),rgba(0,51,136,0));--a-rise:#D6F0FF;--w-ice-0:#E6F6FF;--w-ice:#D6F0FF;--w-ice-2:#C5E8FF;--w-pool:#B5DFFF;--w-deep:#00204B;--w-abyss:#031936}
+:is(:root[data-theme="sky"],:root:not([data-theme])){--r-void:#022540;--r-night:#002D54;--r-indigo:#00366C;--r-royal:#00438F;--r-cobalt:#004FB7;--r-rim:#005CB4;--r-azure:#006EDE;--r-ray:#4299DF;--r-glow:#7CD0F5;--r-day-0:#E6F6FF;--r-day-1:#D6F0FF;--r-day-2:#C5E8FF;--r-day-3:#B5DFFF;--a-night:linear-gradient(100deg,#022540 0%,#002D54 30%,#00366C 54%,#00438F 78%,#004FB7 100%);--a-royal:linear-gradient(100deg,#002D54 0%,#00366C 40%,#00438F 72%,#004FB7 100%);--a-aurora:radial-gradient(38% 46% at 100% 0%,rgba(124,208,245,0.55),rgba(66,153,223,0.28) 42%,rgba(0,110,222,0) 78%),radial-gradient(46% 34% at 74% 100%,rgba(0,110,222,0.42),rgba(0,110,222,0) 74%);--a-vignette:linear-gradient(90deg,rgba(2,37,64,0.35),rgba(2,37,64,0) 30%);--a-limb-cap:linear-gradient(180deg,#002D54 0%,rgba(0,54,108,0.3) 32%,transparent 100%);--a-grid-d:linear-gradient(rgba(124,208,245,0.035) 1px,transparent 1px),linear-gradient(90deg,rgba(124,208,245,0.035) 1px,transparent 1px);--a-grid-l:linear-gradient(rgba(0,67,143,0.07) 1px,transparent 1px),linear-gradient(90deg,rgba(0,67,143,0.07) 1px,transparent 1px);--a-sun:radial-gradient(44% 40% at 100% 0%,rgba(124,208,245,0.5),rgba(124,208,245,0) 72%),radial-gradient(40% 30% at 0% 70%,rgba(0,110,222,0.12),rgba(0,110,222,0) 70%);--a-dusk:linear-gradient(0deg,rgba(0,67,143,0.12),rgba(0,67,143,0));--a-rise:#D6F0FF;--w-ice-0:#E6F6FF;--w-ice:#D6F0FF;--w-ice-2:#C5E8FF;--w-pool:#B5DFFF;--w-deep:#002D54;--w-abyss:#022540}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(#roboty,#cina,#materialy,#geo){--a-sky:linear-gradient(180deg,#C5E8FF 0,#C5E8FF var(--a-limb-h),#D6F0FF 24%,#E6F6FF 50%,#D6F0FF 74%,#B5DFFF 100%);--a-zenith:#C5E8FF}
 /* ref:end */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-act::before,:is(:root[data-theme="sky"],:root:not([data-theme])) .foot::before{background:linear-gradient(90deg,var(--r-void),var(--r-indigo) 34%,var(--r-cobalt) 64%,var(--r-azure) 84%,var(--r-glow));height:3px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .calc__out{background-color:var(--r-night);background-image:var(--a-grain),radial-gradient(70% 60% at 100% 0%,color-mix(in oklab,var(--r-glow) 30%,transparent),transparent 70%),linear-gradient(rgba(124,208,245,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(124,208,245,.04) 1px,transparent 1px),linear-gradient(110deg,var(--r-void) 0%,var(--r-night) 40%,var(--r-indigo) 100%);box-shadow:inset 0 1px 0 color-mix(in oklab,var(--r-glow) 55%,transparent)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit figure{background:var(--r-night)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .foot{background-image:var(--a-grain),radial-gradient(40% 70% at 100% 0%,color-mix(in oklab,var(--r-glow) 16%,transparent),transparent 72%),linear-gradient(100deg,var(--r-void) 0%,var(--r-night) 55%,var(--r-indigo) 100%);background-size:180px 180px,100% 100%,100% 100%;background-repeat:repeat,no-repeat,no-repeat;color:#C2D4EC}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .foot{background-image:var(--a-grain),radial-gradient(40% 70% at 100% 0%,color-mix(in oklab,var(--r-glow) 16%,transparent),transparent 72%),linear-gradient(100deg,var(--r-void) 0%,var(--r-night) 55%,var(--r-indigo) 100%);background-size:180px 180px,100% 100%,100% 100%;background-repeat:repeat,no-repeat,no-repeat;color:#BED5EB}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .foot h4{color:var(--r-glow)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .menu{background-image:radial-gradient(90% 40% at 100% 0%,color-mix(in oklab,var(--r-glow) 24%,transparent),transparent 74%),linear-gradient(180deg,var(--r-indigo) 0%,var(--r-night) 55%,var(--r-void) 100%)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle{background:var(--r-night)}
@@ -1571,10 +1571,10 @@ html:has(#passport[open]){overflow:hidden}
 /* ═══ «НІЧНА ВІТРИНА» (02.12.2026, зразок замовника: темно-синє тло з сіткою й світінням, скляні картки зі світним контуром,
    акцентні слова синім градієнтом, білі кнопки, контурні «пігулки», заокруглення). Білих секцій немає: світлі секції — та сама ніч.
    Золото інтерфейсу → синій акцент через --gold; гусениця, кран і кадри не перефарбовуються. */
-:is(:root[data-theme="sky"],:root:not([data-theme])){--sky-50:#00204B;--sky-100:#002863;--gold:#4495FD;--gold-2:#7CD0F5;--amber:#0077FD;--grad-gold:linear-gradient(135deg,#7CD0F5 0%,#1F86FD 50%,#005DE6 100%);--sh-gold:0 8px 24px rgba(0,119,253,.35);
-  --ink:#EEF3FF;--ink-2:#C1D5EF;--ink-3:#9DB7DB;--line:rgba(124,208,245,.16);--t-lead:#C1D5EF;--t-eyebrow-color:#C1D5EF;
-  --v-glass:linear-gradient(160deg,rgba(0,74,188,.36) 0%,rgba(0,29,73,.66) 100%);--v-edge:rgba(83,157,253,.42);
-  --v-shadow:inset 0 1px 0 rgba(184,214,254,.22),0 0 0 1px rgba(0,119,253,.08),0 20px 50px -26px rgba(0,81,228,.75)}
+:is(:root[data-theme="sky"],:root:not([data-theme])){--sky-50:#002349;--sky-100:#002D60;--gold:#009CF8;--gold-2:#7CD0F5;--amber:#0081F6;--grad-gold:linear-gradient(135deg,#7CD0F5 0%,#008EF7 50%,#006ADF 100%);--sh-gold:0 8px 24px rgba(0,129,246,.35);
+  --ink:#EEF3FF;--ink-2:#BDD6EE;--ink-3:#96B9D9;--line:rgba(124,208,245,.16);--t-lead:#BDD6EE;--t-eyebrow-color:#BDD6EE;
+  --v-glass:linear-gradient(160deg,rgba(0,85,182,.36) 0%,rgba(0,32,71,.66) 100%);--v-edge:rgba(47,163,248,.42);
+  --v-shadow:inset 0 1px 0 rgba(177,216,252,.22),0 0 0 1px rgba(0,129,246,.08),0 20px 50px -26px rgba(0,97,220,.75)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .on-light{color:var(--ink);background-color:var(--r-night);
   background-image:var(--a-grain),var(--a-vignette),var(--a-aurora),var(--a-grid-d),var(--a-night);
   background-size:180px 180px,100% 100%,100% 100%,100% 100%,96px 96px,96px 96px,100% 100%;
@@ -1582,71 +1582,73 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .on-light.alt{background-image:var(--a-grain),var(--a-vignette),var(--a-aurora),var(--a-grid-d),var(--a-royal)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.on-light,.on-deep) h2{color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.on-light,.on-deep) h2 span{background-image:var(--t-h2-deep-bg);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light .sec-head::after{-webkit-text-stroke-color:#7CB6FF;opacity:.2}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light .sec-head::after{-webkit-text-stroke-color:#6DBAFC;opacity:.2}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.tile,.calc,.form,.fact,.channels a,.channels div,.geo__list li,.geo__base,.request-faq details,.mats__note,.done,.fallback){background:var(--v-glass);border:1px solid var(--v-edge);border-radius:22px;box-shadow:var(--v-shadow)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.tile,.unit,.calc){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.geo__list li,.channels a,.channels div){border-radius:14px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.tile):hover{border-color:rgba(124,180,254,.75);box-shadow:inset 0 1px 0 rgba(184,214,254,.3),0 0 0 1px rgba(83,157,253,.5),0 26px 60px -24px rgba(0,101,253,.9)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home{background:linear-gradient(100deg,#004FD4,#0070EE);border-color:rgba(149,194,254,.7)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.tile):hover{border-color:rgba(107,185,250,.75);box-shadow:inset 0 1px 0 rgba(177,216,252,.3),0 0 0 1px rgba(47,163,248,.5),0 26px 60px -24px rgba(0,116,245,.9)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home{background:linear-gradient(100deg,#005DCD,#007AE8);border-color:rgba(137,198,251,.7)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home span{color:#FFFFFF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .field input,:is(:root[data-theme="sky"],:root:not([data-theme])) .field select,:is(:root[data-theme="sky"],:root:not([data-theme])) .field textarea{background-color:#00183E;border:1px solid rgba(83,157,253,.48);border-radius:12px;color:#FFFFFF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .field :is(input,textarea)::placeholder{color:#89A9D5}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .field select option{background:#00204B;color:#FFFFFF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .seg{background:rgba(0,20,51,.72);border:1px solid rgba(83,157,253,.42);border-radius:999px;padding:4px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .seg label{border-radius:999px;color:#C1D5EF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .seg label:has(input:checked){background:linear-gradient(135deg,#004FD4,#0070EE);color:#FFFFFF;box-shadow:0 8px 24px -10px rgba(0,119,253,.9)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .btn--ghost,:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light .btn--ghost{border-radius:999px;color:#FFFFFF;background:rgba(0,29,73,.5);box-shadow:inset 0 0 0 1.5px rgba(83,157,253,.6)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light .btn:not(.btn--ghost):hover{background:#FFFFFF;color:#03132B}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .job__n{border-radius:999px;box-shadow:0 0 0 1px rgba(149,194,254,.5)}
-:is(:root[data-theme="sky"],:root:not([data-theme])){--temper:linear-gradient(90deg,#7CD0F5 0%,#1F86FD 40%,#005DE6 70%,#7CB6FF 100%)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) input:is([type=checkbox],[type=radio]){accent-color:#1F86FD;border-color:rgba(83,157,253,.6)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .field input,:is(:root[data-theme="sky"],:root:not([data-theme])) .field select,:is(:root[data-theme="sky"],:root:not([data-theme])) .field textarea{background-color:#001B3C;border:1px solid rgba(47,163,248,.48);border-radius:12px;color:#FFFFFF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .field :is(input,textarea)::placeholder{color:#81ACD3}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .field select option{background:#002349;color:#FFFFFF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .seg{background:rgba(0,22,50,.72);border:1px solid rgba(47,163,248,.42);border-radius:999px;padding:4px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .seg label{border-radius:999px;color:#BDD6EE}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .seg label:has(input:checked){background:linear-gradient(135deg,#005DCD,#007AE8);color:#FFFFFF;box-shadow:0 8px 24px -10px rgba(0,129,246,.9)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .btn--ghost,:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light .btn--ghost{border-radius:999px;color:#FFFFFF;background:rgba(0,32,71,.5);box-shadow:inset 0 0 0 1.5px rgba(47,163,248,.6)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light .btn:not(.btn--ghost):hover{background:#FFFFFF;color:#00152A}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .job__n{border-radius:999px;box-shadow:0 0 0 1px rgba(137,198,251,.5)}
+:is(:root[data-theme="sky"],:root:not([data-theme])){--temper:linear-gradient(90deg,#7CD0F5 0%,#008EF7 40%,#006ADF 70%,#6DBAFC 100%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) input:is([type=checkbox],[type=radio]){accent-color:#008EF7;border-color:rgba(47,163,248,.6)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job__go,.tile__price){color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .chip .num{opacity:1;color:inherit}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .obl{fill:rgba(0,96,198,.32);stroke:rgba(124,208,245,.42)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served{fill:#004FD4}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served:hover{fill:#0070EE}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .dock__go{background:linear-gradient(180deg,#FFFFFF 0%,#D8E8FF 100%);color:#03132B}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl{fill:rgba(0,103,193,.32);stroke:rgba(124,208,245,.42)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served{fill:#005DCD}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served:hover{fill:#007AE8}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .dock__go{background:linear-gradient(180deg,#FFFFFF 0%,#D4EAFE 100%);color:#00152A}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .dock__call::before{background:#7CD0F5;border-radius:50%;box-shadow:0 0 0 3px rgba(124,208,245,.28),0 0 12px rgba(124,208,245,.8)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .pass{background:var(--r-void)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .pass__code{color:#98C4FE}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .skip{background:#FFFFFF;color:#03132B}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .pass__code{color:#8DC8FB}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .skip{background:#FFFFFF;color:#00152A}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .dock__go{background-color:#FFFFFF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .dock a.dock__go:focus-visible{outline-color:#004FD4}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .tile__group{left:12px;top:12px;border-radius:999px;background:linear-gradient(135deg,#004FD4,#0070EE);box-shadow:0 0 0 1px rgba(149,194,254,.5)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act :is(.done,.fallback){background-color:#00235B}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .dock a.dock__go:focus-visible{outline-color:#005DCD}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .tile__group{left:12px;top:12px;border-radius:999px;background:linear-gradient(135deg,#005DCD,#007AE8);box-shadow:0 0 0 1px rgba(137,198,251,.5)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act :is(.done,.fallback){background-color:#002858}
 :is(:root[data-theme="sky"],:root:not([data-theme])) body{background:var(--r-void)}
 /* текст на кадрах (вода, техніка, «Масштаб») — золото лого, щоб не зливався з синім інтерфейсом і водою; слово власника 02.12 */
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.hero,.s-cine,.reel){--gold:#FDC501;--gold-2:#F8E901;--amber:#F97316;--grad-gold:linear-gradient(135deg,#F8E901 0%,#FDC501 48%,#F97316 100%);--sh-gold:0 8px 24px rgba(253,197,1,.25)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .reel b{color:var(--gold)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .reel figcaption{background:linear-gradient(180deg,transparent,rgba(3,10,22,.9))}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .reel i::after{border-left-color:#03132B}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .reel figcaption{background:linear-gradient(180deg,transparent,rgba(2,11,21,.9))}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .reel i::after{border-left-color:#00152A}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .line:last-child,:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .line:last-child .w{color:var(--t-hero-line-accent)}
 /* ═══ ітерації 02.12: геометрія, рамки, текст не синій-на-синьому ═══ */
-:is(:root[data-theme="sky"],:root:not([data-theme])){--v-edge:rgba(255,255,255,.12);--v-glass:linear-gradient(165deg,rgba(255,255,255,.075) 0%,rgba(255,255,255,.02) 42%,rgba(0,24,72,.35) 100%);
-  --v-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 24px 48px -28px rgba(0,8,30,.9)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.tile,.fact,.calc,.form):hover{border-color:rgba(140,190,255,.5)}
+:is(:root[data-theme="sky"],:root:not([data-theme])){--v-edge:rgba(255,255,255,.12);--v-glass:linear-gradient(165deg,rgba(255,255,255,.075) 0%,rgba(255,255,255,.02) 42%,rgba(0,29,69,.35) 100%);
+  --v-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 24px 48px -28px rgba(0,10,29,.9)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.tile,.fact,.calc,.form):hover{border-color:rgba(127,194,252,.5)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq{display:grid;gap:10px;border:0}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq details{padding:18px 22px;border-radius:14px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq summary{display:flex;align-items:center;gap:12px;list-style:none;cursor:pointer}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq summary::-webkit-details-marker{display:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq summary::before{content:"";flex:none;width:8px;height:8px;border-right:2px solid #8CB8FF;border-bottom:2px solid #8CB8FF;transform:rotate(-45deg);transition:transform .25s var(--ease)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq summary::before{content:"";flex:none;width:8px;height:8px;border-right:2px solid #78BEFB;border-bottom:2px solid #78BEFB;transform:rotate(-45deg);transition:transform .25s var(--ease)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq details[open] summary::before{transform:rotate(45deg)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq details p{margin:12px 0 0 20px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .fact b{background:linear-gradient(180deg,#FFFFFF 0%,#BFD6FF 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .fact b{background:linear-gradient(180deg,#FFFFFF 0%,#B4DAFC 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit{border:1px solid var(--v-edge)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__cat{left:12px;top:12px;padding:6px 10px;border-radius:999px;background:linear-gradient(135deg,#0B47C9,#1F6BF0);color:#FFFFFF;box-shadow:0 0 0 1px rgba(170,205,255,.45)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__pass{border-radius:999px;background:rgba(0,16,48,.72);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__cat{left:12px;top:12px;padding:6px 10px;border-radius:999px;background:linear-gradient(135deg,#0056C2,#0078E9);color:#FFFFFF;box-shadow:0 0 0 1px rgba(160,209,252,.45)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__pass{border-radius:999px;background:rgba(0,19,46,.72);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit__price.is-neg{color:#FFFFFF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__estimate{color:#8CB8FF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit .btn--sm{border-radius:999px;color:#FFFFFF;background:rgba(31,107,240,.16);box-shadow:inset 0 0 0 1.5px rgba(140,184,255,.7)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit .btn--sm:hover{background:#FFFFFF;color:#06122B}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .theme-switch{border-radius:999px;padding:3px;border:1px solid rgba(255,255,255,.18);background:rgba(0,16,48,.5)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__estimate{color:#78BEFB}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit .btn--sm{border-radius:999px;color:#FFFFFF;background:rgba(0,120,233,.16);box-shadow:inset 0 0 0 1.5px rgba(120,190,251,.7)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit .btn--sm:hover{background:#FFFFFF;color:#00152A}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .theme-switch{border-radius:999px;padding:3px;border:1px solid rgba(255,255,255,.18);background:rgba(0,19,46,.5)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .theme-switch__button{border-radius:999px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .theme-switch__button[aria-pressed=true],:is(:root[data-theme="sky"],:root:not([data-theme])) .nav.is-solid .theme-switch__button[aria-pressed=true]{background:#FFFFFF;color:#06122B}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served{fill:#0B47C9}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served:hover{fill:#1F6BF0}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.home{fill:#8CB8FF;filter:drop-shadow(0 0 10px rgba(140,184,255,.65))}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home{background:linear-gradient(100deg,#0A3DB0,#1450D0)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .reel figcaption{background:linear-gradient(180deg,transparent 0%,rgba(2,8,20,.62) 38%,rgba(2,8,20,.96) 100%);padding-top:64px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .theme-switch__button[aria-pressed=true],:is(:root[data-theme="sky"],:root:not([data-theme])) .nav.is-solid .theme-switch__button[aria-pressed=true]{background:#FFFFFF;color:#00152A}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served{fill:#0056C2}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served:hover{fill:#0078E9}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.home{fill:#78BEFB;filter:drop-shadow(0 0 10px rgba(120,190,251,.65))}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home{background:linear-gradient(100deg,#004AAA,#005EC9)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .reel figcaption{background:linear-gradient(180deg,transparent 0%,rgba(1,9,19,.62) 38%,rgba(1,9,19,.96) 100%);padding-top:64px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .reel b{text-shadow:0 1px 2px rgba(0,0,0,.6)}
 @media (max-width:699px){:is(:root[data-theme="sky"],:root:not([data-theme])) .seg{border-radius:18px}:is(:root[data-theme="sky"],:root:not([data-theme])) .seg label{border-radius:14px}}
+:is(:root[data-theme="sky"],:root:not([data-theme])){--ink-3:#BCD2EE}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job__b li,.tile__doc){color:#BCD2EE}
