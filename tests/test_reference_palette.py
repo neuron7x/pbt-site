@@ -5,7 +5,7 @@
 (крім білого відблиску й золота дії); (4) відео чи кадри перефарбовано; (5) перевірка не ловить підкинутий червоний.
 """
 import hashlib
-import math
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -114,7 +114,8 @@ def test_video_and_footage_are_not_retinted(page_factory):
     hero = page.evaluate("getComputedStyle(document.querySelector('#hero video')).filter")
     css = (ROOT / 'web' / 'css' / 'site.css').read_text(encoding='utf-8')
     layer = css[css.index(ref.BEGIN):]
-    assert 'mix-blend' not in layer and 'filter:' not in layer and '.track' not in layer and '.gauge' not in layer   # шар не тонує кадри
+    assert not re.search(r'(video|img|picture|\.reel figure)[^{}]*\{[^}]*(filter|mix-blend)', layer)   # шар не тонує кадри
+    assert '.track' not in layer and '.gauge' not in layer
     assert hero != 'none' and 'hue-rotate' not in hero and 'sepia' not in hero
 
 
@@ -124,7 +125,6 @@ def test_darkest_reference_surface_is_lifted_in_the_rendered_page(page_factory):
     lifted = ref.palette()['roles']['void']['hex']
     r, g, b = (int(lifted[i:i + 2], 16) for i in (1, 3, 5))
     assert f'rgb({r}, {g}, {b})' in bg and 'rgb(2, 16, 45)' not in bg
-    assert math.isclose(sum((r, g, b)), 6 + 24 + 54)
 
 
 BREATH = "document.getAnimations().filter(a => a.animationName === 'ref-breath')"

@@ -41,6 +41,7 @@ POINTS = {
 }
 HALF = 24                    # квадрат 49×49 px оригіналу
 LIFT_TO, LIFT_MAX = 0.36, 0.07
+HUE_MAX = 256       # ° OKLab: індиго еталона (h≈270) на дисплеї власника стає фіолетовим (рендер #16266A → знімок #2A0F6E)
 DAY = [('day-0', 0.968, 0.030), ('day-1', 0.945, 0.048), ('day-2', 0.918, 0.064), ('day-3', 0.890, 0.078)]   # (роль, L, хрома)
 TEXT_LIGHT = {'ink': '#08142A', 'ink-2': '#2A3A55', 'ink-3': '#3A4B6B'}    # текст на дні (чинні токени, не змінюються)
 TEXT_DEEP = {'white': '#FFFFFF', 'lead': '#E6EEFB'}                         # текст на ночі
@@ -78,7 +79,8 @@ def to_hex(lab):
 
 def lift(lab):
     L, a, b = lab
-    return (L + LIFT_MAX * max(0.0, 1 - L / LIFT_TO), a, b)
+    h, c = math.radians(min(math.degrees(math.atan2(b, a)) % 360, HUE_MAX)), math.hypot(a, b)
+    return (L + LIFT_MAX * max(0.0, 1 - L / LIFT_TO), c * math.cos(h), c * math.sin(h))
 
 
 def palette():
@@ -86,8 +88,9 @@ def palette():
     roles = {}
     for role, lin in raw.items():
         lab = lab_of(lin)
-        roles[role] = {'raw': to_hex(lab), 'raw_L': lab[0], 'hex': to_hex(lift(lab)), 'L': lift(lab)[0],
-                       'hue': math.degrees(math.atan2(lab[2], lab[1])) % 360, 'c': math.hypot(lab[1], lab[2])}
+        out = lift(lab)
+        roles[role] = {'raw': to_hex(lab), 'raw_L': lab[0], 'hex': to_hex(out), 'L': out[0],
+                       'hue': math.degrees(math.atan2(out[2], out[1])) % 360, 'c': math.hypot(out[1], out[2])}
     g = lab_of(raw['ray'])         # відтінок дня — «промінь» еталона: блакитний без зсуву в бірюзу
     hue = math.atan2(g[2], g[1])
     day = {}
@@ -139,8 +142,8 @@ def audit(p):
     roles = p['roles']
     order = list(POINTS)
     for k, v in roles.items():
-        if not 225 <= v['hue'] <= 290:
-            bad.append(f'{k}: відтінок {v["hue"]:.0f}° поза синім сектором OKLab 225…290')
+        if not 225 <= v['hue'] <= HUE_MAX + 1e-6:
+            bad.append(f'{k}: відтінок {v["hue"]:.0f}° поза синім сектором OKLab 225…{HUE_MAX}')
         if v['L'] < v['raw_L'] - 1e-9:
             bad.append(f'{k}: підйом затемнив колір')
     if not roles['void']['L'] > roles['void']['raw_L'] + 0.02:
