@@ -1,0 +1,21 @@
+{
+ "_doc": "Ратчет ваги: виміряне ≤ budget. Підняти budget можна лише в тому самому коміті, що й зростання, разом із новим reason (docs/QUALITY_ENGINE.md §5).",
+ "metrics": {
+  "css_bytes": {
+   "budget": 209235,
+   "reason": "Перша фіксація 02.12.2026: сума web/css/*.css на ed919b2 (tools/budget_ratchet.py show)."
+  },
+  "js_bytes": {
+   "budget": 154137,
+   "reason": "Перша фіксація 02.12.2026: сума web/js/*.js на ed919b2 (tools/budget_ratchet.py show)."
+  },
+  "font_bytes": {
+   "budget": 605916,
+   "reason": "Перша фіксація 02.12.2026: сума web/fonts/*.woff2 на ed919b2 (tools/budget_ratchet.py show)."
+  },
+  "first_screen_bytes": {
+   "budget": 601545,
+   "reason": "Перша фіксація 02.12.2026: унікальні ресурси, які index.html вантажить одразу, на ed919b2."
+  }
+ }
+}

@@ -1,0 +1,125 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://plainbud.invalid/schemas/lead.request.schema.json",
+ "title": "POST /api/lead — тіло заявки, яке сервер ПРИЙМАЄ (201)",
+ "description": "Контракт із CRM (AGENTS.md §1): словники й межі довжин. Сервер нормалізує NFC, прибирає керівні символи й зайві пропуски ДО перевірки довжини; поля поза схемою ігноруються. Семантика за типом: rent|material|transport — subject ≥ 2 символи; other — comment ≥ 5 або subject ≥ 2. Дата — від сьогодні (Київ) до 366 днів наперед (не виражається статичною схемою, перевіряє server/domain.py). website — пастка для ботів: непорожнє значення дає тиху відповідь 200 без запису.",
+ "type": "object",
+ "required": [
+  "type",
+  "method",
+  "contact"
+ ],
+ "properties": {
+  "type": {
+   "enum": [
+    "rent",
+    "material",
+    "transport",
+    "other"
+   ]
+  },
+  "subject": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "maxLength": 160
+  },
+  "hours": {
+   "oneOf": [
+    {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 5000
+    },
+    {
+     "type": "string",
+     "pattern": "^\\s*[0-9][0-9\\s]{0,7}$"
+    },
+    {
+     "type": "null"
+    },
+    {
+     "const": ""
+    }
+   ]
+  },
+  "km": {
+   "oneOf": [
+    {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 3000
+    },
+    {
+     "type": "string",
+     "pattern": "^\\s*[0-9][0-9\\s]{0,7}$"
+    },
+    {
+     "type": "null"
+    },
+    {
+     "const": ""
+    }
+   ]
+  },
+  "place": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "maxLength": 160
+  },
+  "date": {
+   "oneOf": [
+    {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    {
+     "const": ""
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "name": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "maxLength": 60
+  },
+  "method": {
+   "enum": [
+    "phone",
+    "telegram",
+    "viber",
+    "whatsapp"
+   ]
+  },
+  "contact": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 40
+  },
+  "comment": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "maxLength": 1000
+  },
+  "website": {
+   "oneOf": [
+    {
+     "const": ""
+    },
+    {
+     "type": "null"
+    }
+   ]
+  }
+ }
+}

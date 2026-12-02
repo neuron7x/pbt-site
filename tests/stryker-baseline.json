@@ -1,0 +1,9 @@
+{
+ "_doc": "Перший вимір Stryker (stryker.yml, workflow_dispatch) фіксується сюди комітом; далі лише вгору (tools/stryker_ratchet.py).",
+ "score": 26.54,
+ "counts": {
+  "Killed": 457,
+  "Survived": 1265
+ },
+ "measured": "stryker.yml прогін 46929344466 на 9387a11: 1722 валідні мутанти в quote/blueprint/dom/physics/clock"
+}

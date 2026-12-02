@@ -1,0 +1,64 @@
+# Декларативна матриця станів двигуна якості (docs/QUALITY_ENGINE.md).
+# Кожен стан × кожен в'юпорт: tests/test_state_matrix.py (axe, контраст, відступ, перекриття)
+# і tools/visual_regress.py (знімок проти tests/visual-baseline/).
+# Дії виконуються через DOM (без actionability-очікувань Playwright), бо годинник сторінки заморожено.
+version: 1
+fixed_time: "2026-06-15T09:00:00Z"   # Date/performance.now/таймери — page.clock, час іде лише кроками run_for
+random_seed: 20261202                # Math.random — mulberry32 з цим зерном
+settle_ms: 5000                      # скільки віртуального часу прокрутити після завантаження й після кожної дії
+viewports:
+  - {name: "390", width: 390, height: 844, mobile: true}
+  - {name: "820", width: 820, height: 1180, mobile: true}
+  - {name: "1440", width: 1440, height: 900, mobile: false}
+
+states:
+  - id: start
+    path: /
+    actions: []
+
+  - id: form-errors
+    path: /
+    actions:
+      - set: {"#subject": "", "#contact": "", "#comment": ""}
+      - click: "#send"
+      - wait_for: "#lead .field.is-err"
+      - scroll_to: "#lead"
+
+  - id: success
+    path: /
+    lead_response: {status: 201, body: {ok: true, ref: "PBT-000042"}}
+    actions:
+      - set: {"#subject": "Екскаватор-амфібія, 2 зміни", "#place": "Полтава", "#name": "Петро", "#contact": "067 555 03 17"}
+      - click: "#send"
+      - wait_for: "#done.is-on"
+      - scroll_to: "#done"
+
+  - id: offline
+    path: /
+    actions:
+      - set: {"#subject": "Екскаватор-амфібія, 2 зміни", "#place": "Полтава", "#name": "Петро", "#contact": "067 555 03 17"}
+      - offline: true
+      - click: "#send"
+      - wait_for: "#fallback.is-on"
+      - scroll_to: "#fallback"
+
+  - id: menu-open
+    path: /
+    actions:
+      - click: ".burger"
+      - wait_for: "#menu:not([hidden])"
+
+  - id: not-found
+    path: /quality-engine-probe-404
+    actions: []
+
+  - id: passport
+    path: /
+    actions:
+      - click: ".unit__pass"
+      - wait_for: "#passport[open]"
+
+  - id: reduce-motion
+    path: /
+    reduced_motion: true
+    actions: []

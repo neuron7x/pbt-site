@@ -1,0 +1,445 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://plainbud.invalid/schemas/lead.responses.schema.json",
+ "title": "POST /api/lead — усі відповіді як конверт {status, body}",
+ "description": "Перелік вичерпний: будь-яка інша пара статус/тіло — порушення контракту. 5xx (500/503) описано як збій сховища; tests/test_api_contract.py вимагає, щоб жоден запит клієнта їх не викликав на справному сервері.",
+ "$defs": {
+  "ref": {
+   "type": "string",
+   "pattern": "^PBT-[0-9]{6,}$"
+  }
+ },
+ "oneOf": [
+  {
+   "type": "object",
+   "required": [
+    "status",
+    "body"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "status": {
+     "const": 201
+    },
+    "body": {
+     "type": "object",
+     "required": [
+      "ok",
+      "ref"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": true
+      },
+      "ref": {
+       "$ref": "#/$defs/ref"
+      },
+      "replayed": {
+       "const": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "object",
+   "required": [
+    "status",
+    "body"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "status": {
+     "const": 200
+    },
+    "body": {
+     "type": "object",
+     "required": [
+      "ok",
+      "ref"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": true
+      },
+      "ref": {
+       "const": "PBT-000000"
+      }
+     },
+     "description": "пастка для ботів: тиха відмова без запису"
+    }
+   }
+  },
+  {
+   "type": "object",
+   "required": [
+    "status",
+    "body"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "status": {
+     "const": 400
+    },
+    "body": {
+     "type": "object",
+     "required": [
+      "ok",
+      "error"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "error": {
+       "enum": [
+        "json",
+        "validation",
+        "framing",
+        "idempotency_key"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "object",
+   "required": [
+    "status",
+    "body"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "status": {
+     "const": 403
+    },
+    "body": {
+     "type": "object",
+     "required": [
+      "ok",
+      "error"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "error": {
+       "enum": [
+        "origin"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "object",
+   "required": [
+    "status",
+    "body"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "status": {
+     "const": 404
+    },
+    "body": {
+     "type": "object",
+     "required": [
+      "ok",
+      "error"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "error": {
+       "enum": [
+        "not_found"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "object",
+   "required": [
+    "status",
+    "body"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "status": {
+     "const": 408
+    },
+    "body": {
+     "type": "object",
+     "required": [
+      "ok",
+      "error"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "error": {
+       "enum": [
+        "request_timeout"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "object",
+   "required": [
+    "status",
+    "body"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "status": {
+     "const": 409
+    },
+    "body": {
+     "type": "object",
+     "required": [
+      "ok",
+      "error"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "error": {
+       "enum": [
+        "idempotency_conflict"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "object",
+   "required": [
+    "status",
+    "body"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "status": {
+     "const": 413
+    },
+    "body": {
+     "type": "object",
+     "required": [
+      "ok",
+      "error"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "error": {
+       "enum": [
+        "size"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "object",
+   "required": [
+    "status",
+    "body"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "status": {
+     "const": 415
+    },
+    "body": {
+     "type": "object",
+     "required": [
+      "ok",
+      "error"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "error": {
+       "enum": [
+        "content_type"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "object",
+   "required": [
+    "status",
+    "body"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "status": {
+     "const": 422
+    },
+    "body": {
+     "type": "object",
+     "required": [
+      "ok",
+      "error",
+      "fields"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "error": {
+       "const": "validation"
+      },
+      "fields": {
+       "type": "object",
+       "minProperties": 1,
+       "propertyNames": {
+        "enum": [
+         "_",
+         "type",
+         "subject",
+         "hours",
+         "km",
+         "place",
+         "date",
+         "name",
+         "method",
+         "contact",
+         "comment"
+        ]
+       },
+       "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "object",
+   "required": [
+    "status",
+    "body"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "status": {
+     "const": 429
+    },
+    "body": {
+     "type": "object",
+     "required": [
+      "ok",
+      "error",
+      "message"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "error": {
+       "const": "rate"
+      },
+      "message": {
+       "type": "string",
+       "minLength": 1
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "object",
+   "required": [
+    "status",
+    "body"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "status": {
+     "const": 500
+    },
+    "body": {
+     "type": "object",
+     "required": [
+      "ok",
+      "error"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "error": {
+       "enum": [
+        "storage"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "object",
+   "required": [
+    "status",
+    "body"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "status": {
+     "const": 503
+    },
+    "body": {
+     "type": "object",
+     "required": [
+      "ok",
+      "error"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "error": {
+       "enum": [
+        "storage"
+       ]
+      }
+     }
+    }
+   }
+  }
+ ]
+}
