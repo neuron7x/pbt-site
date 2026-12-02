@@ -36,3 +36,14 @@ def test_form_select_arrow_survives_focus(page_factory, theme):
     assert 'gradient' in arrow, arrow
     select.focus()
     assert select.evaluate("el => getComputedStyle(el).backgroundImage") == arrow
+
+
+@pytest.mark.parametrize('w,h,mobile,limit', [(1440, 900, False, 120), (390, 844, True, 72)])
+def test_section_headings_have_one_moderate_top_rhythm(page_factory, w, h, mobile, limit):
+    """Аудит 2: над заголовками розділів на ПК було 145–188 px порожнечі (спадок «лімба» Атмосфери, різний для
+    розділів після темних). Тепер один ритм: відступ від верху розділу до заголовка однаковий і ≤ limit."""
+    page = page_factory(w, h, mobile=mobile, reduced=True)
+    gaps = page.evaluate("""() => [...document.querySelectorAll('main > section')].filter(s => s.querySelector(':scope .sec-head'))
+      .map(s => Math.round(s.querySelector('.sec-head').getBoundingClientRect().top - s.getBoundingClientRect().top))""")
+    assert len(gaps) == 7, gaps
+    assert max(gaps) <= limit and max(gaps) - min(gaps) <= 2, gaps

@@ -1778,3 +1778,5 @@ html:has(#passport[open]){overflow:hidden}
 @media (max-width:699px){:is(:root[data-theme="sky"],:root:not([data-theme])) .logo-hero{display:none}}
 /* кран приховано (рішення власника 02.12); код і генератор лишаються */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .gauge{display:none}
+/* ритм розділів: верхній відступ однаковий і помірний (аудит 2: 145–188 px порожнечі над заголовками на ПК — спадок «лімба» Атмосфери) */
+:is(:root[data-theme="sky"],:root:not([data-theme])) main > section.sec:is(#roboty,#tekhnika,#cina,#materialy,#dokaz,#geo,#zapyt){padding-top:clamp(64px,7.5vw,112px)}
