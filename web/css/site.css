@@ -1524,7 +1524,7 @@ html:has(#passport[open]){overflow:hidden}
    Кадри, відео, гусениця, кран і лого не перефарбовуються; текст на кадрах — білий на темній підкладці. */
 /* ref:begin — згенеровано tools/reference_palette.py, руками не правити */
 /* зразок customer-reference-20261202.jpeg, sha256 e865b1c226396e8a…; ролі один в один, текст перевірено порогами WCAG 2.2 */
-:is(:root[data-theme="sky"],:root:not([data-theme])){--r-void:#050D27;--r-night:#01144A;--r-indigo:#011240;--r-floor:#021961;--r-royal:#092471;--r-rim:#5A6FA9;--r-azure:#0F46CE;--r-icon-a:#4158F1;--r-cobalt:#263FCC;--r-btn-top:#F9FAFF;--r-btn-bot:#E0EBFE;--r-accent:#405DFF;--r-accent-hi:#648DFF;--r-text:#FFFFFF;--r-sub:#C6CEE8;--a-night:linear-gradient(172deg,#050D27 0%,#01144A 46%,#011240 82%,#021961 100%);--a-royal:linear-gradient(165deg,#050D27 0%,#011240 55%,#021961 100%);--a-aurora:radial-gradient(14% 42% at 101% 52%,rgba(15,70,206,0.95),rgba(15,70,206,0.32) 45%,rgba(15,70,206,0) 78%),radial-gradient(46% 20% at 50% 103%,rgba(15,70,206,0.75),rgba(2,25,97,0.35) 50%,rgba(2,25,97,0) 80%);--a-vignette:radial-gradient(80% 70% at 0% 0%,rgba(5,13,39,0.85),rgba(5,13,39,0) 70%);--a-limb-cap:linear-gradient(180deg,#050D27 0%,rgba(1,20,74,0) 100%);--a-grid-d:linear-gradient(rgba(90,111,169,0.028) 1px,transparent 1px),linear-gradient(90deg,rgba(90,111,169,0.028) 1px,transparent 1px);--a-grid-l:var(--a-grid-d);--a-sun:var(--a-aurora);--a-dusk:none;--a-rise:#01144A;--w-ice-0:#01144A;--w-ice:#092471;--w-ice-2:#011240;--w-pool:#01144A;--w-deep:#092471;--w-abyss:#050D27}
+:is(:root[data-theme="sky"],:root:not([data-theme])){--r-void:#111B37;--r-night:#0B255B;--r-indigo:#0B2251;--r-floor:#0D2B73;--r-royal:#173684;--r-rim:#5A6FA9;--r-azure:#0F46CE;--r-icon-a:#4158F1;--r-cobalt:#263FCC;--r-btn-top:#F9FAFF;--r-btn-bot:#E0EBFE;--r-accent:#405DFF;--r-accent-hi:#78A4FF;--r-text:#FFFFFF;--r-sub:#C6CEE8;--a-night:linear-gradient(172deg,#111B37 0%,#0B255B 46%,#0B2251 82%,#0D2B73 100%);--a-royal:linear-gradient(165deg,#111B37 0%,#0B2251 55%,#0D2B73 100%);--a-aurora:radial-gradient(14% 42% at 101% 52%,rgba(15,70,206,0.95),rgba(15,70,206,0.32) 45%,rgba(15,70,206,0) 78%),radial-gradient(46% 20% at 50% 103%,rgba(15,70,206,0.75),rgba(13,43,115,0.35) 50%,rgba(13,43,115,0) 80%);--a-vignette:radial-gradient(80% 70% at 0% 0%,rgba(17,27,55,0.85),rgba(17,27,55,0) 70%);--a-limb-cap:linear-gradient(180deg,#111B37 0%,rgba(11,37,91,0) 100%);--a-grid-d:linear-gradient(rgba(90,111,169,0.028) 1px,transparent 1px),linear-gradient(90deg,rgba(90,111,169,0.028) 1px,transparent 1px);--a-grid-l:var(--a-grid-d);--a-sun:var(--a-aurora);--a-dusk:none;--a-rise:#0B255B;--w-ice-0:#0B255B;--w-ice:#173684;--w-ice-2:#0B2251;--w-pool:#0B255B;--w-deep:#173684;--w-abyss:#111B37}
 /* ref:end */
 :is(:root[data-theme="sky"],:root:not([data-theme])){
   --f-d:'Onest',system-ui,-apple-system,'Segoe UI',sans-serif;--f-b:'Onest',system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -1591,7 +1591,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field input,.field select,.field textarea){background-color:var(--r-void);border:1px solid var(--v-edge);border-radius:12px;color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .field :is(input,textarea)::placeholder{color:#9AA6CE}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .field select option{background:var(--r-night);color:#FFFFFF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) input:is([type=checkbox],[type=radio]){accent-color:var(--r-accent)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) input:is([type=checkbox],[type=radio]){accent-color:var(--r-accent-hi)}
 /* питання-відповіді */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq{display:grid;gap:10px;border:0}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq details{padding:18px 22px}
@@ -1640,3 +1640,6 @@ html:has(#passport[open]){overflow:hidden}
 @media (max-width:699px) and (min-height:640px){:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1{font-size:clamp(36px,10vw,56px)}}   /* Onest вужчий за Tektur: на телефоні заголовок інакше дрібний */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__code{color:#B4C6FF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .chip{letter-spacing:.02em;padding:11px 11px}
+/* ритм вкладок: сяйво чергується боками, між секціями — тонка світна межа */
+:is(:root[data-theme="sky"],:root:not([data-theme])) main > :is(.on-light,.on-deep):nth-of-type(even){--a-aurora:radial-gradient(14% 42% at -1% 52%,rgba(15,70,206,.9),rgba(15,70,206,.3) 45%,rgba(15,70,206,0) 78%),radial-gradient(46% 20% at 50% 103%,rgba(15,70,206,.7),rgba(15,70,206,0) 80%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) main > :is(.on-light,.on-deep) + :is(.on-light,.on-deep,.s-act){box-shadow:inset 0 1px 0 rgba(120,142,214,.22)}

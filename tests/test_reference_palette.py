@@ -21,10 +21,15 @@ def test_reference_image_is_pinned():
     assert hashlib.sha256(ref.REF.read_bytes()).hexdigest() == ref.REF_SHA256
 
 
-def test_roles_are_sampled_one_to_one_from_the_customer_reference():
-    r = ref.palette()
+def test_roles_are_sampled_one_to_one_and_surfaces_lifted_only_in_lightness():
+    raw, r = ref.sample(), ref.palette()
     assert ref.audit(r) == []
-    assert (r['void'], r['night'], r['royal'], r['accent'], r['btn-top']) == ('#050D27', '#01144A', '#092471', '#405DFF', '#F9FAFF')
+    assert (raw['void'], raw['night'], raw['royal'], raw['accent'], raw['btn-top']) == ('#050D27', '#01144A', '#092471', '#405DFF', '#F9FAFF')
+    lab = lambda h: ref.lin_to_oklab(tuple(ref.dec(int(h[i:i + 2], 16)) for i in (1, 3, 5)))
+    for k in ref.SURFACES:                                  # «світліше в міру»: лише ΔL = LIFT, відтінок і хрома зразка
+        a, b = lab(raw[k]), lab(r[k])
+        assert abs(b[0] - a[0] - ref.LIFT) < 0.006 and abs(b[1] - a[1]) < 0.006 and abs(b[2] - a[2]) < 0.006
+    assert all(r[k] == raw[k] for k in raw if k not in ref.SURFACES)
 
 
 def test_accent_hi_is_the_minimal_lightening_that_reaches_aa():

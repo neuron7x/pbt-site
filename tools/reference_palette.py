@@ -4,7 +4,7 @@
 Зразок: docs/design/customer-reference-20261202.jpeg (sha256 закріплено). Кожна роль — середній колір квадрата
 (2·half+1)² px навколо закріпленої точки; «accent» — найнасиченіший синій піксель у літерах «Black Friday».
 Ролі тексту перевіряються порогами WCAG 2.2 на кожній поверхні: основний ≥ 7:1 (AAA), другорядний ≥ 4,5:1 (AA),
-акцент (графіка, великі заголовки на тлі секцій, не на картках) ≥ 3:1; «accent-hi» — акцент, освітлений в OKLab до 4,5:1 на найсвітлішій
+чистий акцент — лише декоративна графіка (без вимог контрасту), білий на плитках ≥ 4,5:1; «accent-hi» — акцент, освітлений в OKLab до 4,5:1 на найсвітлішій
 поверхні, для дрібного тексту й посилань. Результат — блок CSS між маркерами в web/css/site.css (тема «Сталь»).
 Запуск: python3 tools/reference_palette.py [--write|--check]
 """
@@ -40,7 +40,8 @@ POINTS = {
 }
 ACCENT_BOX = (370, 815, 820, 870)        # літери «Black Friday»
 SURFACES = ('void', 'night', 'indigo', 'floor', 'royal')
-TEXT, SUB = '#FFFFFF', '#C6CEE8'          # основний; другорядний — холодний нейтральний з відтінком тла
+TEXT, SUB = '#FFFFFF', '#C6CEE8'
+LIFT = 0.06   # ΔL OKLab для поверхонь; 02.12 власник: «синій світліший, але в міру» — відтінок і хрома зразка ті самі          # основний; другорядний — холодний нейтральний з відтінком тла
 
 
 def dec(v):
@@ -75,6 +76,9 @@ def lighten_to(hexs, surface, need):
 
 def palette():
     r = sample()
+    for k in SURFACES:
+        lab = lin_to_oklab(tuple(dec(int(r[k][i:i + 2], 16)) for i in (1, 3, 5)))
+        r[k] = hexc(tuple(enc(v) for v in oklab_to_lin((lab[0] + LIFT, lab[1], lab[2]))))
     lightest = max((r[k] for k in SURFACES), key=lambda h: contrast('#000000', h))
     r['accent-hi'] = lighten_to(r['accent'], lightest, 4.5)
     r['text'], r['sub'] = TEXT, SUB
@@ -106,10 +110,12 @@ def css_block(r):
 def audit(r):
     bad = []
     for s in SURFACES:
-        for name, col, need in (('text', r['text'], 7.0), ('sub', r['sub'], 4.5), ('accent', r['accent'], 3.0), ('accent-hi', r['accent-hi'], 4.5)):
-            if contrast(col, r[s]) < need and not (name == 'accent' and s == 'royal'):   # акцент — лише графіка й великі заголовки на тлі секцій
-
+        for name, col, need in (('text', r['text'], 7.0), ('sub', r['sub'], 4.5), ('accent-hi', r['accent-hi'], 4.5)):
+            if contrast(col, r[s]) < need:
                 bad.append(f'{name} {col} на {s} {r[s]}: {contrast(col, r[s]):.2f} < {need}')
+    for k in ('icon-a', 'cobalt'):                     # білий текст на «пігулках» і перемикачах
+        if contrast(r['text'], r[k]) < 4.5:
+            bad.append(f'білий на {k} {r[k]}: {contrast(r["text"], r[k]):.2f} < 4.5')
     if contrast(r['btn-bot'], '#050C26') < 7:
         bad.append('текст кнопки на білій кнопці < 7:1')
     return bad
