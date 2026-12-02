@@ -286,7 +286,7 @@
   /* ───── СПОКІЙ ПЕРИФЕРІЇ (аудит п.50): декоративний цикл поза в'юпортом — на паузі (CSS [data-off]) ───── */
   if ('IntersectionObserver' in window) {
     const loopIO = new IntersectionObserver(es => es.forEach(e => e.target.toggleAttribute('data-off', !e.isIntersecting)));
-    $$('.hero, .wave, #geoMap').forEach(n => loopIO.observe(n));
+    $$('.hero, .wave, #geoMap, main > .on-deep, main > .on-light').forEach(n => loopIO.observe(n));
   }
 
   /* ───── ГЛИБИНОМІР, АКТИВНА СЕКЦІЯ, ПРОГРЕС ───── */

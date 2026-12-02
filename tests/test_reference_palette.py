@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
+import tools.reference_palette as ref
+
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / 'tools'))
-import reference_palette as ref  # noqa: E402
 
 
 def test_reference_image_is_pinned():

@@ -1564,5 +1564,6 @@ html:has(#passport[open]){overflow:hidden}
     background:radial-gradient(42% 48% at 100% 0%,color-mix(in oklab,var(--r-glow) 42%,transparent),color-mix(in oklab,var(--r-azure) 14%,transparent) 46%,transparent 76%);
     animation:ref-breath 32s ease-in-out infinite alternate}
   :is(:root[data-theme="sky"],:root:not([data-theme])):not([data-quality=static]) main > :is(.on-deep,.on-light):nth-child(even)::after{animation-delay:-16s}
+  main > section[data-off]::after,:root:has(form :is(input,select,textarea):focus) main > section::after{animation-play-state:paused!important}   /* спокій периферії: фокус у формі; поза екраном — [data-off] */
 }
 @keyframes ref-breath{from{opacity:.35;transform:scale(.88)}to{opacity:1;transform:none}}
