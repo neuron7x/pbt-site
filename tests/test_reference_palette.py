@@ -58,8 +58,9 @@ def test_css_block_is_exactly_what_the_generator_writes():
     assert subprocess.run([sys.executable, 'tools/reference_palette.py', '--check'], cwd=ROOT, capture_output=True).returncode == 0
 
 
-# кадри, гусениця, кран, лого й темна підкладка відео — зміст, не інтерфейс; #website — прихована пастка ботів
-SKIP = ('#website,.hero__sky,video,img,picture,canvas,source,.track,.track *,.gauge,.gauge *,.brand,.brand *,'
+# кадри, кран, лого й темна підкладка відео — зміст, не інтерфейс; #website — прихована пастка ботів.
+# Гусениця з 02.12.2026 (рішення власника) — у синій гамі теми, тож тепер перевіряється, а не пропускається
+SKIP = ('#website,.hero__sky,video,img,picture,canvas,source,.gauge,.gauge *,.brand,.brand *,'
         '.logo-hero,.logo-hero *,.s-cine .cine__stage,.s-cine .cine__stage *')
 
 # стан помилки форми: лише текст помилки й рамка поля з aria-invalid можуть бути червоними, і лише світлим коралом
@@ -166,7 +167,15 @@ def test_video_and_footage_are_not_retinted(page_factory):
     css = (ROOT / 'web' / 'css' / 'site.css').read_text(encoding='utf-8')
     layer = css[css.index(ref.BEGIN):]
     assert not re.search(r'(video|img|picture|\.reel figure)[^{}]*\{[^}]*(filter|mix-blend)', layer)   # шар не тонує кадри
-    assert '.track' not in layer and '.gauge' not in layer
+    assert '.gauge' not in layer
+    # гусениця перефарбована (рішення власника 02.12.2026), але лише кольорами: шар не чіпає геометрію й рух
+    COLOUR_ONLY = {'background', 'box-shadow', 'stroke', 'fill', 'filter', 'stop-color', 'color',
+                   '--s1', '--s2', '--s3', '--s4', '--pin', '--bolt'}
+    track_rules = [(sel, body) for sel, body in re.findall(r'([^{}]*\.track[^{}]*)\{([^{}]*)\}', layer)]
+    assert track_rules, 'шар гусениці не знайдено'
+    for sel, body in track_rules:
+        props = {d.split(':', 1)[0].strip() for d in body.split(';') if ':' in d}
+        assert props <= COLOUR_ONLY, (sel.strip()[-60:], props - COLOUR_ONLY)
     assert hero != 'none' and 'hue-rotate' not in hero and 'sepia' not in hero
 
 
