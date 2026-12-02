@@ -1683,3 +1683,18 @@ html:has(#passport[open]){overflow:hidden}
   :is(:root[data-theme="sky"],:root:not([data-theme])) .pass,:is(:root[data-theme="sky"],:root:not([data-theme])) .pass__head{background:#FFFFFF;color:#0B1017}
   :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__code{color:#3A424C}
 }
+/* сторінка 404: та сама нічна композиція, що й секції (сітка, віньєтка, сяйво, дуга праворуч), замість плоского --t-404-bg */
+:is(:root[data-theme="sky"],:root:not([data-theme])) main.sec--deep{position:relative;isolation:isolate;overflow:hidden;color:var(--r-text);background-color:var(--r-night);
+  background-image:var(--a-grain),var(--a-vignette),var(--a-aurora),var(--a-grid-d),var(--a-night);
+  background-size:180px 180px,100% 100%,100% 100%,100% 100%,72px 72px,72px 72px,100% 100%;
+  background-repeat:repeat,no-repeat,no-repeat,no-repeat,repeat,repeat,no-repeat;background-position:center top}
+:is(:root[data-theme="sky"],:root:not([data-theme])) main.sec--deep::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;transform-origin:100% 0;opacity:.85;
+  background:radial-gradient(circle min(36vw,520px) at calc(100% + 140px) -140px,transparent 96.2%,rgba(150,170,235,.55) 96.6%,rgba(15,70,206,.18) 98.4%,transparent 100%),
+    radial-gradient(38% 44% at 100% 0%,rgba(15,70,206,.42),rgba(15,70,206,.1) 50%,transparent 76%)}
+@media (prefers-reduced-motion:no-preference){
+  :is(:root[data-theme="sky"],:root:not([data-theme])):not([data-quality=static]) main.sec--deep::after{animation:ref-breath 32s ease-in-out infinite alternate}
+}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .sec--deep :is(.eyebrow,.lead){color:var(--r-sub)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .sec--deep h2{color:var(--r-text)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .sec--deep h2 span{display:block;color:var(--r-accent-hi)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .sec--deep .btn--ghost{border-radius:999px;color:#FFFFFF;background:rgba(5,13,39,.55);box-shadow:inset 0 0 0 1.5px rgba(150,170,235,.75)}
