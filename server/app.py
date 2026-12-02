@@ -1164,7 +1164,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def rate_limited(self, ip):
         log.warning('lead rejected: rate ip_hash=%s', _ip_hash(ip))
-        return self.send_json(429, {'ok': False, 'error': 'rate', 'message': 'Забагато запитів. Спробуй за 10 хвилин.'})
+        return self.send_json(429, {'ok': False, 'error': 'rate', 'message': 'Забагато запитів. Спробуйте через 10 хвилин або зателефонуйте.'})
 
     def idem_replay(self, idem, ph):
         """Повтор того самого логічного запиту → та сама заявка (201, той самий ref, "replayed": true); той самий ключ з іншим

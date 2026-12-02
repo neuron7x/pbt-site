@@ -45,7 +45,7 @@ def validate(d):
         try:
             out[field] = fn()
         except ValueError:
-            err[field] = MSG.get(field, 'Перевір поле.')
+            err[field] = MSG.get(field, 'Перевірте поле.')
 
     def safe(v, n):   # S12: скінченні поля й пастка — невалідний тип/довжина = порожнє значення, а не виняток (фаззинг: обрив з'єднання)
         try:
@@ -58,7 +58,7 @@ def validate(d):
         return None, {'_': 'spam'}
     t = safe(d.get('type'), 10) or ''
     if t not in TYPES:
-        err['type'] = 'Обери тип запиту.'
+        err['type'] = 'Оберіть тип запиту.'
     out['type'] = t
     put('subject', lambda: clean(d.get('subject'), 160))        # техніка / матеріал / маршрут
     put('hours', lambda: _int(d.get('hours'), 1, 5000))          # годин оренди (або м³/т для матеріалів)
@@ -68,7 +68,7 @@ def validate(d):
     put('name', lambda: clean(d.get('name'), 60))
     m = safe(d.get('method'), 12) or ''
     if m not in METHODS:
-        err['method'] = 'Обери спосіб зв\'язку.'
+        err['method'] = 'Оберіть спосіб зв\'язку.'
     out['method'] = m
     put('contact', lambda: _contact(m, clean(d.get('contact'), 40)))
     put('comment', lambda: clean(d.get('comment'), 1000, multiline=True))
@@ -77,14 +77,14 @@ def validate(d):
     if t in ('rent', 'material', 'transport') and len(out.get('subject', '')) < 2:
         err['subject'] = MSG_SUBJECT[t]
     if t == 'other' and len(out.get('comment', '')) < 5 and len(out.get('subject', '')) < 2:
-        err['comment'] = 'Опиши задачу кількома словами.'
+        err['comment'] = 'Опишіть завдання кількома словами.'
     return out, err
 
 
 MSG = {'subject': 'До 160 символів.', 'hours': 'Ціле число від 1 до 5000.', 'km': 'Ціле число від 0 до 3000.',
        'place': 'Місто й адреса — до 160 символів.', 'date': 'Дата у форматі РРРР-ММ-ДД, не раніше сьогодні.',
-       'name': 'Ім\'я — до 60 символів.', 'contact': 'Перевір контакт.', 'comment': 'Коментар — до 1000 символів.'}
-MSG_SUBJECT = {'rent': 'Вкажи, яка техніка потрібна.', 'material': 'Вкажи матеріал і фракцію.', 'transport': 'Вкажи, що й куди перевезти.'}
+       'name': 'Ім\'я — до 60 символів.', 'contact': 'Перевірте контакт: 0XX XXX XX XX або @нік у Telegram.', 'comment': 'Коментар — до 1000 символів.'}
+MSG_SUBJECT = {'rent': 'Вкажіть, яка техніка потрібна.', 'material': 'Вкажіть матеріал і фракцію.', 'transport': 'Вкажіть, що й куди перевезти.'}
 
 
 def _int(v, lo, hi):
