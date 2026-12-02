@@ -280,8 +280,8 @@ b,strong{font-weight:600}
 
 /* ── типографіка ── */
 h1,h2,h3,h4,.dsp{font-family:var(--f-d);text-transform:var(--t-heading-case);letter-spacing:var(--t-heading-tracking);text-wrap:balance}
-h2{font-weight:var(--t-heading-weight);font-size:var(--t-h2-size);line-height:var(--t-h2-line)}
-h2 span{display:block}
+h2,.sec--deep h1{font-weight:var(--t-heading-weight);font-size:var(--t-h2-size);line-height:var(--t-h2-line)}
+h2 span,.sec--deep h1 span{display:block}
 .on-light h2 span{color:var(--t-h2-light)}
 .on-deep h2 span{background:var(--t-h2-deep-bg);-webkit-background-clip:text;background-clip:text;color:var(--t-h2-deep-color);-webkit-text-fill-color:var(--t-h2-deep-color)}
 h3{font-weight:var(--t-h3-weight);font-size:clamp(20px,1.5vw,24px);line-height:1.1}
@@ -808,7 +808,7 @@ main section[id]{scroll-margin-top:88px}
 .field.is-err textarea[aria-invalid=true]{border-color:#B42318;box-shadow:0 0 0 3px rgba(180,35,24,.12)}
 .sec--deep{background:var(--t-404-bg);color:var(--t-404-color)}
 .sec--deep .eyebrow,.sec--deep .lead{color:#D5E0E6}
-.sec--deep h2 span{color:#DCE9EE}
+.sec--deep :is(h1,h2) span{color:#DCE9EE}
 .sec--deep .btn--ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.72)}
 
 /* Візуальні розбіжності через значення токенів, а не окремі темні
@@ -1693,8 +1693,8 @@ html:has(#passport[open]){overflow:hidden}
   :is(:root[data-theme="sky"],:root:not([data-theme])):not([data-quality=static]) main.sec--deep::after{animation:ref-breath 32s ease-in-out infinite alternate}
 }
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec--deep :is(.eyebrow,.lead){color:var(--r-sub)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .sec--deep h2{color:var(--r-text)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .sec--deep h2 span{display:block;color:var(--r-accent-hi)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .sec--deep :is(h1,h2){color:var(--r-text)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .sec--deep :is(h1,h2) span{display:block;color:var(--r-accent-hi)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec--deep .btn--ghost{border-radius:999px;color:#FFFFFF;background:rgba(5,13,39,.55);box-shadow:inset 0 0 0 1.5px rgba(150,170,235,.75)}
 /* мобільне меню: звичайний регістр, кругле закриття 44 px */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .menu nav{gap:0}

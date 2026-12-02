@@ -132,3 +132,16 @@ def test_public_api_serves_the_same_authorized_identity(server):
     assert actual['brand']['name'] == 'ПЛЕЙНБУД'
     assert actual['contacts']['phone'] == PHONE
     assert actual['contacts']['email'] == EMAIL
+
+
+
+def test_not_found_page_has_exactly_one_h1(server):
+    """Аудит 2: сторінка 404 мала лише h2 — без заголовка першого рівня для читачів екрана й структури документа."""
+    import re, urllib.error, urllib.request
+    try:
+        urllib.request.urlopen(server['base'] + '/nema-takoi-storinky')
+        raise AssertionError('очікували 404')
+    except urllib.error.HTTPError as e:
+        assert e.code == 404
+        html = e.read().decode('utf-8')
+    assert len(re.findall(r'<h1[ >]', html)) == 1 and 'сторінки немає' in html.split('<h1', 1)[1].split('</h1>', 1)[0]

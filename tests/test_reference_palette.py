@@ -154,7 +154,7 @@ def test_no_colour_outside_the_blue_reference_in_interface_states(page_factory, 
     assert out['n'] > (20 if state == '404' else 400), out['n']
     assert out['bad'] == [], out['bad'][:12]
     # контроль чутливості в тому самому стані: червоний поза помилкою, темний червоний і золото на помилці ловляться
-    target = {'passport': '.pass__title', 'form-errors': '#lead', 'menu': '#menu nav a', '404': 'main h2'}[state]
+    target = {'passport': '.pass__title', 'form-errors': '#lead', 'menu': '#menu nav a', '404': 'main h1'}[state]
     page.evaluate(f"document.querySelector('{target}').style.color = 'rgb(200, 30, 30)'")
     if state == 'form-errors':
         page.evaluate("document.querySelectorAll('.field.is-err .err')[0].style.color = 'rgb(180, 35, 24)'")
