@@ -62,7 +62,11 @@ def test_css_block_is_exactly_what_the_generator_writes():
 SKIP = ('#website,.hero__sky,video,img,picture,canvas,source,.track,.track *,.gauge,.gauge *,.brand,.brand *,'
         '.logo-hero,.logo-hero *,.s-cine .cine__stage,.s-cine .cine__stage *')
 
-PROBE = r"""(skip) => {
+# стан помилки форми: лише текст помилки й рамка поля з aria-invalid можуть бути червоними, і лише світлим коралом
+# (OKLab h 15…40°, C ≥ 0,08, L ≥ 0,7: --r-err #FF8F85 — L 0,768, C 0,137, h 26°); темний #B42318 (L 0,50) — порушення
+ERR_OK = '.field .err,.field.is-err [aria-invalid=true]'
+
+PROBE = r"""(skip, allow = null) => {
   const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const lab = (r, g, b) => { [r, g, b] = [r, g, b].map(lin);
     const l = Math.cbrt(0.4122214708*r + 0.5363325363*g + 0.0514459929*b), m = Math.cbrt(0.2119034982*r + 0.6806995451*g + 0.1073969566*b),
@@ -81,7 +85,8 @@ PROBE = r"""(skip) => {
           if ((m[4] === undefined ? 1 : +m[4]) < 0.05) continue;
           n++;
           const [L, A, B] = lab(+m[1], +m[2], +m[3]), C = Math.hypot(A, B), h = (Math.atan2(B, A) * 180 / Math.PI + 360) % 360;
-          if (!(C < 0.03 && (L > 0.9 || L < 0.12)) && !(C >= 0.015 && h >= 215 && h <= 295))
+          const err = allow && el.matches(allow) && C >= 0.08 && L >= 0.7 && h >= 15 && h <= 40;
+          if (!err && !(C < 0.03 && (L > 0.9 || L < 0.12)) && !(C >= 0.015 && h >= 215 && h <= 295))
             bad.push(`${el.tagName.toLowerCase()}.${el.className}${pseudo || ''} ${p} ${m[0]}`);
         }
       }
@@ -89,21 +94,65 @@ PROBE = r"""(skip) => {
   }
   return {n, bad};
 }"""
+AUDIT = f"([skip, allow]) => ({PROBE})(skip, allow)"
+
+
+def audit(page, allow=None):
+    return page.evaluate(AUDIT, [SKIP, allow])
 
 
 @pytest.mark.parametrize('width,height,mobile', [(1440, 900, False), (390, 844, True)])
 def test_no_colour_outside_the_blue_reference_on_any_interface_element(page_factory, width, height, mobile):
     page = page_factory(width, height, mobile=mobile, reduced=True)
     assert page.evaluate('document.documentElement.dataset.theme') == 'sky'
-    out = page.evaluate(PROBE, SKIP)
+    out = audit(page)
     assert out['n'] > 400, out['n']                               # перевірка справді бачить інтерфейс
     assert out['bad'] == [], out['bad'][:12]
     # контроль чутливості: підкинуті червоний, сірий і золото мусять бути спіймані
     page.evaluate("document.querySelector('#cina').style.backgroundColor = 'rgb(200, 30, 30)'")
     page.evaluate("document.querySelector('.foot').style.backgroundImage = 'linear-gradient(rgb(90,90,90),rgb(60,60,60))'")
     page.evaluate("document.querySelector('#roboty h2').style.color = 'rgb(253, 197, 1)'")
-    caught = ' '.join(page.evaluate(PROBE, SKIP)['bad'])
+    caught = ' '.join(audit(page)['bad'])
     assert all(c in caught for c in ('rgb(200, 30, 30)', 'rgb(90, 90, 90)', 'rgb(253, 197, 1)'))
+
+
+STATES = {
+    # відкритий паспорт техніки (діалог поверх сторінки)
+    'passport': "document.querySelector('#tekhnika').scrollIntoView(); document.querySelector('.unit__pass').click()",
+    # порожня заявка надіслана: видно помилки полів (червоний дозволено лише ERR_OK)
+    'form-errors': "document.querySelector('#zapyt').scrollIntoView(); document.querySelector('#send').click()",
+    # відкрите мобільне меню
+    'menu': "document.querySelector('.burger').click()",
+}
+
+
+@pytest.mark.parametrize('state,width,height,mobile', [
+    ('passport', 1440, 900, False), ('passport', 390, 844, True),
+    ('form-errors', 1440, 900, False), ('form-errors', 390, 844, True),
+    ('menu', 390, 844, True), ('404', 1440, 900, False), ('404', 390, 844, True)])
+def test_no_colour_outside_the_blue_reference_in_interface_states(page_factory, state, width, height, mobile):
+    page = page_factory(width, height, mobile=mobile, reduced=True, path='/nemaie-takoi-storinky' if state == '404' else '/')
+    assert page.evaluate('document.documentElement.dataset.theme') == 'sky'
+    if state != '404':
+        page.evaluate(STATES[state])
+        page.wait_for_timeout(700)
+    shown = {'passport': '#passport[open]', 'form-errors': '.field.is-err .err', 'menu': '#menu:not([hidden])', '404': 'main.sec--deep'}[state]
+    assert page.locator(shown).first.is_visible(), state                   # стан справді настав
+    allow = ERR_OK if state == 'form-errors' else None
+    out = audit(page, allow)
+    assert out['n'] > (20 if state == '404' else 400), out['n']
+    assert out['bad'] == [], out['bad'][:12]
+    # контроль чутливості в тому самому стані: червоний поза помилкою, темний червоний і золото на помилці ловляться
+    target = {'passport': '.pass__title', 'form-errors': '#lead', 'menu': '#menu nav a', '404': 'main h2'}[state]
+    page.evaluate(f"document.querySelector('{target}').style.color = 'rgb(200, 30, 30)'")
+    if state == 'form-errors':
+        page.evaluate("document.querySelectorAll('.field.is-err .err')[0].style.color = 'rgb(180, 35, 24)'")
+        page.evaluate("document.querySelectorAll('.field.is-err .err')[1].style.color = 'rgb(253, 197, 1)'")
+    page.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")   # перехід кольору (1e-5 с) завершується лише на кадрі
+    caught = ' '.join(audit(page, allow)['bad'])
+    assert 'rgb(200, 30, 30)' in caught
+    if state == 'form-errors':
+        assert 'rgb(180, 35, 24)' in caught and 'rgb(253, 197, 1)' in caught
 
 
 def test_video_and_footage_are_not_retinted(page_factory):
