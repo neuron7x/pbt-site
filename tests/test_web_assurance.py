@@ -117,7 +117,7 @@ def test_late_fonts_do_not_shift_layout_beyond_cls_budget(browser, server, theme
         import time
         time.sleep(.5)
         route.continue_()
-    page.route('**/fonts/*.woff2', slow_font)
+    page.route('**/fonts/*.woff2*', slow_font)   # *: версія вмісту ?v= (tools/asset_version.py)
     try:
         page.goto(server['base'], wait_until='load')
         page.wait_for_timeout(1200)

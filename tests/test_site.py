@@ -101,7 +101,7 @@ def test_lead_form_shows_field_errors_before_sending(page_factory):
 
 def test_hero_video_plays_and_scene_dives(page_factory):
     pg = page_factory()
-    assert pg.get_attribute('#heroVideo', 'poster').endswith('hero-wide.webp')
+    assert pg.get_attribute('#heroVideo', 'poster').split('?v=')[0].endswith('hero-wide.webp')   # ?v= — версія вмісту
     pg.wait_for_function('() => { const v = document.getElementById("heroVideo"); return v.currentSrc && v.currentSrc.includes("hero-wide") && v.readyState >= 2 && !v.paused; }', timeout=15000)
     assert pg.evaluate('document.querySelector("#hero").classList.contains("is-lit")')
     # Кожне слово короткого заголовка зберігає окрему анімацію появи.
