@@ -1,4 +1,8 @@
 """WCAG 2.2: текст помилок пов'язаний із полями, фокус завжди відомий."""
+import json
+
+import pytest
+from playwright.sync_api import expect
 
 
 def test_invalid_contact_has_programmatic_error_description(page_factory):
@@ -45,3 +49,20 @@ def test_fixed_navigation_declares_scroll_space(page_factory):
       margin: parseFloat(getComputedStyle(document.getElementById('tekhnika')).scrollMarginTop)
     })""")
     assert metrics["padding"] >= 70 and metrics["margin"] == metrics["padding"], metrics
+
+
+
+@pytest.mark.parametrize('field,text', [('place', 'Місто й адреса — до 160 символів.'), ('name', "Ім'я — до 60 символів.")])
+def test_server_rejection_of_place_or_name_is_shown_and_announced(page_factory, field, text):
+    """Аудит 2: групи place/name не мали .err — серверна 422 ставила aria-invalid без видимого й озвученого тексту."""
+    page = page_factory(reduced=True)
+    page.route('**/api/lead', lambda route: route.fulfill(
+        status=422, content_type='application/json', body=json.dumps({'ok': False, 'fields': {field: text}})))
+    page.locator('#subject').fill('Екскаватор')
+    page.locator('#contact').fill('0970000000')
+    page.locator('#send').click()
+    error = page.locator(f'[data-field="{field}"] .err')
+    expect(error).to_be_visible()
+    expect(error).to_have_text(text)
+    assert page.locator(f'#{field}').get_attribute('aria-invalid') == 'true'
+    assert error.get_attribute('id') in (page.locator(f'#{field}').get_attribute('aria-describedby') or '').split()
