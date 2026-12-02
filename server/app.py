@@ -209,7 +209,8 @@ if _guard_state == 'held':
             break
         time.sleep(0.5)
 
-# ─── rate limit на IP: усі запити (захист від перебору) і прийняті заявки ───
+# ─── rate limit на IP: POST /api/lead (кошик 'any' — кожна спроба, 'lead'/'lead_day' — прийняті заявки).
+#     GET статики й /api/config не лімітуються; /api/health має власний глобальний бар'єр (HEALTH_TTL_S нижче) ───
 _hits, _hits_lock = {}, threading.RLock()
 # One identity per client, independently of its three quota buckets; insertion order = least recently seen first.
 _active_ips = {}
@@ -359,6 +360,13 @@ if not 1 <= DELIVERY_HEARTBEAT_INTERVAL_S <= 60:
 HEALTH_MIN_FREE_MB = float(ENV('HEALTH_MIN_FREE_MB') or 50)
 if not math.isfinite(HEALTH_MIN_FREE_MB) or HEALTH_MIN_FREE_MB < 0:
     raise ValueError('HEALTH_MIN_FREE_MB must be finite and non-negative')
+# Аудит 2 (D2): кожен GET /api/health відкривав SQLite і писав під глобальним _db_lock — флуд health ставив у чергу заявки.
+# Тепер справжня перевірка сховища — не частіше ніж раз на HEALTH_TTL_S для всіх клієнтів разом (single-flight),
+# решта отримує той самий свіжий результат. Сторож опитує раз на хвилину — TTL 1 с його не стосується.
+HEALTH_TTL_S = float(ENV('HEALTH_TTL_S') or 1.0)
+if not math.isfinite(HEALTH_TTL_S) or not 0 <= HEALTH_TTL_S <= 10:
+    raise ValueError('HEALTH_TTL_S must be finite and between 0 and 10')
+_health_lock, _health_last = threading.Lock(), [float('-inf'), None]
 TELEGRAM_API = ENV('TELEGRAM_API_BASE') or 'https://api.telegram.org'
 _wake = threading.Event()
 
@@ -984,6 +992,15 @@ class Handler(SimpleHTTPRequestHandler):
     def health(self):
         """O1: здоров'я = сховище заявок справді працює (читання й запис у транзакції з відкатом) і на диску є місце.
         Раніше /api/health завжди відповідав {ok: true} — сторож не бачив би зламаної бази."""
+        with _health_lock:                       # single-flight: паралельні запити чекають одну перевірку, а не _db_lock
+            if time.monotonic() - _health_last[0] < HEALTH_TTL_S and _health_last[1] is not None:
+                ok, checks = _health_last[1]
+                return self.send_json(200 if ok else 503, {'ok': ok, **checks})
+            ok, checks = self._probe_health()
+            _health_last[:] = [time.monotonic(), (ok, checks)]
+        return self.send_json(200 if ok else 503, {'ok': ok, **checks})
+
+    def _probe_health(self):
         checks = {}
         try:
             with _db_lock:
@@ -995,8 +1012,7 @@ class Handler(SimpleHTTPRequestHandler):
             st = os.statvfs(DB.parent); checks['disk'] = st.f_bavail * st.f_frsize > HEALTH_MIN_FREE_MB * 1024 * 1024
         except OSError as e:   # A vanished data directory must answer 503, not drop the connection.
             checks['disk'] = False; log.error('health: disk %s', type(e).__name__)
-        ok = all(checks.values())
-        return self.send_json(200 if ok else 503, {'ok': ok, **checks})
+        return all(checks.values()), checks
 
     def origin_ok(self):
         origin = self.headers.get('Origin')
