@@ -132,8 +132,32 @@ def test_browser_without_the_new_zone_name_can_still_validate_a_date(browser, se
     page.on('pageerror', lambda e: errors.append(str(e)))
     try:
         page.goto(server['base'], wait_until='networkidle')
-        assert page.evaluate("() => window.PBTv('date', '2999-01-01')") is True
+        # верхня межа (аудит 2): останній дозволений день — з max поля дати
+        last = page.evaluate("document.getElementById('date').max")
+        assert last and page.evaluate("v => window.PBTv('date', v)", last) is True
+        assert page.evaluate("() => window.PBTv('date', '2999-01-01')") is False
         assert page.evaluate("() => window.PBTv('date', '2000-01-01')") is False
         assert errors == []
     finally:
         ctx.close()
+
+
+
+@pytest.mark.parametrize('value,ok', [('2027-01-01', True), ('2099-01-15', True), ('2099-12-31', True), ('2100-01-01', False), ('9999-12-31', False)])
+def test_server_date_has_a_technical_upper_bound(tmp_path, value, ok):
+    """Аудит 2: верхньої межі не було — 9999-12-31 приймалась. Тепер до 2099-12-31 включно: дата золотого вектора CRM
+    (2099-01-15) мусить лишатися валідною, тому «рік наперед» без погодження з CRM не вводимо."""
+    r = subprocess.run([sys.executable, '-c', _app()], input=f'2026-12-31T22:00:00+00:00 {value}\n', capture_output=True,
+                       text=True, timeout=30, env={**os.environ, 'LEAD_DB': str(tmp_path / 'd.db'), 'DELIVERY_WORKER': '0'})
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.split() == ['2027-01-01', str(ok)]
+
+
+def test_browser_date_has_the_same_upper_bound(page_factory):
+    page = page_factory(reduced=True)
+    today = page.evaluate("document.getElementById('date').min")
+    assert today and page.evaluate("document.getElementById('date').max") == '2099-12-31'
+    assert page.evaluate("document.getElementById('cDate').max") == '2099-12-31'
+    assert page.evaluate("PBTv('date', '2099-12-31')") is True
+    assert page.evaluate("PBTv('date', '2100-01-01')") is False
+    assert page.evaluate("PBTv('date', '9999-12-31')") is False

@@ -159,7 +159,52 @@ Bombo Headland (узбережжя без техніки), skid-steer NYC (ог�
 
 ## Шрифти
 
-Google Fonts, OFL 1.1: Tektur (змінний, 400–900), IBM Plex Sans 400/500/600, IBM Plex Mono 400/500 — підмножини cyrillic/cyrillic-ext/latin/latin-ext, локально в `web/fonts/` (24 woff2, 560 КБ), без зовнішніх запитів.
+Усі шрифти — OFL 1.1, локально в `web/fonts/`, без зовнішніх запитів. Тексти ліцензій лежать поруч зі шрифтами
+(OFL §2): `OFL-Onest.txt`, `OFL-Tektur.txt`, `OFL-IBMPlex.txt` (рядки copyright — з upstream OFL.txt і з таблиці name файлів).
+
+| Гарнітура | Джерело | Ліцензія | Файли |
+|---|---|---|---|
+| Onest 400/500/700/800, cyrillic + latin | `@fontsource/onest` 5.3.1 (upstream github.com/simpals/onest, Version 2.001) | OFL 1.1, © 2021 The Onest Project Authors | 8 |
+| Tektur змінний 400–900, cyrillic/cyrillic-ext/latin/latin-ext | Google Fonts (upstream github.com/hyvyys/Tektur, Version 1.005) | OFL 1.1, © 2023 The Tektur Project Authors | 4 |
+| IBM Plex Sans 400/500/600, 4 підмножини | Google Fonts (upstream github.com/IBM/plex, Version 3.201) | OFL 1.1, © 2017 IBM Corp., Reserved Font Name «Plex» | 12 |
+| IBM Plex Mono 400/500, 4 підмножини | Google Fonts (upstream github.com/IBM/plex, Version 2.3) | OFL 1.1, © 2017 IBM Corp., Reserved Font Name «Plex» | 8 |
+
+Разом 32 файлів woff2, 605916 байтів (592 КіБ); вимір `stat` на дереві цього коміту. sha256 кожного файла:
+
+| Файл | Гарнітура | Байтів | sha256 |
+|---|---|---:|---|
+| `IBMPlexMono-400-cyrillic-ext.woff2` | IBM Plex Mono | 6912 | `f8c22ec1804bd6966b70f43ac7c327025645b4c09597117fca2a5a6c750106fe` |
+| `IBMPlexMono-400-cyrillic.woff2` | IBM Plex Mono | 8356 | `7635422bd10ddbbcb0e0caa1154b928298f5c8319b8c00b30978d4395f4783ce` |
+| `IBMPlexMono-400-latin-ext.woff2` | IBM Plex Mono | 13348 | `6bc0f226a5b7884a8170e3f62c63d7675609d4631bdc5931b5cdab81821f00eb` |
+| `IBMPlexMono-400-latin.woff2` | IBM Plex Mono | 14708 | `08949f728dc52d528e69b1667d15c89a5686a4ee9a296ff90983985f99c380f7` |
+| `IBMPlexMono-500-cyrillic-ext.woff2` | IBM Plex Mono | 6972 | `3febe5c7f22e4b07b4552738673c3dbe8bced2dc5f48b866edf7ccd9552d109a` |
+| `IBMPlexMono-500-cyrillic.woff2` | IBM Plex Mono | 8460 | `1d89462e86cb8e87e7e9d6f6635605bd7c3081baca6caaecee84916bf7b60edc` |
+| `IBMPlexMono-500-latin-ext.woff2` | IBM Plex Mono | 13432 | `6bb06407c97584b0867a959e05e8874693bfeb8c317de190811c51598f2d99ea` |
+| `IBMPlexMono-500-latin.woff2` | IBM Plex Mono | 14888 | `01d285447409c8a588692162439a038b8cbd7871309ee20267b0d2d91c6e8e22` |
+| `IBMPlexSans-400-cyrillic-ext.woff2` | IBM Plex Sans | 23568 | `7d0037a170882a49e65a45c38ef195237bb07b1cc791d078379f0ac0d7ae1935` |
+| `IBMPlexSans-400-cyrillic.woff2` | IBM Plex Sans | 29512 | `9409ee21811f0f5272b7e1d828fe8838005b0573481ef906e7e55b63f6610ab0` |
+| `IBMPlexSans-400-latin-ext.woff2` | IBM Plex Sans | 30964 | `d160e20920ae4d6556518d352d3af27a74e9b0de3d8fe17b1c1044fc75aa2f81` |
+| `IBMPlexSans-400-latin.woff2` | IBM Plex Sans | 45712 | `e2291e842cf5af167122a22881a740c7f2dda7716f1e8cd76680264f4a859470` |
+| `IBMPlexSans-500-cyrillic-ext.woff2` | IBM Plex Sans | 23568 | `7d0037a170882a49e65a45c38ef195237bb07b1cc791d078379f0ac0d7ae1935` |
+| `IBMPlexSans-500-cyrillic.woff2` | IBM Plex Sans | 29512 | `9409ee21811f0f5272b7e1d828fe8838005b0573481ef906e7e55b63f6610ab0` |
+| `IBMPlexSans-500-latin-ext.woff2` | IBM Plex Sans | 30964 | `d160e20920ae4d6556518d352d3af27a74e9b0de3d8fe17b1c1044fc75aa2f81` |
+| `IBMPlexSans-500-latin.woff2` | IBM Plex Sans | 45712 | `e2291e842cf5af167122a22881a740c7f2dda7716f1e8cd76680264f4a859470` |
+| `IBMPlexSans-600-cyrillic-ext.woff2` | IBM Plex Sans | 23568 | `7d0037a170882a49e65a45c38ef195237bb07b1cc791d078379f0ac0d7ae1935` |
+| `IBMPlexSans-600-cyrillic.woff2` | IBM Plex Sans | 29512 | `9409ee21811f0f5272b7e1d828fe8838005b0573481ef906e7e55b63f6610ab0` |
+| `IBMPlexSans-600-latin-ext.woff2` | IBM Plex Sans | 30964 | `d160e20920ae4d6556518d352d3af27a74e9b0de3d8fe17b1c1044fc75aa2f81` |
+| `IBMPlexSans-600-latin.woff2` | IBM Plex Sans | 45712 | `e2291e842cf5af167122a22881a740c7f2dda7716f1e8cd76680264f4a859470` |
+| `Onest-400-cyrillic.woff2` | Onest | 6680 | `51adb4c8c5dc00b8a1974b32754665e5cc7522de621fdd3cb233e6834d98b480` |
+| `Onest-400-latin.woff2` | Onest | 14748 | `93dfb945d217bb541c46e5cdef85bb86095009522fcede783215827e7ca14439` |
+| `Onest-500-cyrillic.woff2` | Onest | 6868 | `a345dcbda6c18991c6efeebce60452eae57c29d5f659e0a1d8b615fb49808c49` |
+| `Onest-500-latin.woff2` | Onest | 15348 | `83c1e1616618edcbcf5aa77155d4e4aa3b84d772df33fb4f2f10fba919d863f3` |
+| `Onest-700-cyrillic.woff2` | Onest | 6800 | `0fcb8fa2565065c753c08d487b8208914323cd40a92c05e1306ea74953ddaa5e` |
+| `Onest-700-latin.woff2` | Onest | 15488 | `d48e1aee8027a82b7b156b734ff2efa1e8839e4365a305f0323f5e0b41a230fb` |
+| `Onest-800-cyrillic.woff2` | Onest | 6808 | `a709322ff80493847811d68b7f835fc61a477a7359f7598f01ee1be6a17b9a0a` |
+| `Onest-800-latin.woff2` | Onest | 15316 | `d025c32df5f8761205db79b4f29235b5b8a9f3e4103ec9d1e4403d9ce0e47943` |
+| `Tektur-var-cyrillic-ext.woff2` | Tektur | 6000 | `4b4463baae2630eda60dad3862f4cc07b516e75484909486115db8a8c1811c1c` |
+| `Tektur-var-cyrillic.woff2` | Tektur | 8664 | `717684b09fd7c875416b30e168f51256ebc7cf811c908218fae6182069e41f01` |
+| `Tektur-var-latin-ext.woff2` | Tektur | 14704 | `a6d4d0a825ef9ea09774cf487ca0a6181c6d4b33aeb4d3708d52d6c98526fbd8` |
+| `Tektur-var-latin.woff2` | Tektur | 12148 | `2c4e3f0723427b12e30b10fd233c362244963124ecbdd3a3cba40dcf78c3f22e` |
 
 ## Виправлення монтажних меж і постерів — 01.11.2026
 

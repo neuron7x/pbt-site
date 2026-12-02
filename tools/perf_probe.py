@@ -139,9 +139,15 @@ def mobile_context(browser):
     )
 
 
+WARM_FACES = {
+    "precision": ["400 16px 'IBM Plex Sans'", "500 16px 'IBM Plex Sans'", "600 16px 'IBM Plex Sans'", "700 16px 'IBM Plex Sans'"],
+    "sky": ["400 16px Onest", "500 16px Onest", "700 16px Onest", "800 16px Onest"],
+}
+
+
 def theme_script(theme):
     return (
-        "localStorage.setItem('pbt-theme', " + json.dumps(theme) + ");"
+        "localStorage.setItem('pbt-theme-preview', " + json.dumps(theme) + ");"
         "Object.defineProperty(navigator, 'hardwareConcurrency',"
         "{configurable:true,value:8});\n"
     )
@@ -194,7 +200,15 @@ def sample(browser, url: str, theme: str) -> dict:
             raise RuntimeError("JavaScript exception: " + errors[0])
         stamp = page.evaluate("performance.now()")
         alternate = "precision" if theme == "sky" else "sky"
-        page.locator('[data-theme-choice="' + alternate + '"]').click()
+        # Публічного перемикача тем немає (рішення власника 02.12.2026). Та сама зміна теми живої сторінки — програмно,
+        # після довіреного натискання Shift: hadRecentInput має ту саму 500-мс семантику, що давав клік по перемикачу,
+        # тож «непровоковані» (відкладені) зсуви рахуються так само.
+        # Аудит 2 (D8): preload шрифтів «Графіту» прибрано з публічної сторінки (тема одна, 50 КБ марних байтів на кожен
+        # візит). Перегляд «Графіту» службовий, тож його гарнітуру догружаємо явно до зміни теми: метрика й далі ловить
+        # відкладені зсуви самої зміни теми (верстка, токени, зображення), а не завантаження непублічного шрифту.
+        page.evaluate("faces => Promise.all(faces.map(f => document.fonts.load(f, 'Аб Ab 09')))", WARM_FACES[alternate])
+        page.keyboard.press("Shift")
+        page.evaluate("t => { document.documentElement.dataset.theme = t }", alternate)
         page.wait_for_timeout(700)
         all_shifts = page.evaluate("window.__pbtVitals.shifts")
         induced = [e for e in all_shifts if e["start"] >= stamp]

@@ -6,7 +6,7 @@
 Безпека (OWASP Input Validation / CSRF): JSON-only, ліміт тіла, allowlist для
 скінченних полів, нормалізація, довжини, honeypot, rate limit, перевірка Origin.
 """
-import base64, email.utils, fcntl, hashlib, hmac, io, ipaddress, json, logging, math, os, posixpath, re, sqlite3, subprocess, sys, threading, time, urllib.parse, urllib.request
+import base64, email.utils, fcntl, functools, hashlib, hmac, io, ipaddress, json, logging, math, os, posixpath, re, sqlite3, subprocess, sys, threading, time, urllib.parse, urllib.request
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 from datetime import datetime, timezone
 from http import HTTPStatus
@@ -209,7 +209,8 @@ if _guard_state == 'held':
             break
         time.sleep(0.5)
 
-# ─── rate limit на IP: усі запити (захист від перебору) і прийняті заявки ───
+# ─── rate limit на IP: POST /api/lead (кошик 'any' — кожна спроба, 'lead'/'lead_day' — прийняті заявки).
+#     GET статики й /api/config не лімітуються; /api/health має власний глобальний бар'єр (HEALTH_TTL_S нижче) ───
 _hits, _hits_lock = {}, threading.RLock()
 # One identity per client, independently of its three quota buckets; insertion order = least recently seen first.
 _active_ips = {}
@@ -359,6 +360,13 @@ if not 1 <= DELIVERY_HEARTBEAT_INTERVAL_S <= 60:
 HEALTH_MIN_FREE_MB = float(ENV('HEALTH_MIN_FREE_MB') or 50)
 if not math.isfinite(HEALTH_MIN_FREE_MB) or HEALTH_MIN_FREE_MB < 0:
     raise ValueError('HEALTH_MIN_FREE_MB must be finite and non-negative')
+# Аудит 2 (D2): кожен GET /api/health відкривав SQLite і писав під глобальним _db_lock — флуд health ставив у чергу заявки.
+# Тепер справжня перевірка сховища — не частіше ніж раз на HEALTH_TTL_S для всіх клієнтів разом (single-flight),
+# решта отримує той самий свіжий результат. Сторож опитує раз на хвилину — TTL 1 с його не стосується.
+HEALTH_TTL_S = float(ENV('HEALTH_TTL_S') or 1.0)
+if not math.isfinite(HEALTH_TTL_S) or not 0 <= HEALTH_TTL_S <= 10:
+    raise ValueError('HEALTH_TTL_S must be finite and between 0 and 10')
+_health_lock, _health_last = threading.Lock(), [float('-inf'), None]
 TELEGRAM_API = ENV('TELEGRAM_API_BASE') or 'https://api.telegram.org'
 _wake = threading.Event()
 
@@ -697,6 +705,16 @@ class _Slice(io.RawIOBase):
         self.f.close(); super().close()
 
 
+@functools.lru_cache(maxsize=512)
+def _content_version(path, mtime_ns, size):
+    """sha256[:12] вмісту; ключ кешу включає mtime і розмір — заміна файла дає нову версію без перезапуску."""
+    digest = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(1 << 20), b''):
+            digest.update(chunk)
+    return digest.hexdigest()[:12]
+
+
 class Handler(SimpleHTTPRequestHandler):
     server_version = 'pbt'
     sys_version = ''
@@ -880,17 +898,33 @@ class Handler(SimpleHTTPRequestHandler):
         if getattr(self, '_vary_encoding', False):
             self.send_header('Vary', 'Accept-Encoding')
         if getattr(self, 'headers', None) and self.behind_trusted_proxy() and self.headers.get('X-Forwarded-Proto') == 'https':   # S6: HSTS лише коли запит прийшов по HTTPS
-            self.send_header('Strict-Transport-Security', 'max-age=15552000')
+            self.send_header('Strict-Transport-Security', 'max-age=15552000; includeSubDomains')
         p = self.url_path()   # SEC-2: помилка розбору — path ще не присвоєно (url_path терпить); нормалізовано — /media/../js не кешується тиждень
-        if p.startswith(('/media/', '/fonts/')) and getattr(self, '_status', None) in (200, 206, 304):   # SEC-3: 404 не кешується тиждень
-            self.send_header('Cache-Control', 'public, max-age=604800')
+        if p.startswith(('/media/', '/fonts/')) and getattr(self, '_status', None) in (200, 206, 304):   # SEC-3: 404 не кешується
+            # Аудит 2 (D9): версія за вмістом (tools/asset_version.py) → рік і immutable; без версії або з чужою —
+            # ревалідація (no-cache + Last-Modified), щоб після деплою не жити тиждень зі старим файлом.
+            self.send_header('Cache-Control', 'public, max-age=31536000, immutable' if self.version_matches() else 'no-cache')
         elif not p.startswith('/api/'):
             self.send_header('Cache-Control', 'no-cache')
         super().end_headers()
 
-    def send_json(self, code, obj):
+    def version_matches(self):
+        query = urllib.parse.urlsplit(self.path).query
+        wanted = urllib.parse.parse_qs(query).get('v', [''])
+        if len(wanted) != 1 or not re.fullmatch(r'[0-9a-f]{12}', wanted[0]):
+            return False
+        try:
+            path = self.translate_path(self.path)
+            st = os.stat(path)
+        except (OSError, ValueError):
+            return False
+        return _content_version(path, st.st_mtime_ns, st.st_size) == wanted[0]
+
+    def send_json(self, code, obj, headers=()):
         raw = json.dumps(obj, ensure_ascii=False).encode()
         self.send_response(code)
+        for name, value in headers:
+            self.send_header(name, value)
         self.send_header('Content-Type', 'application/json; charset=utf-8')
         self.send_header('Content-Length', str(len(raw)))
         self.send_header('Cache-Control', 'no-store')
@@ -965,7 +999,21 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(body)
         return True
 
+    def allowed_methods(self):
+        p = self.path.split('?')[0]
+        return 'POST' if p == '/api/lead' else 'GET, HEAD'
+
+    def method_not_allowed(self):
+        """RFC 9110 §15.5.6: метод відомий серверу, але не для цього ресурсу — 405 з Allow (раніше 501 або HTML-404).
+        Тіло запиту не читаємо — з'єднання закриваємо."""
+        self.close_connection = True
+        return self.send_json(405, {'ok': False, 'error': 'method'}, headers=[('Allow', self.allowed_methods())])
+
+    do_PUT = do_DELETE = do_PATCH = do_OPTIONS = method_not_allowed
+
     def do_GET(self):
+        if self.path.split('?')[0] == '/api/lead':
+            return self.method_not_allowed()
         if self.path.split('?')[0] == '/api/config':
             return self.send_json(200, public_config())
         if self.path.split('?')[0] == '/api/health':
@@ -975,6 +1023,8 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_HEAD(self):
+        if self.path.split('?')[0] == '/api/lead':
+            return self.method_not_allowed()
         if self.path.split('?')[0] in ('/api/config', '/api/health'):
             return self.do_GET()
         if self.serve_gzip():
@@ -984,6 +1034,15 @@ class Handler(SimpleHTTPRequestHandler):
     def health(self):
         """O1: здоров'я = сховище заявок справді працює (читання й запис у транзакції з відкатом) і на диску є місце.
         Раніше /api/health завжди відповідав {ok: true} — сторож не бачив би зламаної бази."""
+        with _health_lock:                       # single-flight: паралельні запити чекають одну перевірку, а не _db_lock
+            if time.monotonic() - _health_last[0] < HEALTH_TTL_S and _health_last[1] is not None:
+                ok, checks = _health_last[1]
+                return self.send_json(200 if ok else 503, {'ok': ok, **checks})
+            ok, checks = self._probe_health()
+            _health_last[:] = [time.monotonic(), (ok, checks)]
+        return self.send_json(200 if ok else 503, {'ok': ok, **checks})
+
+    def _probe_health(self):
         checks = {}
         try:
             with _db_lock:
@@ -995,8 +1054,7 @@ class Handler(SimpleHTTPRequestHandler):
             st = os.statvfs(DB.parent); checks['disk'] = st.f_bavail * st.f_frsize > HEALTH_MIN_FREE_MB * 1024 * 1024
         except OSError as e:   # A vanished data directory must answer 503, not drop the connection.
             checks['disk'] = False; log.error('health: disk %s', type(e).__name__)
-        ok = all(checks.values())
-        return self.send_json(200 if ok else 503, {'ok': ok, **checks})
+        return all(checks.values()), checks
 
     def origin_ok(self):
         origin = self.headers.get('Origin')
@@ -1148,7 +1206,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def rate_limited(self, ip):
         log.warning('lead rejected: rate ip_hash=%s', _ip_hash(ip))
-        return self.send_json(429, {'ok': False, 'error': 'rate', 'message': 'Забагато запитів. Спробуй за 10 хвилин.'})
+        return self.send_json(429, {'ok': False, 'error': 'rate', 'message': 'Забагато запитів. Спробуйте через 10 хвилин або зателефонуйте.'})
 
     def idem_replay(self, idem, ph):
         """Повтор того самого логічного запиту → та сама заявка (201, той самий ref, "replayed": true); той самий ключ з іншим
