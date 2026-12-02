@@ -1735,3 +1735,9 @@ html:has(#passport[open]){overflow:hidden}
   grid-template-columns:minmax(200px,max-content) minmax(0,1fr);align-items:baseline;gap:8px 32px;font-size:16px;line-height:1.5;color:var(--r-sub)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .mats__note b{font:700 18px/1.3 var(--f-d);letter-spacing:-.01em;text-transform:none;color:var(--r-text)}
 @media (max-width:699px){:is(:root[data-theme="sky"],:root:not([data-theme])) .mats__note{grid-template-columns:1fr;padding:20px 22px}}
+/* карта: області поза виїздом — чистий блідий синій (--r-royal із прозорістю, контур --r-rim), обслуговувані — --r-cobalt, база — --r-accent-hi зі світінням */
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl{fill:rgba(23,54,132,.72);stroke:rgba(120,142,214,.5);stroke-width:1}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl:not(.served):hover{fill:rgba(23,54,132,.95)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served{fill:var(--r-cobalt);stroke:rgba(150,170,235,.75)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served:hover{fill:var(--r-icon-a)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.home{fill:var(--r-accent-hi);stroke:rgba(255,255,255,.85);filter:drop-shadow(0 0 12px rgba(100,141,255,.85))}
