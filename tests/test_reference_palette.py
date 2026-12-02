@@ -167,7 +167,9 @@ def test_video_and_footage_are_not_retinted(page_factory):
     css = (ROOT / 'web' / 'css' / 'site.css').read_text(encoding='utf-8')
     layer = css[css.index(ref.BEGIN):]
     assert not re.search(r'(video|img|picture|\.reel figure)[^{}]*\{[^}]*(filter|mix-blend)', layer)   # шар не тонує кадри
-    assert '.gauge' not in layer
+    # кран не перефарбовано; рішенням власника 02.12.2026 його приховано — у шарі для крана дозволено лише display:none
+    gauge_rules = re.findall(r'([^{}]*\.gauge[^{}]*)\{([^{}]*)\}', layer)
+    assert [body.strip() for _, body in gauge_rules] == ['display:none'], gauge_rules
     # гусениця перефарбована (рішення власника 02.12.2026), але лише кольорами: шар не чіпає геометрію й рух
     COLOUR_ONLY = {'background', 'box-shadow', 'stroke', 'fill', 'filter', 'stop-color', 'color',
                    '--s1', '--s2', '--s3', '--s4', '--pin', '--bolt'}

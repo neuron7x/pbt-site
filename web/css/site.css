@@ -1791,3 +1791,5 @@ html:has(#passport[open]){overflow:hidden}
 @media (pointer:fine){:is(:root[data-theme="sky"],:root:not([data-theme])) .track__stops a:hover::before{background:var(--r-accent-hi)}}
 /* телефон (≤ 699 px): друге лого на першому екрані приховано — бренд лишається в шапці (рішення власника 02.12.2026) */
 @media (max-width:699px){:is(:root[data-theme="sky"],:root:not([data-theme])) .logo-hero{display:none}}
+/* кран-глибиномір із робітником приховано в «Сталі» (рішення власника 02.12.2026); код, кадри й генератор tools/crane.py лишаються */
+:is(:root[data-theme="sky"],:root:not([data-theme])) .gauge{display:none}
