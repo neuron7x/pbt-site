@@ -41,6 +41,16 @@ def test_accent_hi_is_the_minimal_lightening_that_reaches_aa():
     assert ref.contrast(darker, lightest) < 4.5                     # на крок темніше — вже нижче порогу
 
 
+def test_lighten_to_fails_closed_when_contrast_is_unreachable():
+    """Аудит 2 (D11): lighten_to('#405DFF', '#BBBBBB', 4.5) крутився безкінечно; тепер — ValueError за межею L = 1."""
+    import multiprocessing
+    with multiprocessing.get_context('fork').Pool(1) as pool:
+        job = pool.apply_async(ref.lighten_to, ('#405DFF', '#BBBBBB', 4.5))
+        with pytest.raises(ValueError, match='недосяжний'):
+            job.get(timeout=5)                      # зависання = multiprocessing.TimeoutError, не ValueError
+    assert ref.contrast(ref.lighten_to('#405DFF', '#111B37', 4.5), '#111B37') >= 4.5
+
+
 def test_audit_rejects_text_roles_below_wcag_thresholds():
     r = ref.palette()
     r['sub'] = '#3A4B6B'

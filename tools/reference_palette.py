@@ -66,11 +66,14 @@ def sample():
 
 
 def lighten_to(hexs, surface, need):
-    """Найменше підняття світлості OKLab (відтінок і хрома ті самі), за якого контраст із surface ≥ need."""
+    """Найменше підняття світлості OKLab (відтінок і хрома ті самі), за якого контраст із surface ≥ need.
+    Fail-closed: якщо поріг недосяжний до L = 1 (білого), — ValueError, а не нескінченний цикл (аудит 2, D11)."""
     lab = lin_to_oklab(tuple(dec(int(hexs[i:i + 2], 16)) for i in (1, 3, 5)))
     L = lab[0]
     while contrast(out := hexc(tuple(enc(v) for v in oklab_to_lin((L, lab[1], lab[2])))), surface) < need:
         L += 0.005
+        if L > 1:
+            raise ValueError(f'lighten_to: контраст {need}:1 з {surface} недосяжний для {hexs} навіть за L = 1')
     return out
 
 
