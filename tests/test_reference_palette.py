@@ -55,33 +55,33 @@ def test_css_block_is_exactly_what_the_generator_writes():
     assert subprocess.run([sys.executable, 'tools/reference_palette.py', '--check'], cwd=ROOT, capture_output=True).returncode == 0
 
 
-SURFACES = ('main section.on-light, main section.on-deep, .foot, .calc, .calc__out, .form, .job, .tile, .unit, .fact,'
-            ' .channels a, .channels div, .field input, .field select, .field textarea, .geo__list li, .geo__base, .seg')
+# кадри, гусениця, кран, лого, «Масштаб» і темна підкладка відео — зміст, не інтерфейс; #website — прихована пастка ботів
+SKIP = ('#website,.hero__sky,video,img,picture,canvas,source,.track,.track *,.gauge,.gauge *,.brand,.brand *,'
+        '.logo-hero,.logo-hero *,.s-cine .cine__stage,.s-cine .cine__stage *')
 
-PROBE = r"""(sel) => {
+PROBE = r"""(skip) => {
   const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-  const lab = (r, g, b) => {
-    [r, g, b] = [r, g, b].map(lin);
-    const l = Math.cbrt(0.4122214708*r + 0.5363325363*g + 0.0514459929*b);
-    const m = Math.cbrt(0.2119034982*r + 0.6806995451*g + 0.1073969566*b);
-    const s = Math.cbrt(0.0883024619*r + 0.2817188376*g + 0.6299787005*b);
-    return [0.2104542553*l + 0.7936177850*m - 0.0040720468*s, 1.9779984951*l - 2.4285922050*m + 0.4505937099*s,
-            0.0259040371*l + 0.7827717662*m - 0.8086757660*s];
-  };
-  const bad = [];
-  let n = 0;
-  for (const el of document.querySelectorAll(sel)) {
-    const s = getComputedStyle(el);
-    const text = s.backgroundColor + ' ' + s.backgroundImage.replace(/url\([^)]*\)/g, '');
-    for (const m of text.matchAll(/rgba?\(([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+))?\)/g)) {
-      const a = m[4] === undefined ? 1 : +m[4];
-      if (a < 0.03) continue;
-      n++;
-      const [L, A, B] = lab(+m[1], +m[2], +m[3]);
-      const C = Math.hypot(A, B), h = (Math.atan2(B, A) * 180 / Math.PI + 360) % 360;
-      const white = L > 0.97 && C < 0.03;
-      const blue = C >= 0.015 && h >= 215 && h <= 295;
-      if (!white && !blue) bad.push(`${el.tagName.toLowerCase()}#${el.id}.${el.className}: ${m[0]} h${h.toFixed(0)} C${C.toFixed(3)}`);
+  const lab = (r, g, b) => { [r, g, b] = [r, g, b].map(lin);
+    const l = Math.cbrt(0.4122214708*r + 0.5363325363*g + 0.0514459929*b), m = Math.cbrt(0.2119034982*r + 0.6806995451*g + 0.1073969566*b),
+          s = Math.cbrt(0.0883024619*r + 0.2817188376*g + 0.6299787005*b);
+    return [0.2104542553*l + 0.7936177850*m - 0.0040720468*s, 1.9779984951*l - 2.4285922050*m + 0.4505937099*s, 0.0259040371*l + 0.7827717662*m - 0.8086757660*s]; };
+  const props = ['color', 'backgroundColor', 'backgroundImage', 'borderTopColor', 'borderLeftColor', 'boxShadow', 'outlineColor', 'fill', 'stroke'];
+  const bad = []; let n = 0;
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.matches(skip) || !el.getBoundingClientRect().width) continue;
+    for (const pseudo of [null, '::before', '::after']) {
+      const s = getComputedStyle(el, pseudo);
+      if ((pseudo && /^(none|normal)$/.test(s.content)) || s.display === 'none' || s.visibility === 'hidden') continue;
+      for (const p of props) {
+        if (p.startsWith('border') && parseFloat(s[p.replace('Color', 'Width')]) === 0) continue;
+        for (const m of (s[p] || '').replace(/url\([^)]*\)/g, '').matchAll(/rgba?\(([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+))?\)/g)) {
+          if ((m[4] === undefined ? 1 : +m[4]) < 0.05) continue;
+          n++;
+          const [L, A, B] = lab(+m[1], +m[2], +m[3]), C = Math.hypot(A, B), h = (Math.atan2(B, A) * 180 / Math.PI + 360) % 360;
+          if (!(C < 0.03 && (L > 0.9 || L < 0.12)) && !(C >= 0.015 && h >= 215 && h <= 295))
+            bad.push(`${el.tagName.toLowerCase()}.${el.className}${pseudo || ''} ${p} ${m[0]}`);
+        }
+      }
     }
   }
   return {n, bad};
@@ -89,17 +89,18 @@ PROBE = r"""(sel) => {
 
 
 @pytest.mark.parametrize('width,height,mobile', [(1440, 900, False), (390, 844, True)])
-def test_every_interface_surface_is_blue_from_the_reference(page_factory, width, height, mobile):
+def test_no_colour_outside_the_blue_reference_on_any_interface_element(page_factory, width, height, mobile):
     page = page_factory(width, height, mobile=mobile, reduced=True)
     assert page.evaluate('document.documentElement.dataset.theme') == 'sky'
-    out = page.evaluate(PROBE, SURFACES)
-    assert out['n'] > 40, out                                    # перевірка справді бачить поверхні
+    out = page.evaluate(PROBE, SKIP)
+    assert out['n'] > 400, out['n']                               # перевірка справді бачить інтерфейс
     assert out['bad'] == [], out['bad'][:12]
-    # контроль чутливості: підкинутий червоний і сірий мусять бути спіймані
+    # контроль чутливості: підкинуті червоний, сірий і золото мусять бути спіймані
     page.evaluate("document.querySelector('#cina').style.backgroundColor = 'rgb(200, 30, 30)'")
     page.evaluate("document.querySelector('.foot').style.backgroundImage = 'linear-gradient(rgb(90,90,90),rgb(60,60,60))'")
-    caught = page.evaluate(PROBE, SURFACES)['bad']
-    assert any('rgb(200, 30, 30)' in b for b in caught) and any('rgb(90, 90, 90)' in b for b in caught)
+    page.evaluate("document.querySelector('#roboty h2').style.color = 'rgb(253, 197, 1)'")
+    caught = ' '.join(page.evaluate(PROBE, SKIP)['bad'])
+    assert all(c in caught for c in ('rgb(200, 30, 30)', 'rgb(90, 90, 90)', 'rgb(253, 197, 1)'))
 
 
 def test_video_and_footage_are_not_retinted(page_factory):
