@@ -1,19 +1,16 @@
 #!/usr/bin/env python3
-"""Синя тема «Еталон» — кольори інтерфейсу беруться прямо з еталонного зображення власника (02.12.2026).
+"""Синя тема — кольори інтерфейсу один в один із зразка замовника (02.12.2026, «ось такі кольори один в один треба»).
 
-Еталон: docs/design/blue-reference-20261202.jpeg (sha256 закріплено нижче). Модель:
-  1. Кожна роль — середній колір квадрата 49×49 px навколо закріпленої точки (частка ширини, частка висоти) еталона.
-  2. Слово власника 02.12: «там де темніший відтінок темної сторони зображення зроби трішки світліше» —
-     ролі зі світлістю OKLab L < LIFT_TO отримують ΔL = LIFT_MAX·(1 − L/LIFT_TO); відтінок і хрома лишаються з еталона.
-  3. Світлі поверхні (день) — розбілення ролі «промінь» в OKLab до заданої світлості з тим самим відтінком.
-Результат — блок CSS між маркерами в web/css/site.css (тема «Сталь», тобто sky); він іде ПІСЛЯ шару «Атмосфера»
-й перевизначає лише токени поверхонь і кольори інтерфейсу. Відео, «Масштаб», фото, гусениця, кран, лого — не зачіпаються.
+Зразок: docs/design/customer-reference-20261202.jpeg (sha256 закріплено). Кожна роль — середній колір квадрата
+(2·half+1)² px навколо закріпленої точки; «accent» — найнасиченіший синій піксель у літерах «Black Friday».
+Ролі тексту перевіряються порогами WCAG 2.2 на кожній поверхні: основний ≥ 7:1 (AAA), другорядний ≥ 4,5:1 (AA),
+акцент (графіка, великі заголовки на тлі секцій, не на картках) ≥ 3:1; «accent-hi» — акцент, освітлений в OKLab до 4,5:1 на найсвітлішій
+поверхні, для дрібного тексту й посилань. Результат — блок CSS між маркерами в web/css/site.css (тема «Сталь»).
 Запуск: python3 tools/reference_palette.py [--write|--check]
 """
 from __future__ import annotations
 
 import hashlib
-import math
 import sys
 from pathlib import Path
 
@@ -21,30 +18,29 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 from sky import contrast, enc, hexc, lin_to_oklab, oklab_to_lin  # noqa: E402
 
-REF = ROOT / 'docs' / 'design' / 'blue-reference-20261202.jpeg'
-REF_SHA256 = '31fd0c80ef6a33278b34e3fa6d83b301c37d100e74b9e780d02012d9cb089b39'
+REF = ROOT / 'docs' / 'design' / 'customer-reference-20261202.jpeg'
+REF_SHA256 = 'e865b1c226396e8aeaf0c1b074a9214167fb1e18eab4873facb2a48a7993790e'
 CSS = ROOT / 'web' / 'css' / 'site.css'
 BEGIN, END = '/* ref:begin — згенеровано tools/reference_palette.py, руками не правити */', '/* ref:end */'
 P = ':is(:root[data-theme="sky"],:root:not([data-theme]))'
 
-# роль → (x, y) частки еталона; порядок — від темної сторони до світла
+# роль → (x, y, half) у пікселях зразка 1254×1254
 POINTS = {
-    'void':   (0.08, 0.50),   # найтемніша ліва сторона
-    'night':  (0.30, 0.50),
-    'indigo': (0.47, 0.50),
-    'royal':  (0.60, 0.62),
-    'cobalt': (0.47, 0.95),
-    'rim':    (0.995, 0.45),
-    'azure':  (0.70, 0.95),
-    'ray':    (0.78, 0.32),
-    'glow':   (0.84, 0.15),   # блакитне світіння правого верхнього кута
+    'void':   (40, 40, 30),      # темний лівий верхній кут
+    'night':  (15, 850, 12),     # тло ліворуч
+    'indigo': (630, 435, 12),    # тло в центрі
+    'floor':  (600, 1235, 15),   # світіння внизу
+    'royal':  (550, 720, 20),    # заливка освітленої картки
+    'rim':    (44, 600, 3),      # контур картки
+    'azure':  (1227, 420, 20),   # світіння праворуч
+    'icon-a': (105, 555, 12),    # плитка іконки, світлий край
+    'cobalt': (205, 665, 12),    # плитка іконки, темний край
+    'btn-top': (1020, 600, 4),   # біла кнопка, верх
+    'btn-bot': (1020, 668, 4),   # біла кнопка, низ
 }
-HALF = 24                    # квадрат 49×49 px оригіналу
-LIFT_TO, LIFT_MAX = 0.50, 0.12   # 02.12 власник: «синій світліший»
-HUE_MAX = 246       # ° OKLab: на дисплеї власника синій зсувається у фіолет (рендер #16266A → знімок #2A0F6E); 02.12: «синіший»
-DAY = [('day-0', 0.968, 0.030), ('day-1', 0.945, 0.048), ('day-2', 0.918, 0.064), ('day-3', 0.890, 0.078)]   # (роль, L, хрома)
-TEXT_LIGHT = {'ink': '#08142A', 'ink-2': '#2A3A55', 'ink-3': '#3A4B6B'}    # текст на дні (чинні токени, не змінюються)
-TEXT_DEEP = {'white': '#FFFFFF', 'lead': '#E6EEFB'}                         # текст на ночі
+ACCENT_BOX = (370, 815, 820, 870)        # літери «Black Friday»
+SURFACES = ('void', 'night', 'indigo', 'floor', 'royal')
+TEXT, SUB = '#FFFFFF', '#C6CEE8'          # основний; другорядний — холодний нейтральний з відтінком тла
 
 
 def dec(v):
@@ -53,125 +49,77 @@ def dec(v):
 
 
 def sample():
-    data = REF.read_bytes()
-    if hashlib.sha256(data).hexdigest() != REF_SHA256:
-        sys.exit(f'еталон {REF} змінено: sha256 не збігається')
+    if hashlib.sha256(REF.read_bytes()).hexdigest() != REF_SHA256:
+        sys.exit(f'зразок {REF} змінено: sha256 не збігається')
     from PIL import Image
     im = Image.open(REF).convert('RGB')
-    w, h = im.size
     out = {}
-    for role, (fx, fy) in POINTS.items():
-        cx, cy = min(max(round(fx * w), HALF), w - HALF - 1), min(max(round(fy * h), HALF), h - HALF - 1)
-        raw = im.crop((cx - HALF, cy - HALF, cx + HALF + 1, cy + HALF + 1)).tobytes()
+    for role, (x, y, h) in POINTS.items():
+        raw = im.crop((x - h, y - h, x + h + 1, y + h + 1)).tobytes()
         n = len(raw) // 3
-        lin = tuple(sum(dec(v) for v in raw[i::3]) / n for i in range(3))   # усереднення в лінійному світлі
-        out[role] = lin
-    return out, (w, h)
+        out[role] = hexc(tuple(enc(sum(dec(v) for v in raw[i::3]) / n) for i in range(3)))   # середнє в лінійному світлі
+    raw = im.crop(ACCENT_BOX).tobytes()
+    px = [tuple(raw[i:i + 3]) for i in range(0, len(raw), 3)]
+    out['accent'] = hexc(tuple(v / 255 for v in max(px, key=lambda p: p[2] - max(p[0], p[1]))))
+    return out
 
 
-def lab_of(lin):
-    return lin_to_oklab(lin)
-
-
-def to_hex(lab):
-    return hexc(tuple(enc(v) for v in oklab_to_lin(lab)))
-
-
-def lift(lab):
-    L, a, b = lab
-    h, c = math.radians(min(math.degrees(math.atan2(b, a)) % 360, HUE_MAX)), math.hypot(a, b)
-    return (L + LIFT_MAX * max(0.0, 1 - L / LIFT_TO), c * math.cos(h), c * math.sin(h))
+def lighten_to(hexs, surface, need):
+    """Найменше підняття світлості OKLab (відтінок і хрома ті самі), за якого контраст із surface ≥ need."""
+    lab = lin_to_oklab(tuple(dec(int(hexs[i:i + 2], 16)) for i in (1, 3, 5)))
+    L = lab[0]
+    while contrast(out := hexc(tuple(enc(v) for v in oklab_to_lin((L, lab[1], lab[2])))), surface) < need:
+        L += 0.005
+    return out
 
 
 def palette():
-    raw, size = sample()
-    roles = {}
-    for role, lin in raw.items():
-        lab = lab_of(lin)
-        out = lift(lab)
-        roles[role] = {'raw': to_hex(lab), 'raw_L': lab[0], 'hex': to_hex(out), 'L': out[0],
-                       'hue': math.degrees(math.atan2(out[2], out[1])) % 360, 'c': math.hypot(out[1], out[2])}
-    g = lab_of(raw['ray'])         # відтінок дня — «промінь» еталона: блакитний без зсуву в бірюзу
-    hue = math.atan2(g[2], g[1])
-    day = {}
-    for role, L, c in DAY:
-        day[role] = to_hex((L, c * math.cos(hue), c * math.sin(hue)))
-    return {'size': size, 'roles': roles, 'day': day}
+    r = sample()
+    lightest = max((r[k] for k in SURFACES), key=lambda h: contrast('#000000', h))
+    r['accent-hi'] = lighten_to(r['accent'], lightest, 4.5)
+    r['text'], r['sub'] = TEXT, SUB
+    return r
 
 
 def rgba(hexs, a):
-    r, g, b = (int(hexs[i:i + 2], 16) for i in (1, 3, 5))
-    return f'rgba({r},{g},{b},{a:g})'
+    return 'rgba({},{},{},{:g})'.format(*(int(hexs[i:i + 2], 16) for i in (1, 3, 5)), a)
 
 
-def css_block(p):
-    r = {k: v['hex'] for k, v in p['roles'].items()}
-    d = p['day']
-    tok = [
-        f"--r-void:{r['void']}", f"--r-night:{r['night']}", f"--r-indigo:{r['indigo']}", f"--r-royal:{r['royal']}",
-        f"--r-cobalt:{r['cobalt']}", f"--r-rim:{r['rim']}", f"--r-azure:{r['azure']}", f"--r-ray:{r['ray']}", f"--r-glow:{r['glow']}",
-        *(f'--r-{k}:{v}' for k, v in d.items()),
-        # ніч = композиція еталона: темна ліва сторона → індиго → королівський синій, світіння в правому верхньому полі
-        f"--a-night:linear-gradient(100deg,{r['void']} 0%,{r['night']} 30%,{r['indigo']} 54%,{r['royal']} 78%,{r['cobalt']} 100%)",
-        f"--a-royal:linear-gradient(100deg,{r['night']} 0%,{r['indigo']} 40%,{r['royal']} 72%,{r['cobalt']} 100%)",
-        f"--a-aurora:radial-gradient(38% 46% at 100% 0%,{rgba(r['glow'], .55)},{rgba(r['ray'], .28)} 42%,{rgba(r['azure'], 0)} 78%),"
-        f"radial-gradient(46% 34% at 74% 100%,{rgba(r['azure'], .42)},{rgba(r['azure'], 0)} 74%)",
-        f"--a-vignette:linear-gradient(90deg,{rgba(r['void'], .35)},{rgba(r['void'], 0)} 30%)",
-        f"--a-limb-cap:linear-gradient(180deg,{r['night']} 0%,{rgba(r['indigo'], .3)} 32%,transparent 100%)",
-        f"--a-grid-d:linear-gradient({rgba(r['glow'], .035)} 1px,transparent 1px),linear-gradient(90deg,{rgba(r['glow'], .035)} 1px,transparent 1px)",
-        f"--a-grid-l:linear-gradient({rgba(r['royal'], .07)} 1px,transparent 1px),linear-gradient(90deg,{rgba(r['royal'], .07)} 1px,transparent 1px)",
-        f"--a-sun:radial-gradient(44% 40% at 100% 0%,{rgba(r['glow'], .5)},{rgba(r['glow'], 0)} 72%),radial-gradient(40% 30% at 0% 70%,{rgba(r['azure'], .12)},{rgba(r['azure'], 0)} 70%)",
-        f"--a-dusk:linear-gradient(0deg,{rgba(r['royal'], .12)},{rgba(r['royal'], 0)})",
-        f"--a-rise:{d['day-1']}",
-        # «вода» (поля, сегменти, список областей) — ті самі розбілення світіння еталона
-        f"--w-ice-0:{d['day-0']}", f"--w-ice:{d['day-1']}", f"--w-ice-2:{d['day-2']}", f"--w-pool:{d['day-3']}",
-        f"--w-deep:{r['night']}", f"--w-abyss:{r['void']}",
+def css_block(r):
+    tok = [f'--r-{k}:{v}' for k, v in r.items()] + [
+        f"--a-night:linear-gradient(172deg,{r['void']} 0%,{r['night']} 46%,{r['indigo']} 82%,{r['floor']} 100%)",
+        f"--a-royal:linear-gradient(165deg,{r['void']} 0%,{r['indigo']} 55%,{r['floor']} 100%)",
+        f"--a-aurora:radial-gradient(14% 42% at 101% 52%,{rgba(r['azure'], .95)},{rgba(r['azure'], .32)} 45%,{rgba(r['azure'], 0)} 78%),"
+        f"radial-gradient(46% 20% at 50% 103%,{rgba(r['azure'], .75)},{rgba(r['floor'], .35)} 50%,{rgba(r['floor'], 0)} 80%)",
+        f"--a-vignette:radial-gradient(80% 70% at 0% 0%,{rgba(r['void'], .85)},{rgba(r['void'], 0)} 70%)",
+        f"--a-limb-cap:linear-gradient(180deg,{r['void']} 0%,{rgba(r['night'], 0)} 100%)",
+        f"--a-grid-d:linear-gradient({rgba(r['rim'], .028)} 1px,transparent 1px),linear-gradient(90deg,{rgba(r['rim'], .028)} 1px,transparent 1px)",
+        "--a-grid-l:var(--a-grid-d)", "--a-sun:var(--a-aurora)", "--a-dusk:none", f"--a-rise:{r['night']}",
+        f"--w-ice-0:{r['night']}", f"--w-ice:{r['royal']}", f"--w-ice-2:{r['indigo']}", f"--w-pool:{r['night']}",
+        f"--w-deep:{r['royal']}", f"--w-abyss:{r['void']}",
     ]
-    sky = f"linear-gradient(180deg,{d['day-2']} 0,{d['day-2']} var(--a-limb-h),{d['day-1']} 24%,{d['day-0']} 50%,{d['day-1']} 74%,{d['day-3']} 100%)"
-    lines = [BEGIN,
-             f"/* еталон {REF.name} {p['size'][0]}×{p['size'][1]}, sha256 {REF_SHA256[:16]}…; підйом темного: ΔL ≤ {LIFT_MAX} при L < {LIFT_TO} */"]
-    lines += [f"/* {k:6} еталон {v['raw']} → {v['hex']} (L {v['raw_L']:.3f} → {v['L']:.3f}, h {v['hue']:.0f}°) */" for k, v in p['roles'].items()]
-    lines.append(P + '{' + ';'.join(tok) + '}')
-    lines.append(f"{P} :is(#roboty,#cina,#materialy,#geo){{--a-sky:{sky};--a-zenith:{d['day-2']}}}")
-    lines.append(END)
+    lines = [BEGIN, f"/* зразок {REF.name}, sha256 {REF_SHA256[:16]}…; ролі один в один, текст перевірено порогами WCAG 2.2 */",
+             P + '{' + ';'.join(tok) + '}', END]
     return '\n'.join(lines)
 
 
-def audit(p):
+def audit(r):
     bad = []
-    roles = p['roles']
-    order = list(POINTS)
-    for k, v in roles.items():
-        if not 225 <= v['hue'] <= HUE_MAX + 1e-6:
-            bad.append(f'{k}: відтінок {v["hue"]:.0f}° поза синім сектором OKLab 225…{HUE_MAX}')
-        if v['L'] < v['raw_L'] - 1e-9:
-            bad.append(f'{k}: підйом затемнив колір')
-    if not roles['void']['L'] > roles['void']['raw_L'] + 0.02:
-        bad.append('void: найтемніше не підняте')
-    if min(roles, key=lambda k: roles[k]['L']) != 'void':
-        bad.append('void перестав бути найтемнішим — підйом зламав порядок')
-    if roles['glow']['L'] != max(v['L'] for v in roles.values()):
-        bad.append('glow не найсвітліше')
-    for s in p['day'].values():
-        for name, col in TEXT_LIGHT.items():
-            if contrast(col, s) < 4.5:
-                bad.append(f'день {s}: {name} {contrast(col, s):.2f} < 4.5')
-        if contrast(roles['royal']['hex'], s) < 4.5:
-            bad.append(f'день {s}: акцент royal < 4.5')
-    for k in ('void', 'night', 'indigo', 'royal', 'cobalt'):
-        for name, col in TEXT_DEEP.items():
-            if contrast(col, roles[k]['hex']) < 4.5:
-                bad.append(f'ніч {k} {roles[k]["hex"]}: {name} {contrast(col, roles[k]["hex"]):.2f} < 4.5')
-    assert order[0] == 'void'
+    for s in SURFACES:
+        for name, col, need in (('text', r['text'], 7.0), ('sub', r['sub'], 4.5), ('accent', r['accent'], 3.0), ('accent-hi', r['accent-hi'], 4.5)):
+            if contrast(col, r[s]) < need and not (name == 'accent' and s == 'royal'):   # акцент — лише графіка й великі заголовки на тлі секцій
+
+                bad.append(f'{name} {col} на {s} {r[s]}: {contrast(col, r[s]):.2f} < {need}')
+    if contrast(r['btn-bot'], '#050C26') < 7:
+        bad.append('текст кнопки на білій кнопці < 7:1')
     return bad
 
 
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
-    p = palette(); block = css_block(p); bad = audit(p)
-    for k, v in p['roles'].items():
-        print(f"{k:7} {v['raw']} → {v['hex']}  L {v['raw_L']:.3f}→{v['L']:.3f}  h{v['hue']:.0f} c{v['c']:.3f}")
-    print('день  ' + '  '.join(f'{k} {v}' for k, v in p['day'].items()))
+    r = palette(); block = css_block(r); bad = audit(r)
+    for k, v in r.items():
+        print(f'{k:9} {v}  ' + '  '.join(f'{s}:{contrast(v, r[s]):.1f}' for s in SURFACES))
     for b in bad:
         print('ПОРУШЕННЯ:', b)
     if '--write' in sys.argv or '--check' in sys.argv:
@@ -182,9 +130,9 @@ def main():
         if '--check' in sys.argv:
             if s[a:b] != block or bad:
                 sys.exit('блок ref у site.css не відповідає tools/reference_palette.py — запустіть --write')
+        elif bad:
+            sys.exit('палітра не пройшла перевірку — не записано')
         else:
-            if bad:
-                sys.exit('палітра не пройшла перевірку — не записано')
             CSS.write_text(s[:a] + block + s[b:], encoding='utf-8')
     sys.exit(1 if bad else 0)
 

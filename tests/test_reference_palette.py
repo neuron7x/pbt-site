@@ -21,30 +21,28 @@ def test_reference_image_is_pinned():
     assert hashlib.sha256(ref.REF.read_bytes()).hexdigest() == ref.REF_SHA256
 
 
-def test_samples_are_the_reference_colours_and_dark_side_is_lifted_slightly():
-    p = ref.palette()
-    r = p['roles']
-    assert ref.audit(p) == []
-    # сирі зразки еталона (контроль семплера: ліва темна сторона, королівський синій, світіння кута)
-    assert r['void']['raw'] == '#02102D' and r['royal']['raw'] == '#1E2989' and r['glow']['raw'] == '#7CD0F5'
-    # «трішки світліше»: найтемніше піднято, але не більше ніж на LIFT_MAX і без зміни відтінку
-    assert 0.02 < r['void']['L'] - r['void']['raw_L'] <= ref.LIFT_MAX
-    assert r['night']['L'] - r['night']['raw_L'] < r['void']['L'] - r['void']['raw_L']
-    assert all(v['L'] == v['raw_L'] for k, v in r.items() if v['raw_L'] >= ref.LIFT_TO)
-    order = sorted(r, key=lambda k: r[k]['raw_L'])
-    assert order == sorted(r, key=lambda k: r[k]['L'])          # порядок світлостей еталона збережено
+def test_roles_are_sampled_one_to_one_from_the_customer_reference():
+    r = ref.palette()
+    assert ref.audit(r) == []
+    assert (r['void'], r['night'], r['royal'], r['accent'], r['btn-top']) == ('#050D27', '#01144A', '#092471', '#405DFF', '#F9FAFF')
 
 
-def test_audit_catches_a_broken_palette():
-    p = ref.palette()
-    p['roles']['void']['hue'] = 30.0
-    assert any('синім сектором' in b for b in ref.audit(p))
+def test_accent_hi_is_the_minimal_lightening_that_reaches_aa():
+    r = ref.palette()
+    lightest = max((r[k] for k in ref.SURFACES), key=lambda h: ref.contrast('#000000', h))
+    assert ref.contrast(r['accent-hi'], lightest) >= 4.5
+    lab = ref.lin_to_oklab(tuple(ref.dec(int(r['accent-hi'][i:i + 2], 16)) for i in (1, 3, 5)))
+    darker = ref.hexc(tuple(ref.enc(v) for v in ref.oklab_to_lin((lab[0] - 0.006, lab[1], lab[2]))))
+    assert ref.contrast(darker, lightest) < 4.5                     # на крок темніше — вже нижче порогу
+
+
+def test_audit_rejects_text_roles_below_wcag_thresholds():
+    r = ref.palette()
+    r['sub'] = '#3A4B6B'
+    assert any(b.startswith('sub ') for b in ref.audit(r))
     q = ref.palette()
-    q['day']['day-0'] = '#5A6B80'
-    assert any('день' in b for b in ref.audit(q))
-    z = ref.palette()
-    z['roles']['void']['L'] = z['roles']['void']['raw_L']
-    assert any('не підняте' in b for b in ref.audit(z))
+    q['text'] = '#8090B0'
+    assert any(b.startswith('text ') for b in ref.audit(q))
 
 
 def test_css_block_is_exactly_what_the_generator_writes():
@@ -55,10 +53,9 @@ def test_css_block_is_exactly_what_the_generator_writes():
     assert subprocess.run([sys.executable, 'tools/reference_palette.py', '--check'], cwd=ROOT, capture_output=True).returncode == 0
 
 
-# кадри, гусениця, кран, лого й темна підкладка відео — зміст, не інтерфейс; #website — прихована пастка ботів;
-# текст на кадрах (герой, «Масштаб», ролики) — золото лого, щоб не зливався з водою й синім інтерфейсом (слово 02.12)
+# кадри, гусениця, кран, лого й темна підкладка відео — зміст, не інтерфейс; #website — прихована пастка ботів
 SKIP = ('#website,.hero__sky,video,img,picture,canvas,source,.track,.track *,.gauge,.gauge *,.brand,.brand *,'
-        '.logo-hero,.logo-hero *,.hero,.hero *,.s-cine,.s-cine *,.reel figcaption,.reel figcaption *,.reel i')
+        '.logo-hero,.logo-hero *,.s-cine .cine__stage,.s-cine .cine__stage *')
 
 PROBE = r"""(skip) => {
   const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -119,12 +116,14 @@ def test_video_and_footage_are_not_retinted(page_factory):
     assert hero != 'none' and 'hue-rotate' not in hero and 'sepia' not in hero
 
 
-def test_darkest_reference_surface_is_lifted_in_the_rendered_page(page_factory):
+def test_page_and_headings_use_the_reference_roles_and_onest(page_factory):
     page = page_factory(reduced=True)
-    bg = page.evaluate("getComputedStyle(document.querySelector('.foot')).backgroundImage")
-    lifted = ref.palette()['roles']['void']['hex']
-    r, g, b = (int(lifted[i:i + 2], 16) for i in (1, 3, 5))
-    assert f'rgb({r}, {g}, {b})' in bg and 'rgb(2, 16, 45)' not in bg
+    r = ref.palette()
+    rgb = lambda h: 'rgb({}, {}, {})'.format(*(int(h[i:i + 2], 16) for i in (1, 3, 5)))
+    assert page.evaluate("getComputedStyle(document.body).backgroundColor") == rgb(r['void'])
+    assert page.evaluate("getComputedStyle(document.querySelector('#roboty h2 span')).color") == rgb(r['accent-hi'])
+    assert page.evaluate("getComputedStyle(document.querySelector('#roboty h2')).fontFamily").startswith('Onest')
+    assert page.evaluate("document.fonts.check('800 40px Onest')")
 
 
 BREATH = "document.getAnimations().filter(a => a.animationName === 'ref-breath')"
