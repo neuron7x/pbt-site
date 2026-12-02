@@ -124,3 +124,22 @@ def test_darkest_reference_surface_is_lifted_in_the_rendered_page(page_factory):
     assert f'rgb({r}, {g}, {b})' in bg and 'rgb(2, 16, 45)' not in bg
     assert math.isclose(sum((r, g, b)), 6 + 24 + 54)
 
+
+BREATH = "document.getAnimations().filter(a => a.animationName === 'ref-breath')"
+
+
+def test_glow_breath_is_compositor_only_and_stays_inside_sections(page_factory):
+    page = page_factory()
+    assert page.evaluate(f"{BREATH}.length") == page.evaluate("document.querySelectorAll('main > :is(.on-deep,.on-light)').length") > 0
+    keys = page.evaluate(f"[...new Set({BREATH}.flatMap(a => a.effect.getKeyframes().flatMap(Object.keys)))]")
+    assert set(keys) - {'offset', 'computedOffset', 'easing', 'composite'} == {'transform', 'opacity'}
+    page.evaluate(f"{BREATH}.forEach(a => {{ a.pause(); a.currentTime = 32000; }})")
+    assert page.evaluate("document.scrollingElement.scrollWidth") == page.evaluate("innerWidth")
+
+
+@pytest.mark.parametrize('reduced,static', [(True, False), (False, True)])
+def test_glow_breath_off_for_reduced_motion_and_static(page_factory, reduced, static):
+    page = page_factory(reduced=reduced)
+    if static:
+        page.evaluate("document.documentElement.dataset.quality = 'static'")
+    assert page.evaluate(f"{BREATH}.length") == 0
