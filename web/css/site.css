@@ -1718,3 +1718,15 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .btn:not(.btn--sm)::before{content:"→";width:auto;height:auto;background:none;font:600 18px/1 var(--f-b);transition:transform .3s var(--ease)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .btn:hover::before{width:auto;transform:translateX(4px)}
 @media (prefers-reduced-motion:reduce){:is(:root[data-theme="sky"],:root:not([data-theme])) .btn:hover::before{transform:none}}
+/* ієрархія тексту: лід 18–20 px, текст карток 15–16 px, eyebrow 13 px; підписи полів і посилання карток — звичайним регістром;
+   «пігулки» й чипи лишаються великими літерами, але зі спокійною розрядкою */
+:is(:root[data-theme="sky"],:root:not([data-theme])) .lead{font-size:clamp(18px,1.4vw,20px);line-height:1.55}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .eyebrow{font-size:13px;letter-spacing:.14em}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .job__v{font-size:16px;line-height:1.5}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .job__b{font-size:15px;gap:8px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .job__go{font:600 15px/1 var(--f-b);letter-spacing:0;text-transform:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__purpose,.unit__specs dd,.request-steps p,.act__note){font-size:16px;line-height:1.5}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__estimate,.tile__doc,.calc__note,.fact span,.form__foot small){font-size:14px;line-height:1.45}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field label,.field .lab){font:600 14px/1.25 var(--f-b);letter-spacing:0;text-transform:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__cat,.unit__pass,.tile__group,.geo__pick span,.job__n){letter-spacing:.05em}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .tile__group{font-size:11px}
