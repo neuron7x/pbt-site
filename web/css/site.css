@@ -1789,3 +1789,5 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .track__sprocket circle{fill:var(--r-accent-hi);stroke:var(--r-void)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .track__stops a::after{background:var(--r-accent-hi);color:var(--r-void)}
 @media (pointer:fine){:is(:root[data-theme="sky"],:root:not([data-theme])) .track__stops a:hover::before{background:var(--r-accent-hi)}}
+/* телефон (≤ 699 px): друге лого на першому екрані приховано — бренд лишається в шапці (рішення власника 02.12.2026) */
+@media (max-width:699px){:is(:root[data-theme="sky"],:root:not([data-theme])) .logo-hero{display:none}}

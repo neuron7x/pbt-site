@@ -69,3 +69,16 @@ def test_solid_steel_header_keeps_light_lockup(page_factory):
     bg = page.evaluate("getComputedStyle(document.getElementById('nav')).backgroundColor")
     rgb = [int(x) for x in bg[bg.index('(') + 1:bg.index(')')].split(',')[:3]]
     assert max(rgb) < 40, bg
+
+
+def test_phone_first_screen_has_no_second_logo_and_skips_its_animation(page_factory):
+    """Рішення власника 02.12.2026: на телефоні (≤ 699 px) друге лого першого екрана приховано, знак лишається в шапці;
+    анімацію прихованого лого не вантажимо (повний рух, не reduced — інакше відео й так вимкнене)."""
+    page = page_factory(390, 844, mobile=True)
+    page.wait_for_timeout(2500)
+    assert page.locator('#nav .brand__logo').is_visible()
+    assert page.locator('.logo-hero').is_hidden()
+    assert page.evaluate("!document.querySelector('#heroVideo').paused || !!document.querySelector('#heroVideo').currentSrc")   # рух справді дозволено
+    assert page.evaluate("document.getElementById('logoAnim').getAttribute('src')") is None
+    desktop = page_factory(1440, 900)
+    assert desktop.locator('.logo-hero').is_visible()

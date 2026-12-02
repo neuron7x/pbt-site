@@ -95,15 +95,21 @@ def test_not_found_surface_respects_persisted_theme(page_factory):
     (568, 320, True), (667, 375, True),
 ])
 def test_hero_logo_is_compact_and_offer_is_clear(page_factory, theme, width, height, mobile):
-    """Бренд лишається в шапці, а компактний знак не перетягує увагу з оферу."""
+    """Бренд лишається в шапці, а компактний знак не перетягує увагу з оферу. Рішення власника 02.12.2026: у «Сталі» на
+    телефоні (ширина ≤ 699 px) другого лого на першому екрані немає взагалі — лише знак у шапці; і його анімація не вантажиться."""
     page = page_factory(width, height, mobile=mobile, reduced=True)
     use_theme(page, theme)
-    page.wait_for_function("""() => {
-      const width = document.querySelector('.logo-hero').getBoundingClientRect().width;
-      return width >= 70 && width <= 104;
-    }""", timeout=1500)
-    logo = page.locator('.logo-hero').bounding_box()
-    assert logo and 70 <= logo['width'] <= 104 and logo['width'] <= width * .28
+    if theme == 'sky' and width <= 699:
+        assert page.locator('.logo-hero').is_hidden()
+        assert page.evaluate("getComputedStyle(document.querySelector('.logo-hero')).display") == 'none'
+        assert page.evaluate("document.getElementById('logoAnim').getAttribute('src')") is None
+    else:
+        page.wait_for_function("""() => {
+          const width = document.querySelector('.logo-hero').getBoundingClientRect().width;
+          return width >= 70 && width <= 104;
+        }""", timeout=1500)
+        logo = page.locator('.logo-hero').bounding_box()
+        assert logo and 70 <= logo['width'] <= 104 and logo['width'] <= width * .28
     assert page.locator('#nav .brand__logo').is_visible()
     heading = page.locator('#heroTitle').inner_text()
     assert 'спецтехніка' in heading.casefold() and len(heading.split()) <= 6

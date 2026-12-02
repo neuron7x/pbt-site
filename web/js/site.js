@@ -1350,7 +1350,7 @@
       lv.addEventListener('playing', () => logo.classList.add('is-anim'), { once: true });
       lv.addEventListener('ended', () => logo.classList.remove('is-anim'), { once: true });   // останній кадр = статичний
       const syncLogo = () => {
-        if (!videoAllowed() || !heroInView()) { if (!lv.paused) lv.pause(); return; }
+        if (!videoAllowed() || !heroInView() || !logo.getClientRects().length) { if (!lv.paused) lv.pause(); return; }   // лого приховане (телефон) — анімацію не вантажимо
         if (lv.ended || !lv.paused) return;
         if (!lv.getAttribute('src')) lv.src = 'media/logo/plainbud-logo.webm';
         const pr = lv.play(); if (pr && pr.catch) pr.catch(() => {});
