@@ -1712,3 +1712,9 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.menu a,.menu__close):focus-visible{outline:3px solid var(--r-accent-hi);outline-offset:3px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .menu__foot{color:var(--r-sub)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .menu__foot a{font:600 17px/1.3 var(--f-b);letter-spacing:0;text-transform:none;border-bottom:0;color:var(--r-text)}
+/* кнопки: звичайний регістр, Onest 600 16 px без розрядки; хвіст — стрілка «→» замість риски (CSS ::before, текст кнопок не змінено) */
+:is(:root[data-theme="sky"],:root:not([data-theme])) .btn{font:600 16px/1.1 var(--f-b);letter-spacing:0;text-transform:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .btn--sm{font-size:14px;letter-spacing:0}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .btn:not(.btn--sm)::before{content:"→";width:auto;height:auto;background:none;font:600 18px/1 var(--f-b);transition:transform .3s var(--ease)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .btn:hover::before{width:auto;transform:translateX(4px)}
+@media (prefers-reduced-motion:reduce){:is(:root[data-theme="sky"],:root:not([data-theme])) .btn:hover::before{transform:none}}
