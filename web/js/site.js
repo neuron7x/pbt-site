@@ -671,8 +671,8 @@
     brief.addEventListener('input', () => showError(''));
     kind.addEventListener('change', syncBrief);
     machine.addEventListener('change', showMachine);
-    date.min = kyivToday();
-    date.addEventListener('focus', () => { date.min = kyivToday(); });
+    const dateBounds = input => { input.min = kyivToday(); input.max = kyivLastDate(); };
+    [date, $('#date')].filter(Boolean).forEach(input => { dateBounds(input); input.addEventListener('focus', () => dateBounds(input)); });
     $('#park').addEventListener('click', event => {
       const link = event.target.closest('[data-estimate-machine]');
       if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -895,6 +895,11 @@
   }
 
   /* ───── ВАЛІДАЦІЯ ЗАЯВКИ: той самий контракт, що й сервер ───── */
+  const DATE_AHEAD_DAYS = 366;   // server/domain.py DATE_AHEAD_DAYS
+  const kyivLastDate = () => {
+    const [y, m, d] = kyivToday().split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d + DATE_AHEAD_DAYS)).toISOString().slice(0, 10);
+  };
   const kyivToday = () => {
     /** @type {Intl.DateTimeFormatOptions} */
     const opts = { year: 'numeric', month: '2-digit', day: '2-digit', calendar: 'iso8601', numberingSystem: 'latn' };
@@ -926,7 +931,7 @@
       const m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return null;
       const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
       if (d.getUTCFullYear() !== +m[1] || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) return null;
-      return v >= kyivToday() ? v : null;   // ISO dates order lexicographically; same civil date as the server.
+      return v >= kyivToday() && v <= kyivLastDate() ? v : null;   // ISO dates order lexicographically; same civil date and 366-day horizon as the server.
     }
   };
   window.PBTv = (field, value, type, method) => {
@@ -940,7 +945,7 @@
 
   /* ───── ЗАЯВКА ───── */
   const MSG = { subject: { rent: 'Вкажіть, яка техніка потрібна.', material: 'Вкажіть матеріал і фракцію.', transport: 'Вкажіть, що й куди перевезти.' },
-    hours: 'Ціле число від 1 до 5000.', km: 'Ціле число від 0 до 3000.', date: 'Дата — не раніше за сьогоднішню.', contact: 'Перевірте контакт: 0XX XXX XX XX або @нік у Telegram.', comment: 'Опишіть завдання кількома словами.' };
+    hours: 'Ціле число від 1 до 5000.', km: 'Ціле число від 0 до 3000.', date: 'Дата — від сьогодні до року наперед.', contact: 'Перевірте контакт: 0XX XXX XX XX або @нік у Telegram.', comment: 'Опишіть завдання кількома словами.' };
   const form = $('#lead'), done = $('#done'), fallback = $('#fallback'), msg = $('#formMsg');
   const method = $('#method'), contact = $('#contact'), subject = $('#subject');
   const offlineLead = !!window.PBT_BUNDLE || location.protocol === 'file:';

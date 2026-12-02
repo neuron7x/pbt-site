@@ -8,7 +8,7 @@
 """
 import re
 import unicodedata
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 TYPES = {'rent', 'material', 'transport', 'other'}
@@ -82,7 +82,7 @@ def validate(d):
 
 
 MSG = {'subject': 'До 160 символів.', 'hours': 'Ціле число від 1 до 5000.', 'km': 'Ціле число від 0 до 3000.',
-       'place': 'Місто й адреса — до 160 символів.', 'date': 'Дата у форматі РРРР-ММ-ДД, не раніше сьогодні.',
+       'place': 'Місто й адреса — до 160 символів.', 'date': 'Дата у форматі РРРР-ММ-ДД — від сьогодні до року наперед.',
        'name': 'Ім\'я — до 60 символів.', 'contact': 'Перевірте контакт: 0XX XXX XX XX або @нік у Telegram.', 'comment': 'Коментар — до 1000 символів.'}
 MSG_SUBJECT = {'rent': 'Вкажіть, яка техніка потрібна.', 'material': 'Вкажіть матеріал і фракцію.', 'transport': 'Вкажіть, що й куди перевезти.'}
 
@@ -104,13 +104,17 @@ def kyiv_date(now=None):
     return (now or datetime.now(timezone.utc)).astimezone(KYIV).date()
 
 
+DATE_AHEAD_DAYS = 366   # бажана дата початку — від сьогодні до року наперед (той самий поріг у web/js/site.js)
+
+
 def date_allowed(value, now=None):
     if value == '':
         return True
     if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', value):
         return False
     try:
-        return datetime.strptime(value, '%Y-%m-%d').date() >= kyiv_date(now)
+        day, today = datetime.strptime(value, '%Y-%m-%d').date(), kyiv_date(now)
+        return today <= day <= today + timedelta(days=DATE_AHEAD_DAYS)   # аудит 2: без верхньої межі приймалось 9999-12-31
     except ValueError:
         return False
 

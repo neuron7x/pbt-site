@@ -57,7 +57,12 @@ def test_allowlists_and_semantics(server):
     assert code == 422 and 'date' in j['fields']
     code, j = post(server['base'], {**OK, 'date': '2027-02-30'})          # неіснуюча
     assert code == 422 and 'date' in j['fields']
-    code, j = post(server['base'], {**OK, 'date': '2099-12-31'})
+    code, j = post(server['base'], {**OK, 'date': '2099-12-31'})          # понад рік наперед (аудит 2: горизонт 366 днів)
+    assert code == 422 and 'date' in j['fields']
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    soon = (datetime.now(ZoneInfo('Europe/Kyiv')).date() + timedelta(days=30)).isoformat()
+    code, j = post(server['base'], {**OK, 'date': soon})
     assert code == 201
     code, j = post(server['base'], {**OK, 'comment': 'x' * 1001})
     assert code == 422 and 'comment' in j['fields']
