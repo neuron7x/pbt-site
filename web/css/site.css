@@ -1649,3 +1649,37 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field .err,.brief__error){color:var(--r-err)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .field.is-err :is(input,select,textarea)[aria-invalid=true]{border-color:var(--r-err);box-shadow:0 0 0 3px rgba(255,143,133,.18)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .form__msg{background:var(--r-void);color:var(--r-err);box-shadow:inset 0 0 0 1px rgba(255,143,133,.55)}
+/* паспорт техніки у склі: радіус 24, світний контур, заголовок звичайним регістром Onest, кругла кнопка закриття, «пігулки».
+   Лише екран: друк паспорта (@media print вище) лишається білим аркушем; нижче — повернення друку поверх шарів «Сталь» */
+@media screen{
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass{border-radius:24px;border:1px solid var(--v-edge);color:var(--r-text);
+    background:radial-gradient(60% 50% at 100% 0%,rgba(15,70,206,.38),transparent 72%),linear-gradient(180deg,var(--r-night),var(--r-void));
+    box-shadow:inset 0 1px 0 rgba(214,228,255,.38),0 0 48px -8px rgba(15,70,206,.55),0 40px 120px rgba(1,10,40,.8)}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass::backdrop{background:rgba(5,13,39,.78)}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__sheet{margin:0;border:0;background-image:var(--a-grid-d);background-size:48px 48px}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__sheet::before{content:none}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__head{background:rgba(17,27,55,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 -1px 0 rgba(120,142,214,.3)}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__code{padding:8px 13px;border-radius:999px;letter-spacing:.08em;color:#B4C6FF;box-shadow:inset 0 0 0 1px var(--v-edge)}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__x{display:grid;place-items:center;flex:none;border-radius:50%;border:1px solid var(--v-edge);background:rgba(5,13,39,.55);color:#FFFFFF;
+    box-shadow:inset 0 1px 0 rgba(214,228,255,.3);transition:background .25s,color .25s}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__x:hover{background:#FFFFFF;color:var(--r-void);border-color:#FFFFFF}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.pass__x,.pass input,.pass .btn):focus-visible{outline:3px solid var(--r-accent-hi);outline-offset:3px}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__title{font:800 clamp(26px,3.2vw,44px)/1.08 var(--f-d);text-transform:none;letter-spacing:-.025em}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__cls{font:500 14px/1.45 var(--f-b);text-transform:none;letter-spacing:0;color:var(--r-sub)}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__draw{border-radius:18px;border:1px solid rgba(120,142,214,.45);background:rgba(5,13,39,.55);box-shadow:inset 0 1px 0 rgba(214,228,255,.16)}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__reach{border-left:0;border-radius:16px;background:rgba(64,93,255,.1);box-shadow:inset 0 0 0 1px rgba(120,142,214,.4)}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__reach label{font:600 14px/1.2 var(--f-b);letter-spacing:0;text-transform:none}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__reach output{color:var(--r-accent-hi)}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__reach input{accent-color:var(--r-accent-hi)}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.pass__note,.pass__stamp caption,.pass__stamp th){color:var(--r-sub)}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__stamp caption{font:600 14px/1.2 var(--f-b);letter-spacing:0;text-transform:none}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__stamp th{font:500 13px/1.35 var(--f-b);letter-spacing:0;text-transform:none}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.pass__stamp th,.pass__stamp td){border-color:rgba(120,142,214,.32)}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass .btn{border-radius:999px}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass .btn--ghost{background:rgba(5,13,39,.55);box-shadow:inset 0 0 0 1.5px rgba(150,170,235,.75)}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass .btn--ghost:hover{background:#FFFFFF;color:var(--r-void)}
+}
+@media print{
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass,:is(:root[data-theme="sky"],:root:not([data-theme])) .pass__head{background:#FFFFFF;color:#0B1017}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__code{color:#3A424C}
+}
