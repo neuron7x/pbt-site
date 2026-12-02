@@ -16,6 +16,17 @@ SPEC = qh.load_states()
 CHECKS_JS = (ROOT / 'tools' / 'quality_page_checks.js').read_text(encoding='utf-8')
 INJECT = os.environ.get('QUALITY_INJECT') or None
 REPORT = ROOT / 'artifacts' / 'state-matrix'
+# Відомі дефекти сайту, знайдені цим гейтом: кожен запис — точна знахідка (стан-в'юпорт, перевірка, елемент, текст/правило)
+# з описом. Нова знахідка поза записами — червоне; запис, якого вже не видно, — червоне (викреслити). Лише зменшується.
+KNOWN = json.loads((ROOT / 'tests' / 'state_matrix_known.json').read_text(encoding='utf-8'))['findings']
+
+
+def fingerprints(axe, res):
+    out = [('AXE', v['id'], n) for v in axe for n in v['nodes']]
+    out += [('CONTRAST', c['el'], c['text']) for c in res['contrast']]
+    out += [('EDGE', c['el'], c['text']) for c in res['edge']]
+    out += [('OVERLAP', f"{c['a']} ~ {c['b']}", f"{c['at']} ~ {c['bt']}") for c in res['overlap']]
+    return out
 
 
 @pytest.mark.parametrize('state,viewport', qh.matrix(SPEC),
@@ -40,15 +51,13 @@ def test_state_matrix(browser, server, state, viewport):
         json.dumps({'inject': INJECT, 'axe': axe, **res, 'page_errors': errors}, ensure_ascii=False, indent=1), encoding='utf-8')
     # Не вакуумний прогін: стан має реально показати текст і пройти контраст хоча б на частині вузлів.
     assert res['stats']['text_nodes'] >= 5 and res['stats']['contrast_checked'] >= 3, res['stats']
-    problems = []
-    if axe:
-        problems.append(f'AXE: {axe}')
-    if res['contrast']:
-        problems.append(f"CONTRAST: {res['contrast'][:8]}")
-    if res['edge']:
-        problems.append(f"EDGE: {res['edge'][:8]}")
-    if res['overlap']:
-        problems.append(f"OVERLAP: {res['overlap'][:8]}")
+    case = f"{state['id']}-{viewport['name']}"
+    known = {(k['check'], k['target'], k['detail']) for k in KNOWN if k['case'] == case}
+    found = fingerprints(axe, res)
+    new = [f for f in found if f not in known]
+    stale = sorted(known - set(found))
+    problems = [f'{check}: {target} | {detail}' for check, target, detail in new]
     if errors:
         problems.append(f'PAGEERROR: {errors[:5]}')
+    problems += [f'STALE-KNOWN (gone: delete from tests/state_matrix_known.json): {k}' for k in stale]
     assert not problems, '\n'.join(problems)

@@ -106,7 +106,7 @@
     return {box, narrowed};
   }
 
-  const out = {contrast: [], edge: [], overlap: [], stats: {text_nodes: 0, contrast_checked: 0, gradient_worst_case: 0, image_bg: 0, clipped: 0}};
+  const out = {contrast: [], edge: [], overlap: [], stats: {text_nodes: 0, contrast_checked: 0, gradient_worst_case: 0, image_bg: 0, invisible: 0, clipped: 0}};
   const lines = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let t = walker.nextNode(); t; t = walker.nextNode()) {
@@ -132,21 +132,31 @@
     }
     if (el.closest('[aria-hidden="true"]')) continue;                 // декоративний текст: WCAG 1.4.3 виняток
     const mid = rects[0].v.t + (rects[0].v.b - rects[0].v.t) / 2;
-    const bgs = background(el, mid);
-    if (!bgs) { out.stats.image_bg++; continue; }
     const cs = getComputedStyle(el);
-    const raw = rgba(cs.color);
+    // Колір фарбування гліфів: -webkit-text-fill-color (перекриває color). background-clip:text — гліфи фарбує
+    // власне тло елемента, тож воно стає кольором тексту, а тло шукається від батька.
+    let fgs = [rgba(cs.webkitTextFillColor || cs.color)], from = el;
+    if (/text/.test(cs.backgroundClip) || /text/.test(cs.webkitBackgroundClip || '')) {
+      const own = cs.backgroundImage !== 'none' ? gradientColors(splitTop(cs.backgroundImage)[0], el, mid) : null;
+      const base = rgba(cs.backgroundColor);
+      fgs = own ? own.map(c => (c[3] < 1 && base[3] > 0) ? over(c, base) : c) : (base[3] > 0 ? [base] : null);
+      if (!fgs) { out.stats.image_bg++; continue; }
+      from = el.parentElement;
+    }
+    if (fgs.every(c => c[3] === 0)) { out.stats.invisible++; continue; }
+    const bgs = background(from, mid);
+    if (!bgs) { out.stats.image_bg++; continue; }
     let op = 1; for (let n = el; n; n = n.parentElement) op *= parseFloat(getComputedStyle(n).opacity);
     const size = parseFloat(cs.fontSize), bold = parseInt(cs.fontWeight, 10) >= 700;
     const need = (size >= 24 || (bold && size >= 18.66)) ? 3 : 4.5;
     let worst = null;
-    for (const bg of bgs) {
+    for (const raw of fgs) for (const bg of bgs) {
       const got = ratio(over([raw[0], raw[1], raw[2], raw[3] * op], bg), bg);
       if (!worst || got < worst.got) worst = {got, bg};
     }
     out.stats.contrast_checked++;
     if (bgs.length > 1) out.stats.gradient_worst_case++;
-    if (worst.got + 1e-6 < need) out.contrast.push({el: label(el), text, ratio: +worst.got.toFixed(2), need, fg: cs.color, bg: `rgb(${worst.bg.slice(0, 3).map(Math.round)})`});
+    if (worst.got + 1e-6 < need) out.contrast.push({el: label(el), text, ratio: +worst.got.toFixed(2), need, fg: cs.webkitTextFillColor || cs.color, bg: `rgb(${worst.bg.slice(0, 3).map(Math.round)})`});
   }
   lines.sort((a, b) => a.t - b.t);
   for (let i = 0; i < lines.length; i++) {
