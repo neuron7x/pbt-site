@@ -10,6 +10,7 @@ import re
 
 import pytest
 from PIL import Image
+from conftest import use_theme
 
 
 def luminance(rgb):
@@ -109,7 +110,7 @@ def screenshot(page):
 @pytest.mark.parametrize('w,h,mobile', [(1440, 900, False), (390, 844, True)], ids=['desktop', 'phone'])
 def test_hero_text_contrast_on_sampled_video_frames(page_factory, theme, w, h, mobile):
     page = page_factory(w, h, mobile=mobile)
-    page.locator(f'[data-theme-choice="{theme}"]').click()
+    use_theme(page, theme)
     page.wait_for_timeout(1800)
     evidence = targets(page)
     hide_text(page)

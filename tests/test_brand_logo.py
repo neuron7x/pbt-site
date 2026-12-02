@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from PIL import Image
+from conftest import use_theme
 
 ROOT = Path(__file__).resolve().parent.parent
 LOGO = ROOT / 'web/media/logo'
@@ -49,7 +50,7 @@ def test_header_carries_the_name_once():
 def test_solid_light_header_swaps_to_ink_lockup(page_factory):
     """«Графіт»: суцільна шапка світла — знак перемикається на чорнильний."""
     page = page_factory(1440, 900, reduced=True)
-    page.locator('[data-theme-choice="precision"]').click()
+    use_theme(page, 'precision')
     assert page.locator('#nav .brand__logo').is_visible()
     assert not page.locator('#nav .brand__ink').is_visible()
     page.evaluate("document.getElementById('nav').classList.add('is-solid')")
@@ -61,7 +62,7 @@ def test_solid_light_header_swaps_to_ink_lockup(page_factory):
 def test_solid_steel_header_keeps_light_lockup(page_factory):
     """«Сталь і золото» (sky): суцільна шапка темна — світлий знак лишається, чорнильний прихований."""
     page = page_factory(1440, 900, reduced=True)
-    page.locator('[data-theme-choice="sky"]').click()
+    use_theme(page, 'sky')
     page.evaluate("document.getElementById('nav').classList.add('is-solid')")
     assert page.locator('#nav .brand__logo').is_visible()
     assert not page.locator('#nav .brand__ink').is_visible()

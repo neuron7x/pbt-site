@@ -46,8 +46,8 @@ PROBE = """() => {
       hero: getComputedStyle(document.getElementById('hero')).backgroundColor,
       heading_font: getComputedStyle(document.querySelector('h2')).fontFamily,
       cta_radius: getComputedStyle(document.querySelector('#hero .btn')).borderTopLeftRadius,
-      pressed: [...document.querySelectorAll('[data-theme-choice][aria-pressed="true"]')]
-        .map(el => el.dataset.themeChoice)
+      // рішення власника 02.12.2026: публічного перемикача тем немає — керувань вибору теми має бути 0
+      theme_switch_controls: document.querySelectorAll('[data-theme-choice], .theme-switch').length
     },
     quality: document.documentElement.dataset.quality || null,
     visible_h1: displayed(document.querySelector('h1')),

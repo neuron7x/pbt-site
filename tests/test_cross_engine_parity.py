@@ -7,6 +7,7 @@ from time import monotonic
 import json
 
 import pytest
+from conftest import use_theme
 
 
 def parity_rows(page):
@@ -67,7 +68,7 @@ def test_intake_and_theme_parity_across_browser_engines(pw, server, engine):
                                request_failures=failures, script_responses=script_responses,
                                csp=response.headers.get('content-security-policy'))
         assert_parity_rows(engine, rows, diagnostics)
-        page.locator('[data-theme-choice="precision"]').click()
+        use_theme(page, 'precision')
         assert page.evaluate('document.documentElement.dataset.theme') == 'precision'
         deadline = monotonic() + 45
         page.reload(wait_until='networkidle', timeout=45000)

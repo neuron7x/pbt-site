@@ -2,6 +2,7 @@
 import json, re, sqlite3
 from pathlib import Path
 import pytest
+from conftest import use_theme
 
 ROOT = Path(__file__).resolve().parent.parent
 VIEWPORTS = [(1440, 900, False), (820, 1180, True), (390, 844, True)]
@@ -261,7 +262,7 @@ def test_hero_lead_contrast_across_video_frames(page_factory, w, h, mobile, them
     from PIL import Image
     pg = page_factory(w, h, mobile=mobile)
     if theme == 'precision':
-        pg.locator('[data-theme-choice="precision"]').click()
+        use_theme(pg, 'precision')
     pg.wait_for_timeout(1500)                                         # слова заголовка й підзаголовок з'являються по черзі
     fg = _lum([float(x) for x in re.findall(r'[\d.]+', pg.evaluate("getComputedStyle(document.querySelector('.hero__lead')).color"))[:3]])
     pg.add_style_tag(content='.hero__lead{color:transparent!important;text-shadow:none!important}')

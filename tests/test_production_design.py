@@ -1,5 +1,6 @@
 """Перевірки першого екрана та читабельності заявки в основних станах."""
 import pytest
+from conftest import use_theme
 
 
 def test_first_screen_separates_content_from_worksite_and_does_not_delay_catalogue(page_factory):
@@ -29,7 +30,7 @@ def test_short_phone_shows_correct_catalogue_statistics_with_unbroken_units(page
 @pytest.mark.parametrize('theme', ['sky', 'precision'])
 def test_form_select_arrow_survives_focus(page_factory, theme):
     page = page_factory(reduced=True)
-    page.locator(f'[data-theme-choice="{theme}"]').click()
+    use_theme(page, theme)
     select = page.locator('#method')
     arrow = select.evaluate("el => getComputedStyle(el).backgroundImage")
     assert 'gradient' in arrow, arrow

@@ -74,9 +74,7 @@ def observer_probe(browser, monkeypatch):
     url = "http://127.0.0.1:8000/"
     html = """<!doctype html><meta name="viewport" content="width=device-width">
       <script>document.documentElement.dataset.theme = localStorage.getItem('pbt-theme')</script>
-      <h1 id="heroTitle">Контрольний заголовок</h1>
-      <button data-theme-choice="precision"
-        onclick="document.documentElement.dataset.theme = 'precision'">Графіт</button>"""
+      <h1 id="heroTitle">Контрольний заголовок</h1>"""
 
     def new_context(**options):
         context = browser.new_context(**options)

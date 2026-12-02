@@ -194,7 +194,11 @@ def sample(browser, url: str, theme: str) -> dict:
             raise RuntimeError("JavaScript exception: " + errors[0])
         stamp = page.evaluate("performance.now()")
         alternate = "precision" if theme == "sky" else "sky"
-        page.locator('[data-theme-choice="' + alternate + '"]').click()
+        # Публічного перемикача тем немає (рішення власника 02.12.2026). Та сама зміна теми живої сторінки — програмно,
+        # після довіреного натискання Shift: hadRecentInput має ту саму 500-мс семантику, що давав клік по перемикачу,
+        # тож «непровоковані» (відкладені) зсуви рахуються так само.
+        page.keyboard.press("Shift")
+        page.evaluate("t => { document.documentElement.dataset.theme = t }", alternate)
         page.wait_for_timeout(700)
         all_shifts = page.evaluate("window.__pbtVitals.shifts")
         induced = [e for e in all_shifts if e["start"] >= stamp]
