@@ -1348,8 +1348,8 @@
     /* Аудит 2 (D6): кліп героя (3–4 МБ) — лише після того, як браузер зафіксував LCP (постер і заголовок уже на екрані),
        або після першої дії відвідувача — що раніше; далі як і було — після load і простою. Без API LCP (Safari) — після load. */
     const afterLcp = fn => {
-      let done = false;
-      const go = () => { if (done) return; done = true; INPUTS.forEach(t => removeEventListener(t, go, true)); afterLoad(fn); };
+      let started = false;
+      const go = () => { if (started) return; started = true; INPUTS.forEach(t => removeEventListener(t, go, true)); afterLoad(fn); };
       const INPUTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'];
       INPUTS.forEach(t => addEventListener(t, go, { capture: true, passive: true, once: true }));
       if (!(window.PerformanceObserver && PerformanceObserver.supportedEntryTypes?.includes('largest-contentful-paint'))) return go();
