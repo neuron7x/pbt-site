@@ -1,0 +1,12 @@
+{
+  "name": "plainbud-mutation",
+  "private": true,
+  "description": "CI-only Stryker mutation testing of web/js kernels with node:test oracles. Never shipped to the site.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@stryker-mutator/core": "10.1.1"
+  }
+}
