@@ -84,7 +84,7 @@ def capture_viewport(browser, spec: tuple, theme: str) -> tuple[dict, list[dict]
     violations = []
     if theme == "precision":
         # Ініціалізація до першого inline script/CSS: перевіряємо справжній restore.
-        context.add_init_script("""try { localStorage.setItem('pbt-theme', 'precision'); } catch (_) {}""")
+        context.add_init_script("""try { localStorage.setItem('pbt-theme-preview', 'precision'); } catch (_) {}""")
     page = context.new_page()
     errors: list[str] = []
     page.on("pageerror", lambda err: errors.append(str(err)[:350]))

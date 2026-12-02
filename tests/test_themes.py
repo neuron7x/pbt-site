@@ -1,5 +1,6 @@
 """Issue #4: дві теми, збереження вибору й відсутність FOUC. Рішення власника 02.12.2026: публічного перемикача
-«Сталь/Графіт» немає (шапка й меню); тема відновлюється зі сховища 'pbt-theme' до першого кадру, код «Графіту» живий."""
+«Сталь/Графіт» немає (шапка й меню). Публічна тема одна — «Сталь»: старий ключ 'pbt-theme' (вибір через колишній
+перемикач) ігнорується й видаляється до першого кадру; «Графіт» живий лише як службовий перегляд 'pbt-theme-preview'."""
 import json
 from pathlib import Path
 
@@ -12,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def test_restore_precedes_stylesheets_and_csp_stays_hash_based(server):
     for file in ("index.html", "404.html"):
         html = (ROOT / "web" / file).read_text(encoding="utf-8")
-        assert "localStorage.getItem('pbt-theme')" in html
+        assert "localStorage.getItem('pbt-theme-preview')" in html
         assert html.index("dataset.theme") < html.index('rel="stylesheet"')
         assert "css/precision.css" not in html
     import urllib.request
@@ -46,14 +47,14 @@ def test_no_public_theme_switch_and_storage_restores_theme(page_factory, width, 
     assert page.evaluate("document.querySelector('meta[name=theme-color]').content") == "#040A16"
 
     use_theme(page, "precision")
-    assert page.evaluate("localStorage.getItem('pbt-theme')") == "precision"
+    assert page.evaluate("localStorage.getItem('pbt-theme-preview')") == "precision"
     assert page.evaluate("document.querySelector('meta[name=theme-color]').content") == "#101820"
     assert page.evaluate(absent)
     page.reload(wait_until="networkidle")
     assert page.evaluate("document.documentElement.dataset.theme") == "precision"
 
     use_theme(page, "sky")
-    assert page.evaluate("localStorage.getItem('pbt-theme')") == "sky"
+    assert page.evaluate("localStorage.getItem('pbt-theme-preview')") == "sky"
     assert page.evaluate("document.querySelector('meta[name=theme-color]').content") == "#040A16"
 
 
@@ -156,7 +157,7 @@ def test_prepaint_restores_storage_under_enforced_browser_csp(browser, server, t
     import json
     context = browser.new_context()
     try:
-        context.add_init_script("localStorage.setItem('pbt-theme', " + json.dumps(theme) + ");")
+        context.add_init_script("localStorage.setItem('pbt-theme-preview', " + json.dumps(theme) + ");")
         page = context.new_page()
         response = page.goto(server["base"] + path, wait_until="load")
         assert response.status == (200 if path == "/" else 404)
@@ -238,7 +239,7 @@ def test_other_tab_selection_does_not_shift_page_and_reload_restores_choice(pw, 
         csp = response.headers['content-security-policy']
         assert "script-src 'self' " in csp and "'sha256-" in csp
         assert "script-src 'self' 'unsafe-inline'" not in csp
-        first.evaluate("t => localStorage.setItem('pbt-theme', t)", initial)
+        first.evaluate("t => localStorage.setItem('pbt-theme-preview', t)", initial)
         first.reload(wait_until='networkidle')
         second.goto(server['base'] + '/', wait_until='networkidle')
         assert second.evaluate('document.documentElement.dataset.theme') == initial
@@ -247,14 +248,14 @@ def test_other_tab_selection_does_not_shift_page_and_reload_restores_choice(pw, 
           window.__storageSeen = false;
           window.__crossTabShifts = [];
           window.addEventListener('storage', e => {
-            if (e.key === 'pbt-theme') window.__storageSeen = true;
+            if (e.key === 'pbt-theme-preview') window.__storageSeen = true;
           });
           window.__hasLayoutShift = PerformanceObserver.supportedEntryTypes.includes('layout-shift');
           if (window.__hasLayoutShift) new PerformanceObserver(list => {
             for (const e of list.getEntries()) if (!e.hadRecentInput) window.__crossTabShifts.push(e.value);
           }).observe({type: 'layout-shift'});
         }""")
-        second.evaluate("t => localStorage.setItem('pbt-theme', t)", changed)   # інша вкладка змінює спільний вибір
+        second.evaluate("t => localStorage.setItem('pbt-theme-preview', t)", changed)   # інша вкладка змінює спільний вибір
         first.wait_for_function('() => window.__storageSeen === true')
         first.wait_for_timeout(700)
         if engine == 'chromium':
@@ -263,7 +264,7 @@ def test_other_tab_selection_does_not_shift_page_and_reload_restores_choice(pw, 
             shifts = first.evaluate('window.__crossTabShifts')
             assert not shifts, shifts
         assert first.evaluate('document.documentElement.dataset.theme') == initial
-        assert first.evaluate("localStorage.getItem('pbt-theme')") == changed
+        assert first.evaluate("localStorage.getItem('pbt-theme-preview')") == changed
         first.reload(wait_until='networkidle')
         assert first.evaluate('document.documentElement.dataset.theme') == changed
         assert first.evaluate("document.querySelector('meta[name=theme-color]').content") == (
@@ -278,3 +279,28 @@ def test_other_tab_selection_does_not_shift_page_and_reload_restores_choice(pw, 
     finally:
         context.close()
         browser.close()
+
+
+@pytest.mark.parametrize("path", ["/", "/missing-page"])
+def test_legacy_stored_graphite_renders_sky_and_forgets_the_old_key(browser, server, path):
+    """Дефект після прибирання перемикача: відвідувач зі збереженим 'pbt-theme'='precision' застрягав у «Графіті» без
+    шляху назад. Передмалювальний скрипт ігнорує старий ключ і видаляє його — тема «Сталь» уже на першому кадрі
+    (dataset і колір рядка браузера до таблиць стилів), без перемикання після завантаження."""
+    context = browser.new_context()
+    try:
+        context.add_init_script("if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); "
+                                "localStorage.setItem('pbt-theme', 'precision'); }")
+        page = context.new_page()
+        seen = []
+        page.on("console", lambda m: seen.append(m.text) if m.text.startswith("theme@dcl:") else None)
+        page.add_init_script("document.addEventListener('DOMContentLoaded', () => console.log('theme@dcl:' + document.documentElement.dataset.theme))")
+        response = page.goto(server["base"] + path, wait_until="load")
+        assert response.status == (200 if path == "/" else 404)
+        assert page.evaluate("document.documentElement.dataset.theme") == "sky"
+        assert page.evaluate("document.querySelector('meta[name=theme-color]').content") == "#040A16"
+        assert page.evaluate("localStorage.getItem('pbt-theme')") is None
+        assert seen == ["theme@dcl:sky"], seen
+        page.reload(wait_until="load")
+        assert page.evaluate("document.documentElement.dataset.theme") == "sky"
+    finally:
+        context.close()

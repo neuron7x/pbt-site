@@ -158,7 +158,7 @@
   const menuInertBefore = new Map();
   let lastY = scrollY, navHidden = false, returnFocus = null;
   const themeButtons = $$('[data-theme-choice]');
-  const THEME_KEY = 'pbt-theme';
+  const THEME_KEY = 'pbt-theme-preview';   // службовий перегляд «Графіту»; старий публічний ключ 'pbt-theme' видаляє передмалювальний скрипт
   function applyTheme(value, persist) {
     const next = value === 'precision' ? 'precision' : 'sky';
     if (doc.dataset.theme !== next) {

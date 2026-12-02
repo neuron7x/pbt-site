@@ -83,10 +83,10 @@ def page_factory(browser, server):
 
 def use_theme(page, theme):
     """Тема сторінки без публічного перемикача (рішення власника 02.12.2026: «Сталь/Графіт» прибрано з шапки й меню).
-    Той самий шлях, яким тема відновлюється для відвідувача: спільне сховище 'pbt-theme' → передмалювальний скрипт
-    до CSS. Якщо тема вже така — сторінку не перезавантажуємо (стан тесту не губиться)."""
+    Службовий ключ 'pbt-theme-preview' → передмалювальний скрипт до CSS (той самий шлях без мерехтіння). Старий публічний
+    ключ 'pbt-theme' скрипт ігнорує й видаляє, тож відвідувач, що колись обрав «Графіт», не застрягає в ньому. Якщо тема вже така — сторінку не перезавантажуємо (стан тесту не губиться)."""
     assert theme in ('sky', 'precision'), theme
-    page.evaluate("t => { try { localStorage.setItem('pbt-theme', t); } catch (_) {} }", theme)
+    page.evaluate("t => { try { localStorage.setItem('pbt-theme-preview', t); } catch (_) {} }", theme)
     if page.evaluate("document.documentElement.dataset.theme") != theme:
         page.reload(wait_until='networkidle')
         page.wait_for_timeout(600)

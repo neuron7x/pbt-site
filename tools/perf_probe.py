@@ -141,7 +141,7 @@ def mobile_context(browser):
 
 def theme_script(theme):
     return (
-        "localStorage.setItem('pbt-theme', " + json.dumps(theme) + ");"
+        "localStorage.setItem('pbt-theme-preview', " + json.dumps(theme) + ");"
         "Object.defineProperty(navigator, 'hardwareConcurrency',"
         "{configurable:true,value:8});\n"
     )

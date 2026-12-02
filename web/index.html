@@ -34,7 +34,7 @@ coarse=m('(pointer:coarse)')&&!m('(any-pointer:fine)'),
 p=(!coarse&&w>=1024&&w/h>=1.05)?'wide-fine':((coarse&&(w<760||h>w))||w<600)?'compact-touch':'medium-hybrid';
 d.classList.add('js');d.dataset.profile=p;
 d.dataset.quality=m('(prefers-reduced-motion: reduce)')?'static':((navigator.hardwareConcurrency||4)<=2||(navigator.connection&&navigator.connection.saveData))?'reduced':'full';
-var theme='sky';try{if(localStorage.getItem('pbt-theme')==='precision')theme='precision'}catch(_e){}
+var theme='sky';try{localStorage.removeItem('pbt-theme');if(localStorage.getItem('pbt-theme-preview')==='precision')theme='precision'}catch(_e){}
 try{if(localStorage.getItem('pbt-motion-paused')==='1')d.dataset.motion='paused'}catch(_e){}
 d.dataset.theme=theme;var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='precision'?'#101820':'#040A16';
 var font=document.getElementById('themeFontPreload');if(font)font.href='fonts/'+(theme==='precision'?'IBMPlexSans-600-cyrillic.woff2':'Tektur-var-cyrillic.woff2');
