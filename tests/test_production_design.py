@@ -56,3 +56,23 @@ def test_hero_title_words_have_no_transition_delay(page_factory):
     page = page_factory(1440, 900)
     delays = page.evaluate("[...document.querySelectorAll('#heroTitle .w')].map(w => getComputedStyle(w).transitionDelay)")
     assert delays and all(d == '0s' for d in delays), delays
+
+
+
+def test_hero_clip_is_requested_only_after_lcp_with_poster_first(page_factory):
+    """Аудит 2 (D6): кліп героя (до 3,8 МБ) не має конкурувати з першим екраном. Постер і preload=none у розмітці;
+    перший запит кліпу — не раніше першого запису LCP (браузер уже намалював найбільший елемент)."""
+    from pathlib import Path
+    html = (Path(__file__).resolve().parent.parent / 'web' / 'index.html').read_text(encoding='utf-8')
+    tag = html[html.index('<video class="hero__video"'):]
+    tag = tag[:tag.index('>')]
+    assert 'poster="media/video/hero-wide.webp"' in tag and 'preload="none"' in tag and ' src=' not in tag
+    page = page_factory(1440, 900)
+    page.wait_for_function("() => !!document.getElementById('heroVideo').currentSrc", timeout=10000)
+    timing = page.evaluate("""() => new Promise(done => new PerformanceObserver(list => {
+        const lcp = list.getEntries()[0].startTime;
+        const clip = performance.getEntriesByType('resource').filter(e => /media\\/video\\/hero-/.test(e.name) && !/\\.webp/.test(e.name));
+        done({lcp, clip: clip.map(e => e.startTime)});
+      }).observe({type: 'largest-contentful-paint', buffered: true}))""")
+    assert timing['clip'], timing
+    assert min(timing['clip']) >= timing['lcp'], timing

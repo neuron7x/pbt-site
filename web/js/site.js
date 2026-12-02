@@ -1345,6 +1345,17 @@
     /* відео героя — після load і першого простою: до того кадр тримає постер, а 3–5 МБ не конкурують зі шрифтами й скриптами */
     const afterLoad = fn => { const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 800 }) : setTimeout(fn, 1));
       document.readyState === 'complete' ? idle() : addEventListener('load', idle, { once: true }); };
+    /* Аудит 2 (D6): кліп героя (3–4 МБ) — лише після того, як браузер зафіксував LCP (постер і заголовок уже на екрані),
+       або після першої дії відвідувача — що раніше; далі як і було — після load і простою. Без API LCP (Safari) — після load. */
+    const afterLcp = fn => {
+      let done = false;
+      const go = () => { if (done) return; done = true; INPUTS.forEach(t => removeEventListener(t, go, true)); afterLoad(fn); };
+      const INPUTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'];
+      INPUTS.forEach(t => addEventListener(t, go, { capture: true, passive: true, once: true }));
+      if (!(window.PerformanceObserver && PerformanceObserver.supportedEntryTypes?.includes('largest-contentful-paint'))) return go();
+      const po = new PerformanceObserver(list => { if (list.getEntries().length) { po.disconnect(); go(); } });
+      po.observe({ type: 'largest-contentful-paint', buffered: true });
+    };
     /* анімація логотипа: один раз, після load. VP9 з альфою — Chrome/Edge/Firefox/Android; Safari альфу VP9 не показує
        (замість прозорості — чорне тло), тому там і в однофайловій збірці лишається статичний кадр. Перший кадр анімації = статичний. */
     const logo = $('.logo-hero'), lv = $('#logoAnim');
@@ -1361,7 +1372,7 @@
       syncHeroLogo = syncLogo;
       mediaSync.add(syncLogo); syncLogo();
     });
-    if (videoCapable() && hVideo) afterLoad(() => {
+    if (videoCapable() && hVideo) afterLcp(() => {
       /* WebKit (Safari) відхиляє ранні play() з NotAllowedError навіть для muted-відео (виміряно 08.10: відмови до ~1.46 с,
          play() о 1.5 с проходить). Точну умову не встановлено ⇒ повтор із наростаючою паузою, до 8 спроб, лише поки герой у кадрі. */
       let tries = 0, retry = 0, pending = false;
