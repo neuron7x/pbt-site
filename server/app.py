@@ -896,9 +896,11 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header('Cache-Control', 'no-cache')
         super().end_headers()
 
-    def send_json(self, code, obj):
+    def send_json(self, code, obj, headers=()):
         raw = json.dumps(obj, ensure_ascii=False).encode()
         self.send_response(code)
+        for name, value in headers:
+            self.send_header(name, value)
         self.send_header('Content-Type', 'application/json; charset=utf-8')
         self.send_header('Content-Length', str(len(raw)))
         self.send_header('Cache-Control', 'no-store')
@@ -973,7 +975,21 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(body)
         return True
 
+    def allowed_methods(self):
+        p = self.path.split('?')[0]
+        return 'POST' if p == '/api/lead' else 'GET, HEAD'
+
+    def method_not_allowed(self):
+        """RFC 9110 §15.5.6: метод відомий серверу, але не для цього ресурсу — 405 з Allow (раніше 501 або HTML-404).
+        Тіло запиту не читаємо — з'єднання закриваємо."""
+        self.close_connection = True
+        return self.send_json(405, {'ok': False, 'error': 'method'}, headers=[('Allow', self.allowed_methods())])
+
+    do_PUT = do_DELETE = do_PATCH = do_OPTIONS = method_not_allowed
+
     def do_GET(self):
+        if self.path.split('?')[0] == '/api/lead':
+            return self.method_not_allowed()
         if self.path.split('?')[0] == '/api/config':
             return self.send_json(200, public_config())
         if self.path.split('?')[0] == '/api/health':
@@ -983,6 +999,8 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_HEAD(self):
+        if self.path.split('?')[0] == '/api/lead':
+            return self.method_not_allowed()
         if self.path.split('?')[0] in ('/api/config', '/api/health'):
             return self.do_GET()
         if self.serve_gzip():
