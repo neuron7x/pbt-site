@@ -76,3 +76,24 @@ def test_hero_clip_is_requested_only_after_lcp_with_poster_first(page_factory):
       }).observe({type: 'largest-contentful-paint', buffered: true}))""")
     assert timing['clip'], timing
     assert min(timing['clip']) >= timing['lcp'], timing
+
+
+@pytest.mark.parametrize('w,h,mobile', [(820, 1180, True), (1440, 900, False)])
+def test_hidden_header_is_not_left_as_a_sliver_target(page_factory, w, h, mobile):
+    """Матриця станів PR #91: axe target-size (WCAG 2.2, 2.5.8) — після надсилання порожньої заявки шапка «Сталі»
+    виїжджає за верхній край, а лого-посилання лишалось ціллю 152×2,2 px. Тепер схована шапка — visibility:hidden
+    (після виїзду), і порушень target-size немає; при поверненні шапка знову видима."""
+    from pathlib import Path
+    page = page_factory(w, h, mobile=mobile, reduced=True, bypass_csp=True)
+    page.locator('#send').click()
+    page.evaluate("window.scrollBy(0, 400)")
+    page.wait_for_function("document.getElementById('nav').classList.contains('is-hidden')")
+    page.wait_for_timeout(700)
+    assert page.evaluate("getComputedStyle(document.getElementById('nav')).visibility") == 'hidden'
+    page.add_script_tag(path=str(Path(__file__).resolve().parent / 'vendor' / 'axe.min.js'))
+    bad = page.evaluate("""async () => (await axe.run(document, {runOnly: {type: 'rule', values: ['target-size']}}))
+      .violations.flatMap(v => v.nodes.map(n => n.target.join(' ')))""")
+    assert bad == [], bad
+    page.evaluate("window.scrollTo(0, 0)")
+    page.wait_for_function("!document.getElementById('nav').classList.contains('is-hidden')")
+    assert page.evaluate("getComputedStyle(document.getElementById('nav')).visibility") == 'visible'
