@@ -1730,3 +1730,8 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field label,.field .lab){font:600 14px/1.25 var(--f-b);letter-spacing:0;text-transform:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__cat,.unit__pass,.tile__group,.geo__pick span,.job__n){letter-spacing:.05em}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .tile__group{font-size:11px}
+/* «Документи партії»: на всю ширину сітки плиток (краї збігаються з плитками), заголовок ліворуч, текст праворуч */
+:is(:root[data-theme="sky"],:root:not([data-theme])) .mats__note{max-width:none;width:100%;margin:clamp(20px,2vw,28px) 0 0;padding:24px 28px;text-align:left;
+  grid-template-columns:minmax(200px,max-content) minmax(0,1fr);align-items:baseline;gap:8px 32px;font-size:16px;line-height:1.5;color:var(--r-sub)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .mats__note b{font:700 18px/1.3 var(--f-d);letter-spacing:-.01em;text-transform:none;color:var(--r-text)}
+@media (max-width:699px){:is(:root[data-theme="sky"],:root:not([data-theme])) .mats__note{grid-template-columns:1fr;padding:20px 22px}}
