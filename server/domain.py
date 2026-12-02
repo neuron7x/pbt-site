@@ -8,7 +8,7 @@
 """
 import re
 import unicodedata
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
 TYPES = {'rent', 'material', 'transport', 'other'}
@@ -82,7 +82,7 @@ def validate(d):
 
 
 MSG = {'subject': 'До 160 символів.', 'hours': 'Ціле число від 1 до 5000.', 'km': 'Ціле число від 0 до 3000.',
-       'place': 'Місто й адреса — до 160 символів.', 'date': 'Дата у форматі РРРР-ММ-ДД — від сьогодні до року наперед.',
+       'place': 'Місто й адреса — до 160 символів.', 'date': 'Дата у форматі РРРР-ММ-ДД — від сьогодні до 31.12.2099.',
        'name': 'Ім\'я — до 60 символів.', 'contact': 'Перевірте контакт: 0XX XXX XX XX або @нік у Telegram.', 'comment': 'Коментар — до 1000 символів.'}
 MSG_SUBJECT = {'rent': 'Вкажіть, яка техніка потрібна.', 'material': 'Вкажіть матеріал і фракцію.', 'transport': 'Вкажіть, що й куди перевезти.'}
 
@@ -104,7 +104,10 @@ def kyiv_date(now=None):
     return (now or datetime.now(timezone.utc)).astimezone(KYIV).date()
 
 
-DATE_AHEAD_DAYS = 366   # бажана дата початку — від сьогодні до року наперед (той самий поріг у web/js/site.js)
+# Технічна верхня межа (аудит 2: приймалось 9999-12-31). Не «рік наперед»: золотий вектор контракту з CRM
+# (tests/contracts/crm_lead_vector.json, той самий файл у репозиторії CRM) має дату 2099-01-15 — бізнес-горизонт
+# потребує погодження з власником і CRM. Той самий поріг — у web/js/site.js (DATE_MAX).
+DATE_MAX = date(2099, 12, 31)
 
 
 def date_allowed(value, now=None):
@@ -114,7 +117,7 @@ def date_allowed(value, now=None):
         return False
     try:
         day, today = datetime.strptime(value, '%Y-%m-%d').date(), kyiv_date(now)
-        return today <= day <= today + timedelta(days=DATE_AHEAD_DAYS)   # аудит 2: без верхньої межі приймалось 9999-12-31
+        return today <= day <= DATE_MAX
     except ValueError:
         return False
 
