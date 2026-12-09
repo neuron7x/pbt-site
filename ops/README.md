@@ -18,3 +18,9 @@ marker, і наступний tick таймера автоматично пов�
 за доступною пам’яттю і виміряним навантаженням; це не захист від усіх DoS.
 
 A second server on the same `LEAD_DB` refuses to start (`single_process_guard`), and restore holds the same kernel lock; a second concurrent backup exits 2. Measured sandbox limits, readiness, drills and rollback: `docs/ASSURANCE.md`.
+
+## Строк зберігання заявок (B7)
+
+`python3 ops/retention.py` — звіт; `--apply` — видалення. Строк — `LEAD_RETENTION_DAYS` (ціле ≥ 1, днів), затверджує власник.
+Без нього інструмент нічого не видаляє. Видаляються лише доставлені заявки (усі канали outbox у стані `delivered`),
+одна транзакція `BEGIN IMMEDIATE`, `PRAGMA secure_delete=ON`. Резервні копії містять видалене до ротації `BACKUP_KEEP`.
