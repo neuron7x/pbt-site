@@ -53,3 +53,19 @@ def test_every_section_heading_has_a_label_above_it():
     heads = re.findall(r'<div class="sec-head[^"]*">\s*(.*?)<h2', html, re.S)
     assert len(heads) == 7, len(heads)
     assert all(re.fullmatch(r'\s*<p class="eyebrow">[^<]+</p>\s*', h) for h in heads), heads
+
+
+@pytest.mark.parametrize('width,height', [(414, 896), (390, 844), (360, 780), (320, 640)])
+def test_phone_machine_card_shows_the_whole_frame_not_a_strip(page_factory, width, height):
+    """Власник 09.12.2026: на телефоні картка «затиснута», кадр техніки «не такий». Було: кадр 4:3 вписано в колонку
+    124 × 322 px (видно 28 % ширини фото). Тепер: кадр на всю ширину картки, пропорція ≥ 1,5 (16:10), кнопка
+    «Паспорт» — усередині кадру й займає ≤ 40 % його ширини (було 80 %; на 320 px — 35 %), без горизонтальної прокрутки."""
+    page = page_factory(width, height, mobile=True, reduced=True)
+    got = page.evaluate("""(() => { const u = document.querySelector('#park .unit'), f = u.querySelector('figure'), p = u.querySelector('.unit__pass');
+        const R = e => e.getBoundingClientRect(), ur = R(u), fr = R(f), pr = R(p);
+        return {uw: ur.width, fw: fr.width, fh: fr.height, pl: pr.left, pr: pr.right, pw: pr.width, fl: fr.left, frr: fr.right,
+                over: document.documentElement.scrollWidth - innerWidth} })()""")
+    assert got['fw'] >= got['uw'] - 4, got                       # кадр на всю ширину картки (рамка 1 px з боків)
+    assert got['fw'] / got['fh'] >= 1.5, got                      # видно машину, а не вузьку смужку
+    assert got['fl'] <= got['pl'] and got['pr'] <= got['frr'] and got['pw'] <= got['fw'] * .4, got
+    assert got['over'] <= 0, got
