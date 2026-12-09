@@ -69,11 +69,11 @@ def test_css_block_is_exactly_what_the_generator_writes():
 
 
 # кадри, кран, лого й темна підкладка відео — зміст, не інтерфейс; #website — прихована пастка ботів.
-# Гусениця з 02.12.2026 (рішення власника) — у синій гамі теми, тож тепер перевіряється, а не пропускається
-# Зірочка гусениці — нейтральна сталь за рішенням власника 09.12.2026 (без синього); її нейтральність стереже
-# tests/test_sprocket.py::test_sprocket_is_neutral_steel_without_blue_glow
+# Гусениця — фірмове золото логотипа й сира сталь за рішенням власника 09.12.2026 (вечір; скасовує синю гаму 02.12):
+# її кольори стереже tests/test_crawler_track.py::test_track_is_plainbud_gold_and_raw_steel_without_blue.
+# Зірочка — сталь із бронзою: tests/test_sprocket.py::test_sprocket_is_steel_with_bronze_hub_and_no_blue
 SKIP = ('#website,.hero__sky,video,img,picture,canvas,source,.gauge,.gauge *,.brand,.brand *,'
-        '.logo-hero,.logo-hero *,.s-cine .cine__stage,.s-cine .cine__stage *,.track__sprocket,.track__sprocket *')
+        '.logo-hero,.logo-hero *,.s-cine .cine__stage,.s-cine .cine__stage *,.track,.track *')
 
 # стан помилки форми: лише текст помилки й рамка поля з aria-invalid можуть бути червоними, і лише світлим коралом
 # (OKLab h 15…40°, C ≥ 0,08, L ≥ 0,7: --r-err #FF8F85 — L 0,768, C 0,137, h 26°); темний #B42318 (L 0,50) — порушення

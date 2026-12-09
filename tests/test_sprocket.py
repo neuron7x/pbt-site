@@ -1,4 +1,5 @@
 """Зірочка гусениці (tools/sprocket.py): кінематика, відтворюваність, нерухоме світло, видимість."""
+import math
 import re
 from pathlib import Path
 
@@ -26,7 +27,7 @@ def test_only_teeth_rotate_light_and_round_parts_stay_still(page_factory):
         document.getElementById('track').style.setProperty('--rot', '33deg');
         const sp = document.querySelector('.track__sprocket'), tr = e => getComputedStyle(e).transform;
         return { svg: tr(sp), rot: [...sp.querySelectorAll('.rot')].map(tr),
-                 still: [...sp.querySelectorAll('.spr-light, .spr-ao, .spr-rim, .spr-web, .spr-hub, .spr-cap')].map(tr) };
+                 still: [...sp.querySelectorAll('.spr-light, .spr-ao, .spr-rim, .spr-web, .spr-hub, .spr-cap, .spr-nip')].map(tr) };
     })()""")
     assert got['svg'] == 'none' and got['rot'] and all(t != 'none' for t in got['rot']), got
     assert all(t == 'none' for t in got['still']), got
@@ -38,9 +39,10 @@ def test_sprocket_is_whole_inside_the_viewport_at_the_top(page_factory):
     assert box[0] >= 0 and box[1] >= 28, box
 
 
-def test_sprocket_is_neutral_steel_without_blue_glow(page_factory):
-    """Рішення власника 09.12.2026: шестерня — нейтральна сталь, без синього світіння. Усі кольори зірочки
-    (заливки, обведення, зупинки градієнтів, тінь) мають хрому OKLab < 0,03 — сірі, не тоновані."""
+def test_sprocket_is_steel_with_bronze_hub_and_no_blue(page_factory):
+    """Рішення власника 09.12.2026: без синього світіння; увечері того ж дня — «сталева, бронзова, реалістична».
+    Кожен колір зірочки (заливки, обведення, зупинки градієнтів, тінь) — або сіра сталь (хрома OKLab < 0,03),
+    або тепла бронза/латунь (хрома ≥ 0,03, тон 55…100°). Синій сектор (215…295°) — ніде. Бронза справді присутня."""
     page = page_factory(reduced=True)
     colours = page.evaluate("""(() => {
         const sp = document.querySelector('.track__sprocket'), out = [];
@@ -61,7 +63,9 @@ def test_sprocket_is_neutral_steel_without_blue_glow(page_factory):
         s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
         a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
         bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
-        return (a * a + bb * bb) ** .5
+        return (a * a + bb * bb) ** .5, math.degrees(math.atan2(bb, a)) % 360
 
-    tinted = [c for c in colours if chroma(c) >= 0.03]
-    assert tinted == [], tinted
+    warm = [c for c in colours if chroma(c)[0] >= 0.03 and 55 <= chroma(c)[1] <= 100]
+    other = [c for c in colours if chroma(c)[0] >= 0.03 and not 55 <= chroma(c)[1] <= 100]
+    assert other == [], other
+    assert len(warm) >= 3, colours                       # кришка-бронза (3 зупинки) і латунна маслянка

@@ -7,6 +7,9 @@
 Тіло литої сталі: обід, заглиблене полотно, 9 болтів маточини (сегментна зірочка кріпиться до бортового
 редуктора), купол маточини. Обертається лише геометрія (<g class="rot">); світло — нерухоме
 (ключове зверху-зліва), тому відблиск не крутиться разом із колесом, як у справжнього металу.
+Матеріали (рішення власника 09.12.2026, вечір — «сталева, бронзова, реалістична»): зуби, обід і полотно — гартована
+сталь (темна, з відполірованими контактом вершинами); кришка підшипникового вузла маточини — бронза, у центрі —
+латунна маслянка: так зроблено справжні бортові вузли, і тепла бронза в'яже зірочку з золотою гусеницею.
 Вивід: python3 tools/sprocket.py → SVG-розмітка для web/index.html (між маркерами sprocket:begin/end).
 """
 from math import cos, sin, pi, radians
@@ -102,18 +105,18 @@ def svg():
     return (
         '<svg class="track__sprocket" viewBox="0 0 100 100" aria-hidden="true">'
         '<defs>'
-        + _lin('sprRim', '#C3CAD1', '#3A4148')       # опуклий обід
-        + _lin('sprWeb', '#262C33', '#5B636C')       # заглиблене полотно (світло з протилежного боку)
+        + _lin('sprRim', '#CDD3D8', '#30363C')       # опуклий обід
+        + _lin('sprWeb', '#1E2328', '#535A61')       # заглиблене полотно (світло з протилежного боку)
         + _lin('sprHub', '#B2BAC2', '#3F464E')       # фланець маточини
-        + '<radialGradient id="sprCap" cx="36%" cy="32%" r="70%"><stop offset="0" stop-color="#E9EDF1"/>'
-          '<stop offset=".55" stop-color="#7D868F"/><stop offset="1" stop-color="#2E343B"/></radialGradient>'
+        + '<radialGradient id="sprCap" cx="36%" cy="32%" r="70%"><stop offset="0" stop-color="#F3DDAE"/>'
+          '<stop offset=".5" stop-color="#B08A4E"/><stop offset="1" stop-color="#4E3519"/></radialGradient>'
         '<radialGradient id="sprKey" cx="30%" cy="24%" r="80%">'
         '<stop offset="0" stop-color="#FFFFFF" stop-opacity=".38"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity="0"/>'
         '<stop offset="1" stop-color="#000000" stop-opacity=".48"/></radialGradient>'
         # наліт мастила й бруду біля основи зубів: кільце — інваріантне до повороту, тому теж нерухоме
         f'<radialGradient id="sprAO" cx="50%" cy="50%" r="50%">'
         f'<stop offset="{(R_ROOT - 2) / 50:.3f}" stop-color="#000000" stop-opacity="0"/>'
-        f'<stop offset="{(R_ROOT + 2.5) / 50:.3f}" stop-color="#000000" stop-opacity=".55"/>'
+        f'<stop offset="{(R_ROOT + 2.5) / 50:.3f}" stop-color="#1E1407" stop-opacity=".6"/>'      # тепла кірка мастила
         f'<stop offset="{(R_ROOT + 7) / 50:.3f}" stop-color="#000000" stop-opacity="0"/></radialGradient>'
         f'<path id="sprShape" d="{tooth_path()}"/>{bolt()}'
         '<mask id="sprMask" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">'
@@ -128,6 +131,10 @@ def svg():
         f'<g class="rot">{joints()}{bolts()}</g>'
         f'<circle class="spr-hub" vector-effect="non-scaling-stroke" cx="{C}" cy="{C}" r="15" fill="url(#sprHub)"/>'
         f'<circle class="spr-cap" vector-effect="non-scaling-stroke" cx="{C}" cy="{C}" r="8" fill="url(#sprCap)"/>'
+        # нерухомий відблиск на ободі зверху-зліва (дуга 100° з 2π·(R_ROOT−1)) і латунна маслянка в центрі кришки
+        f'<circle class="spr-spec" cx="{C}" cy="{C}" r="{R_ROOT - 2.5}" pathLength="360" stroke-dasharray="100 260" '
+        f'transform="rotate(-160 {C} {C})"/>'
+        f'<circle class="spr-nip" cx="{C}" cy="{C}" r="2.4"/>'
         '</svg>')
 
 
