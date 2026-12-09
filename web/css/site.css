@@ -1693,6 +1693,13 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.job__go,.unit__pass):active{transform:translateY(1px)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.job__go,.unit__pass):is(:disabled,[aria-disabled=true]){opacity:.5;cursor:not-allowed;transform:none;filter:saturate(.4)}
 @media (max-width:559px){:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .row{display:grid;grid-template-columns:minmax(0,1fr);width:100%}:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .row .btn{width:100%}}
+/* токени (ітерація 6): три ролі тексту — #FFFFFF (основний), --r-sub (другорядний), --r-accent-hi (акцент);
+   одна лінія рамки --v-edge і одна внутрішня підсвітка верхньої грані замість близьких відтінків */
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.hero__lead,.cine__l,.reel figcaption span,.act__note,.request-steps p,.request-faq p){color:#FFFFFF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.hero__stats span,.cine__note,.unit__purpose,.unit__specs,.foot__credits,.foot__credits :is(a,summary,li),.foot__legal,.foot__legal :is(a,span)){color:var(--r-sub)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn--ghost,.on-light .btn--ghost,.hero .btn--ghost,.chip,.unit__pass){box-shadow:inset 0 0 0 1px var(--v-edge)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field :is(input,select,textarea),.calc__out){box-shadow:inset 0 1px 0 rgba(214,228,255,.14)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .form{box-shadow:0 0 0 1px var(--v-edge),0 40px 80px -36px rgba(2,7,22,.85)}
 /* шов зрізу і фокус (аудит 2); одна лінія рамки для всіх обведених карток — --v-edge (ітерація 3) */
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.request-faq details,.geo__list li:not(.home),.form,.geo__base,.mats__note,.channels a,.btn--ghost){border-color:var(--v-edge)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.calc,.form,.fact,.mats__note,.geo__base,.request-faq details,.channels a){position:relative}
