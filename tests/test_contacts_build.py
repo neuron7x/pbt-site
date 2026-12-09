@@ -14,12 +14,14 @@ import pytest
 import tools.contacts_build as contacts_build        # прямий імпорт нового модуля: на базі без нього тести «заблоковані новим модулем»
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ('config/business.json', 'web/index.html', 'tools/contacts_build.py')
+FILES = ('config/business.json', 'web/index.html', 'web/robots.txt', 'tools/contacts_build.py')
 
 
 def _tree(tmp_path):
     tree = tmp_path / 'tree'
     for rel in FILES:
+        if not (ROOT / rel).is_file():                   # robots.txt з'явився разом із доменною логікою; без нього збірник сам вирішує, що писати
+            continue
         (tree / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / rel, tree / rel)
     return tree
@@ -78,13 +80,14 @@ def test_changing_the_phone_in_one_file_changes_every_occurrence(tmp_path):
 
 def test_changing_the_email_and_identity_reaches_markup_and_json_ld(tmp_path):
     tree = _tree(tmp_path)
-    _business(tree, lambda d: (d['contacts'].update(email='office@example.org'), d.update(edrpou='00000001', address='01001, м. Київ, вул. Перша, буд. 1', city='Київ')))
+    _business(tree, lambda d: (d['contacts'].update(email='office@example.org'), d.update(edrpou='00000001', address='01001, м. Київ, вул. Перша, буд. 1', city='Київ', region='Київська область')))
     assert _run(tree, '--write').returncode == 0
     after = _html(tree)
     ld = _json_ld(after)
     assert 'plainbud@gmail.com' not in after and after.count('office@example.org') >= 7
     assert ld['email'] == 'office@example.org' and ld['identifier']['value'] == '00000001'
-    assert ld['address'] == {'@type': 'PostalAddress', 'streetAddress': 'вул. Перша, буд. 1', 'addressLocality': 'Київ', 'postalCode': '01001', 'addressCountry': 'UA'}
+    assert ld['address'] == {'@type': 'PostalAddress', 'streetAddress': 'вул. Перша, буд. 1', 'addressLocality': 'Київ', 'postalCode': '01001', 'addressCountry': 'UA',
+                             'addressRegion': 'Київська область'}   # аудит 2: регіон теж із джерела
     assert after.count('01001, м. Київ, вул. Перша, буд. 1') == 3 and 'ЄДРПОУ 00000001' in after
 
 
@@ -142,3 +145,55 @@ def test_malformed_phone_or_address_is_rejected(tmp_path):
         _business(tree, change)
         result = _run(tree, '--write')
         assert result.returncode == 1 and word in result.stderr, result.stderr
+
+
+
+def test_without_a_domain_nothing_is_invented(tmp_path):
+    """Аудит 2 (D3, D4): url = null → без canonical, og:url, sitemap і url/logo/image у JSON-LD; robots.txt без Sitemap;
+    години й соцмережі null → без openingHours і sameAs. Поля, що є в конфігу, — у JSON-LD."""
+    tree = _tree(tmp_path)
+    assert _run(tree, '--check').returncode == 0
+    text = _html(tree)
+    assert 'rel="canonical"' not in text and 'og:url' not in text
+    assert '<meta property="og:image" content="media/logo/og-plainbud.jpg">' in text
+    robots = (tree / 'web/robots.txt').read_text(encoding='utf-8')
+    assert robots == 'User-agent: *\nDisallow: /api/\n' and not (tree / 'web/sitemap.xml').exists()
+    ld = _json_ld(text)
+    assert ld['legalName'] == 'ТОВ «ПЛЕЙНБУД»' and ld['address']['addressRegion'] == 'Полтавська область'
+    assert not {'url', 'logo', 'image', 'sameAs', 'openingHours', 'openingHoursSpecification'} & set(ld)
+
+
+def test_a_configured_domain_reaches_canonical_og_robots_sitemap_and_json_ld(tmp_path):
+    tree = _tree(tmp_path)
+    _business(tree, lambda d: (d.update(url='https://plainbud.example'), d['contacts'].update(instagram='https://instagram.com/x')))
+    assert _run(tree, '--check').returncode == 1                         # розмітка відстала від нового url — помилка
+    assert _run(tree, '--write').returncode == 0 and _run(tree, '--check').returncode == 0
+    text = _html(tree)
+    assert '<link rel="canonical" href="https://plainbud.example/">' in text
+    assert '<meta property="og:url" content="https://plainbud.example/">' in text
+    assert '<meta property="og:image" content="https://plainbud.example/media/logo/og-plainbud.jpg">' in text
+    assert (tree / 'web/robots.txt').read_text(encoding='utf-8').endswith('Sitemap: https://plainbud.example/sitemap.xml\n')
+    assert '<loc>https://plainbud.example/</loc>' in (tree / 'web/sitemap.xml').read_text(encoding='utf-8')
+    ld = _json_ld(text)
+    assert ld['url'] == 'https://plainbud.example/' and ld['logo'] == 'https://plainbud.example/media/logo/plainbud-logo.png'
+    assert ld['sameAs'] == ['https://instagram.com/x']
+    _business(tree, lambda d: d.update(url=None))                        # домен прибрали — sitemap зникає
+    assert _run(tree, '--write').returncode == 0 and not (tree / 'web/sitemap.xml').exists()
+
+
+@pytest.mark.parametrize('bad', ['http://plainbud.example', 'https://plainbud.example/path', 'plainbud.example', 42])
+def test_a_malformed_domain_fails_closed(tmp_path, bad):
+    tree = _tree(tmp_path)
+    _business(tree, lambda d: d.update(url=bad))
+    run = _run(tree, '--check')
+    assert run.returncode == 1 and 'url' in run.stderr
+
+
+def test_robots_is_served_and_sitemap_is_absent_without_a_domain(server):
+    import urllib.error, urllib.request
+    with urllib.request.urlopen(server['base'] + '/robots.txt') as r:
+        assert r.status == 200 and r.headers['Content-Type'].startswith('text/plain')
+        assert r.read().decode() == (ROOT / 'web/robots.txt').read_text(encoding='utf-8')
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(server['base'] + '/sitemap.xml')
+    assert e.value.code == 404

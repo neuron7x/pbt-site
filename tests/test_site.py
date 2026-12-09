@@ -2,6 +2,7 @@
 import json, re, sqlite3
 from pathlib import Path
 import pytest
+from conftest import use_theme
 
 ROOT = Path(__file__).resolve().parent.parent
 VIEWPORTS = [(1440, 900, False), (820, 1180, True), (390, 844, True)]
@@ -100,7 +101,7 @@ def test_lead_form_shows_field_errors_before_sending(page_factory):
 
 def test_hero_video_plays_and_scene_dives(page_factory):
     pg = page_factory()
-    assert pg.get_attribute('#heroVideo', 'poster').endswith('hero-wide.webp')
+    assert pg.get_attribute('#heroVideo', 'poster').split('?v=')[0].endswith('hero-wide.webp')   # ?v= — версія вмісту
     pg.wait_for_function('() => { const v = document.getElementById("heroVideo"); return v.currentSrc && v.currentSrc.includes("hero-wide") && v.readyState >= 2 && !v.paused; }', timeout=15000)
     assert pg.evaluate('document.querySelector("#hero").classList.contains("is-lit")')
     # Кожне слово короткого заголовка зберігає окрему анімацію появи.
@@ -261,7 +262,7 @@ def test_hero_lead_contrast_across_video_frames(page_factory, w, h, mobile, them
     from PIL import Image
     pg = page_factory(w, h, mobile=mobile)
     if theme == 'precision':
-        pg.locator('[data-theme-choice="precision"]').click()
+        use_theme(pg, 'precision')
     pg.wait_for_timeout(1500)                                         # слова заголовка й підзаголовок з'являються по черзі
     fg = _lum([float(x) for x in re.findall(r'[\d.]+', pg.evaluate("getComputedStyle(document.querySelector('.hero__lead')).color"))[:3]])
     pg.add_style_tag(content='.hero__lead{color:transparent!important;text-shadow:none!important}')

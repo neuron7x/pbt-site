@@ -32,7 +32,9 @@ def test_material_intake_rejects_blank_and_submits_only_from_the_lead(page_facto
     prefix = "Щебінь 5–20 для дороги. "
     boundary_task = prefix + "а" * (160 - len(prefix))
     place = "Решетилівка, склад"
-    date = "2099-04-02"
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    date = (datetime.now(ZoneInfo("Europe/Kyiv")).date() + timedelta(days=40)).isoformat()   # у межах горизонту року
     detail = "12 т, розвантаження зліва"
     task.fill(boundary_task)
     intake.locator("#cPlace").fill(place)

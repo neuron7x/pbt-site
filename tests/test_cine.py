@@ -193,3 +193,20 @@ def test_desktop_keeps_full_chroma_webm_when_smooth(page_factory):
     pg = page_factory(1440, 900)
     got = _cine_source(pg, 'voda')
     assert got['codec'] == 'vp9-444' and got['src'].endswith('voda-w.webm'), got
+
+
+@pytest.mark.parametrize('theme', ['sky', 'precision'])
+@pytest.mark.parametrize('w,h,mobile', [(820, 1180, True), (1440, 900, False)])
+def test_static_poster_grid_keeps_words_and_captions_inside_their_column(page_factory, theme, w, h, mobile):
+    """Матриця станів PR #91: без руху «Масштаб» — сітка постерів у дві колонки; «Демонтаж» і його підпис виходили за
+    правий край в'юпорта (820, 1440), «Вантаж» заходив на сусідню «Вода» на 1,6 px. Тепер кожне слово й підпис —
+    у межах своєї колонки й екрана."""
+    from conftest import use_theme
+    pg = page_factory(w, h, mobile=mobile, reduced=True)
+    use_theme(pg, theme)
+    out = pg.evaluate("""() => { const bad = [];
+      document.querySelectorAll('.cine__w, .cine__l').forEach(e => { const r = e.getBoundingClientRect(), c = e.closest('.cine__ch').getBoundingClientRect();
+        if (r.width === 0) bad.push('hidden ' + e.textContent.slice(0, 12));
+        if (r.left < c.left - .5 || r.right > c.right + .5 || r.right > innerWidth || r.left < 0) bad.push(e.textContent.slice(0, 12)); });
+      return {pinned: document.querySelector('.s-cine').classList.contains('is-pinned'), bad, scroll: document.documentElement.scrollWidth}; }""")
+    assert out['pinned'] is False and out['bad'] == [] and out['scroll'] == w, out

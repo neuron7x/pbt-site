@@ -6,9 +6,9 @@
 <title>Сторінки немає — ПЛЕЙНБУД</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#040A16">
-<link rel="icon" href="/media/logo/favicon.png" type="image/png">
+<link rel="icon" href="/media/logo/favicon.png?v=14dc4ab3fddc" type="image/png">
 <script>/* Тема до CSS. Без мережі, трекерів і припущення про доступність Storage. */
-(function(d){var t='sky';try{if(localStorage.getItem('pbt-theme')==='precision')t='precision'}catch(_e){}d.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='precision'?'#101820':'#040A16'})(document.documentElement)
+(function(d){var t='sky';try{localStorage.removeItem('pbt-theme');if(localStorage.getItem('pbt-theme-preview')==='precision')t='precision'}catch(_e){}d.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='precision'?'#101820':'#040A16'})(document.documentElement)
 </script>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/site.css">
@@ -17,7 +17,7 @@
 <main class="sec sec--deep" style="min-height:100vh;display:grid;place-items:center">
   <div class="wrap" style="display:grid;gap:22px;max-width:720px">
     <p class="eyebrow">404</p>
-    <h2>Тут сухо —<span>сторінки немає</span></h2>
+    <h1>Тут сухо —<span>сторінки немає</span></h1>
     <p class="lead">Адреса застаріла або набрана з помилкою. Техніка, ціни й заявка — на головній.</p>
     <p class="row"><a class="btn" href="/">На головну</a><a class="btn btn--ghost" href="/#zapyt">Залишити заявку</a></p>
   </div>

@@ -172,3 +172,42 @@ for commit in (False, True):
     done = subprocess.run([sys.executable, '-c', script], cwd=ROOT, env=env,
                           capture_output=True, text=True, timeout=10, check=False)
     assert done.returncode == 0, done.stdout + done.stderr
+
+
+def test_health_flood_probes_storage_once_per_ttl_not_per_request(tmp_path):
+    """Аудит 2 (D2): 64 паралельні GET /api/health — одна перевірка SQLite під _db_lock, а не 64 (інакше флуд health
+    ставить у чергу прийом заявок). Після TTL перевірка знову справжня."""
+    script = r"""
+import importlib.util, threading
+from pathlib import Path
+spec = importlib.util.spec_from_file_location('pbt_health_probe', Path('server/app.py'))
+app = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(app)
+opened, real_db = [0], app.db
+def counting_db(*a, **k):
+    opened[0] += 1
+    return real_db(*a, **k)
+app.db = counting_db
+app._schema_ok.set()
+now = [1000.0]
+app.time.monotonic = lambda: now[0]
+answers = []
+class Fake:
+    def send_json(self, code, body): answers.append((code, body['ok']))
+probe = Fake(); probe._probe_health = lambda: app.Handler._probe_health(probe)
+barrier = threading.Barrier(64)
+def hit():
+    barrier.wait(); app.Handler.health(probe)
+threads = [threading.Thread(target=hit) for _ in range(64)]
+[t.start() for t in threads]; [t.join() for t in threads]
+assert len(answers) == 64 and len(set(answers)) == 1, set(answers)
+assert opened[0] == 1, opened[0]
+now[0] += app.HEALTH_TTL_S + 0.01
+app.Handler.health(probe)
+assert opened[0] == 2, opened[0]
+"""
+    env = {**os.environ, 'LEAD_DB': str(tmp_path / 'health.db'), 'PBT_DATA_DIR': str(tmp_path),
+           'IP_HASH_SALT': 'isolated-test', 'HEALTH_MIN_FREE_MB': '0', 'PYTHONDONTWRITEBYTECODE': '1'}
+    done = subprocess.run([sys.executable, '-c', script], cwd=ROOT, env=env,
+                          capture_output=True, text=True, timeout=20, check=False)
+    assert done.returncode == 0, done.stdout + done.stderr

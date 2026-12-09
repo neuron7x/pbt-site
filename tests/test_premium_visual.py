@@ -2,6 +2,7 @@
 import re
 
 import pytest
+from conftest import use_theme
 
 
 def luminance(rgb):
@@ -24,7 +25,7 @@ def test_contrast_oracle_rejects_previous_dark_on_deep_pairs():
 @pytest.mark.parametrize('theme', ['sky', 'precision'])
 def test_request_content_contrast_on_every_gradient_stop(page_factory, theme):
     page = page_factory(reduced=True)
-    page.locator(f'[data-theme-choice="{theme}"]').click()
+    use_theme(page, theme)
     page.locator('.request-faq summary').first.click()
     samples = page.evaluate("""() => {
       const gradient = getComputedStyle(document.querySelector('#zapyt')).backgroundImage;
@@ -45,7 +46,7 @@ def test_request_content_contrast_on_every_gradient_stop(page_factory, theme):
 def test_static_mobile_hero_content_is_not_clipped(page_factory, theme, width):
     """overflow-x:clip маскує дефект від перевірки scrollWidth."""
     page = page_factory(width, 844, mobile=True, reduced=True)
-    page.locator(f'[data-theme-choice="{theme}"]').click()
+    use_theme(page, theme)
     boxes = page.locator('#heroCenter .logo-hero,#heroTitle,#heroTitle .line,'
                          '#heroCenter .hero__lead,#heroCenter .btn,#heroCenter .hero__stats').evaluate_all("""els =>
       els.map(el => ({name: el.className || el.id, box: el.getBoundingClientRect().toJSON()}))

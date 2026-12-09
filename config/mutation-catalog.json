@@ -152,8 +152,8 @@
    "edits": [
     {
      "file": "web/js/site.js",
-     "find": "return v >= kyivToday() ? v : null;",
-     "replace": "return d >= new Date(new Date().setHours(0,0,0,0)) ? v : null;"
+     "find": "return v >= kyivToday() && v <= kyivLastDate() ? v : null;",
+     "replace": "return d >= new Date(new Date().setHours(0,0,0,0)) && v <= kyivLastDate() ? v : null;"
     }
    ],
    "oracle": [

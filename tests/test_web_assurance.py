@@ -29,7 +29,7 @@ FOCUS_STATE = """() => {
 
 def _context(browser, theme, profile, **extra):
     ctx = browser.new_context(reduced_motion='reduce', **profile, **extra)
-    ctx.add_init_script(f"try {{ localStorage.setItem('pbt-theme', '{theme}'); }} catch (_) {{}}")
+    ctx.add_init_script(f"try {{ localStorage.setItem('pbt-theme-preview', '{theme}'); }} catch (_) {{}}")
     return ctx
 
 
@@ -117,7 +117,7 @@ def test_late_fonts_do_not_shift_layout_beyond_cls_budget(browser, server, theme
         import time
         time.sleep(.5)
         route.continue_()
-    page.route('**/fonts/*.woff2', slow_font)
+    page.route('**/fonts/*.woff2*', slow_font)   # *: версія вмісту ?v= (tools/asset_version.py)
     try:
         page.goto(server['base'], wait_until='load')
         page.wait_for_timeout(1200)
@@ -129,7 +129,7 @@ def test_late_fonts_do_not_shift_layout_beyond_cls_budget(browser, server, theme
 
 def _measure(browser, server, theme, profile, save_data=False):
     ctx = browser.new_context(**profile)
-    ctx.add_init_script(f"try {{ localStorage.setItem('pbt-theme', '{theme}'); }} catch (_) {{}}"
+    ctx.add_init_script(f"try {{ localStorage.setItem('pbt-theme-preview', '{theme}'); }} catch (_) {{}}"
                         "Object.defineProperty(navigator, 'hardwareConcurrency', {configurable: true, value: 8});")
     if save_data:
         ctx.add_init_script("Object.defineProperty(navigator, 'connection', {configurable: true, value: {saveData: true, effectiveType: '4g'}});")
