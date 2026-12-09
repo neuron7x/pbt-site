@@ -3,6 +3,9 @@
 Сторож тримає три властивості: заголовки — Tektur 900 з трафаретним прорізом на 40 % висоти великої літери
 (як SLOT_Y у знаку); лінії через перший екран немає; кути карток і кнопок зрізані 45°.
 """
+import re
+from pathlib import Path
+
 import tools.logo as logo
 
 CENTER_EM = .8 - .4 * .7          # Tektur: базова лінія .8em у рядку .9em, проріз на 40 % від cap 700/1000
@@ -11,6 +14,13 @@ CENTER_EM = .8 - .4 * .7          # Tektur: базова лінія .8em у ря
 def test_slot_in_css_matches_the_logo_construction():
     assert logo.SLOT_Y == .40 * logo.CAP
     assert abs(CENTER_EM - .52) < 1e-9
+    # межі прорізу в site.css виведені з тієї ж конструкції: рядок .9em, товщина .04em, центр CENTER_EM
+    css = (Path(__file__).resolve().parent.parent / 'web' / 'css' / 'site.css').read_text(encoding='utf-8')
+    lh, slot = .9, .04
+    for name, edge in (('--st-cut-a', CENTER_EM - slot / 2), ('--st-cut-b', CENTER_EM + slot / 2)):
+        m = re.search(name + r':([\d.]+)%', css)
+        assert m and abs(float(m[1]) - edge / lh * 100) < .01, (name, m and m[1])
+    assert re.search(r'--st-lh:' + str(lh) .lstrip('0') + r'\b', css)
 
 
 def test_headings_carry_the_stencil_slot_and_the_wordmark_face(page_factory):
