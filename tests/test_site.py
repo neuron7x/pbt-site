@@ -2,7 +2,7 @@
 import json, re, sqlite3
 from pathlib import Path
 import pytest
-from conftest import use_theme
+from conftest import use_theme, inject_css
 
 ROOT = Path(__file__).resolve().parent.parent
 VIEWPORTS = [(1440, 900, False), (820, 1180, True), (390, 844, True)]
@@ -202,7 +202,7 @@ def test_axe_wcag22aa_zero_violations(page_factory, w, h, mobile):
     pg.add_script_tag(path=str(ROOT / 'tests' / 'vendor' / 'axe.min.js'))
     # контраст міряємо в стані спокою: поява .rv (opacity/transform) посеред переходу давала хибні color-contrast
     # на .job:nth-child(5) у 3 з 6 прогонів навіть на main (07.10) — це гонка з анімацією, не дефект кольору
-    pg.add_style_tag(content='*,*::before,*::after{transition:none!important;animation:none!important}')
+    inject_css(pg, '*,*::before,*::after{transition:none!important;animation:none!important}')
     pg.evaluate("document.querySelectorAll('.rv').forEach(el => el.classList.add('is-in'))")
     pg.wait_for_timeout(50)
     res = pg.evaluate('axe.run(document, {runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}})')
@@ -265,7 +265,7 @@ def test_hero_lead_contrast_across_video_frames(page_factory, w, h, mobile, them
         use_theme(pg, 'precision')
     pg.wait_for_timeout(1500)                                         # слова заголовка й підзаголовок з'являються по черзі
     fg = _lum([float(x) for x in re.findall(r'[\d.]+', pg.evaluate("getComputedStyle(document.querySelector('.hero__lead')).color"))[:3]])
-    pg.add_style_tag(content='.hero__lead{color:transparent!important;text-shadow:none!important}')
+    inject_css(pg, '.hero__lead{color:transparent!important;text-shadow:none!important}')
     worst, seeks, frames = [], [], set()
     for k in range(10):
         ok = pg.evaluate(f"""async () => {{ const v = document.getElementById('heroVideo'), to = ms => new Promise(r => setTimeout(r, ms));

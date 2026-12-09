@@ -2,7 +2,7 @@
 import re
 
 import pytest
-from conftest import use_theme
+from conftest import use_theme, inject_css
 
 
 def contrast(a, b):
@@ -106,7 +106,7 @@ def test_catalog_cards_remain_readable_and_actionable_on_small_screens(page_fact
 def test_user_text_spacing_override_preserves_content(page_factory, theme, width):
     page = page_factory(w=width, h=844, mobile=True, reduced=True, bypass_csp=True)
     use_theme(page, theme)
-    page.add_style_tag(content='* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; }')
+    inject_css(page, '* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; }')
     problems = page.evaluate('''() => {
       const errors = [];
       if (document.documentElement.scrollWidth > innerWidth + 1) errors.push('document horizontal overflow');
@@ -155,7 +155,7 @@ def test_text_spacing_in_moving_hero_preserves_access(page_factory, theme, width
     page = page_factory(w=width, h=height, mobile=True, reduced=False, bypass_csp=True)
     use_theme(page, theme)
     if spacing:
-        page.add_style_tag(content='* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }')
+        inject_css(page, '* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }')
     page.wait_for_timeout(1300)
     problem = page.evaluate('''() => {
       const box = s => document.querySelector(s).getBoundingClientRect();
@@ -181,7 +181,7 @@ def test_landscape_motion_control_text_fits_without_covering_hero(page_factory, 
     page = page_factory(w=width, h=height, mobile=True, reduced=False, bypass_csp=True)
     use_theme(page, theme)
     if spacing:
-        page.add_style_tag(content='* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }')
+        inject_css(page, '* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }')
     page.wait_for_timeout(1300)
     problems = page.locator('#motionToggle').evaluate('''button => {
       const problems = [], rect = button.getBoundingClientRect();

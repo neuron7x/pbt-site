@@ -81,6 +81,14 @@ def page_factory(browser, server):
         c.close()
 
 
+def inject_css(page, css):
+    """Тестовий CSS без вбудованого <style>: CSP сайту — style-src 'self' без 'unsafe-inline', тож add_style_tag блокується.
+    Сконструйована таблиця (CSSOM, adoptedStyleSheets) під style-src не підпадає і стає після таблиць документа —
+    перекриття те саме, що в доданого в кінець <style>."""
+    page.evaluate("""css => { const s = new CSSStyleSheet(); s.replaceSync(css);
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; }""", css)
+
+
 def use_theme(page, theme):
     """Тема сторінки без публічного перемикача (рішення власника 02.12.2026: «Сталь/Графіт» прибрано з шапки й меню).
     Службовий ключ 'pbt-theme-preview' → передмалювальний скрипт до CSS (той самий шлях без мерехтіння). Старий публічний

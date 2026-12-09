@@ -11,7 +11,7 @@
 ```
 Python 3.10+, без залежностей (stdlib). Фронтенд — статика (`web/`), API заявок — `server/app.py`
 (успадковано з проєкту ЛЮБЕ АВТО того ж автора: JSON-only, перевірка Origin, honeypot, rate limit, `Idempotency-Key`,
-SQLite-outbox із повторами доставки в Telegram/вебхук, безпекові заголовки, CSP без `unsafe-inline` для скриптів).
+SQLite-outbox із повторами доставки в Telegram/вебхук, безпекові заголовки, CSP без `unsafe-inline` для скриптів і стилів).
 
 ## Тести
 ```bash

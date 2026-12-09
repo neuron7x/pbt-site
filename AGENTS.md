@@ -39,7 +39,7 @@
 | Продуктивність (мобільний, 4G) | Core Web Vitals «добре»: LCP ≤ 2,5 с, INP ≤ 200 мс, CLS ≤ 0,1 | Lighthouse / PageSpeed, результат у PR |
 | Рух | усе вимикається `prefers-reduced-motion` і `data-quality=static` | тести |
 | Мова | український правопис 2019; ціни — «грн», ПДВ названо явно | рецензія тексту |
-| Безпека | заголовки безпеки, CSP без `unsafe-inline` для скриптів, Origin-перевірка, honeypot, rate limit, `Idempotency-Key` | `make test-api` |
+| Безпека | заголовки безпеки, CSP без `unsafe-inline` для скриптів і стилів, Origin-перевірка, honeypot, rate limit, `Idempotency-Key` | `make test-api` |
 | SEO | валідний JSON-LD (`LocalBusiness`) з `config/business.json`, `lang="uk"`, мета-описи | тести/валідатор |
 
 ## 5. Дизайн

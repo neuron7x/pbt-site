@@ -4,6 +4,7 @@
 `<колір> 1px, transparent 1px` (сітка, повтор фону). Прозорі шари-заповнювачі дозволені.
 """
 import re
+from conftest import inject_css
 
 GRID = re.compile(r'(rgba?\([^)]*\)) 1px, (?:transparent|rgba\(0, 0, 0, 0\)) 1px')
 
@@ -37,7 +38,7 @@ def test_scanner_sees_a_grid_when_one_is_injected(browser, server):
     page = ctx.new_page()
     try:
         page.goto(server['base'], wait_until='networkidle')
-        page.add_style_tag(content='main{background-image:linear-gradient(rgba(31,98,214,.07) 1px,transparent 1px)}')
+        inject_css(page, 'main{background-image:linear-gradient(rgba(31,98,214,.07) 1px,transparent 1px)}')
         found = [m.group(1) for _, bi in page.evaluate(SCAN) for m in GRID.finditer(bi) if _visible(m.group(1))]
         assert found
     finally:
