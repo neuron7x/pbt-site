@@ -1,0 +1,13 @@
+# server/app.py keeps server.log open (logging.FileHandler, O_APPEND), so copytruncate.
+# delaycompress keeps server.log.1 plain: ops/restore.py --log can read the newest rotated generation
+# when the current file has no "lead stored id=N" yet. Lines carry only keyed IP pseudonyms (no raw IP).
+/var/lib/private/pbt-site/server.log {
+	weekly
+	rotate 5
+	maxsize 50M
+	missingok
+	notifempty
+	copytruncate
+	compress
+	delaycompress
+}
