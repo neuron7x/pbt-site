@@ -19,6 +19,7 @@
 | Строк зберігання (B7) | `pbt-site-retention.timer` 04:30, `LEAD_RETENTION_DAYS=30` | юридичне оформлення політики | власник + юрист |
 | Ротація журналів | logrotate `server.log` (тиждень × 5, ≤ 50 МБ), journald ≤ 500 МБ / 1 міс | — | агент — зроблено |
 | Відкат ≤ 5 хв | `deploy.py rollback`, автоматичний відкат при збої health/smoke | — | агент — зроблено |
+| Перевірка процедури | `.github/workflows/deploy-e2e.yml` (чистий Ubuntu 24.04, systemd) | — | агент — зроблено |
 | Smoke | `ops/deploy/smoke.py` | robots.txt / sitemap.xml: з доменом smoke їх вимагає, а файлів ще немає | агент — після B4 (генератор із `business.json`) |
 | Канал доставки (B3) | outbox + HMAC; smoke відмовляє в тестовій заявці, якщо канал налаштовано | канал, секрет, авторизований живий тест | **власник** |
 | Відновлення на іншому хості (R2) | `ops/restore_drill.py` | RPO/RTO, другий хост | власник + оператор |
@@ -131,7 +132,16 @@ systemd-run --wait --pipe --collect -p DynamicUser=yes -p User=pbt-site -p Group
 
 Умови: Ubuntu 24.04.4 LTS, systemd 255.4, `systemd-analyze security --offline=true`:
 `pbt-site.service` 1.1, `pbt-site-backup` 0.2, `pbt-site-retention` 0.2, `pbt-site-health` 0.9,
-`pbt-site-restart` 0.7 (тест `tests/test_deploy_procedure.py`, поріг ≤ 2.0). Повний прогін у контейнері — розділ 8.
+`pbt-site-restart` 0.7 (тест `tests/test_deploy_procedure.py`, поріг ≤ 2.0).
+
+Повний прогін процедури — `.github/workflows/deploy-e2e.yml` на раннері GitHub `ubuntu-24.04` (Ubuntu 24.04.5,
+systemd 255.4, systemd PID 1, Caddy 2.6.2 з архіву Ubuntu), прогін 48298064142 на `73e23e0`:
+fail-closed без фактів і при розбіжності D1 — код 2, `/opt/pbt-site` не створено; install 1.8 с, smoke PASS
+(health, один CSP, HSTS 63072000, seo, заявка 201 → SQLite → видалена); повтор — «без змін», той самий MainPID;
+онлайн `systemd-analyze security`: 1.1 / 0.2 / 0.2 / 0.9 / 0.7; `sandbox_probe --manager system` — усі 7 меж
+утримано; 4180 лише на 127.0.0.1; `caddy validate` OK, HTTP → 308 https; backup OK, retention 30 дн. OK;
+оновлення на наступний SHA і відкат — 1.3 с (бюджет 300 с). Не виміряно: справжній ACME-сертифікат і
+`smoke.py --public-url` — потребують домену власника (B4).
 
 ## 8. Першоджерела
 
