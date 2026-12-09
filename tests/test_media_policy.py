@@ -5,21 +5,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def test_preload_covers_selected_and_alternate_theme_without_late_font_swaps():
+def test_preload_covers_only_the_public_theme_first_screen_fonts():
+    """Аудит 2 (D8): публічна тема одна («Сталь») — вона вантажить лише Onest і IBM Plex Mono. Preload IBM Plex Sans 400
+    (29,5 КБ) і Tektur ×2 (20,8 КБ) для колишнього перемикання тем був марним, а #themeFontPreload з порожнім href давав
+    попередження консолі. Лишаються підмножини Onest першого екрана; регресія CI run 46889935859 (Onest 700/800-latin
+    без preload → відкладений зсув 0.00688) теж покрита."""
+    import re
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     faces = (ROOT / "web" / "css" / "fonts.css").read_text(encoding="utf-8")
-    assert html.count('href="fonts/IBMPlexSans-400-cyrillic.woff2"') == 1
-    assert 'id="themeFontPreload"' in html
-    # Regression: from precision into sky, uncached Tektur triggered delayed
-    # layout shifts (unprompted sum 0.04977 on mobile 4x CPU, 2026-10-29).
-    for subset in ("Tektur-var-cyrillic.woff2", "Tektur-var-latin.woff2"):
-        assert f'href="fonts/{subset}" as="font"' in html
-    assert html.index('href="fonts/Tektur-var-latin.woff2"') < html.index('rel="stylesheet"')
-    assert "theme==='precision'?'IBMPlexSans-600-cyrillic.woff2':'Tektur-var-cyrillic.woff2'" in html
-    for variant in ("IBMPlexSans-600-cyrillic.woff2", "IBMPlexSans-400-cyrillic.woff2",
-                    "Tektur-var-cyrillic.woff2"):
-        assert variant in faces
-        assert (ROOT / "web" / "fonts" / variant).is_file()
+    fonts = re.findall(r'<link rel="preload" href="fonts/([^"?]+)(?:\?v=[0-9a-f]{12})?" as="font"', html)
+    assert fonts == ["Onest-800-cyrillic.woff2", "Onest-400-cyrillic.woff2", "Onest-700-cyrillic.woff2", "Onest-800-latin.woff2"], fonts
+    for subset in fonts:
+        assert html.index(f'href="fonts/{subset}') < html.index('rel="stylesheet"'), subset
+        assert (ROOT / "web" / "fonts" / subset).is_file() and subset in faces, subset
+    assert 'themeFontPreload' not in html and 'themeFontPreload' not in (ROOT / "web" / "js" / "site.js").read_text(encoding="utf-8")
+    assert not re.search(r'<link[^>]*rel="preload"(?![^>]*href=)[^>]*>', html), 'preload без href'
+    for variant in ("IBMPlexSans-600-cyrillic.woff2", "IBMPlexSans-400-cyrillic.woff2", "Tektur-var-cyrillic.woff2"):
+        assert variant in faces and (ROOT / "web" / "fonts" / variant).is_file()      # «Графіт» і лого живі, лише без preload
 
 
 def test_save_data_does_not_fetch_autoplay_videos(browser, server):

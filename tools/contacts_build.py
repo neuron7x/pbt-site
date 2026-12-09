@@ -13,6 +13,11 @@
   python3 tools/contacts_build.py            — показати слоти й кількість місць
   python3 tools/contacts_build.py --write    — вписати значення у web/index.html
   python3 tools/contacts_build.py --check    — вихід 1, якщо розмітка не дорівнює виходу інструмента
+
+Аудит 2 (D3, D4): canonical, og:url і абсолютний og:image, web/robots.txt і web/sitemap.xml — теж звідси. Домену поки
+немає (url = null): тоді жодного canonical/og:url/sitemap — домен не вигадується; robots.txt без рядка Sitemap.
+JSON-LD доповнюється лише полями, що є в конфігу (legalName, addressRegion, url/logo/image за наявності домену,
+sameAs — лише заповнені соцмережі); openingHours з null-годин не формується.
 """
 import json
 import re
@@ -26,6 +31,9 @@ PHONE_SHOWN = re.compile(r'\b0\d{2} \d{3} \d{2} \d{2}\b')
 EMAIL = re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
 PLACEHOLDER = re.compile(r'\splaceholder="[^"]*"')       # приклад формату в полі форми — не реквізит
 JSON_LD = re.compile(r'(<script type="application/ld\+json">\n)(.*?)(\n</script>)', re.S)
+SEO = re.compile(r'(<!-- seo:begin[^\n]*-->\n)(.*?)(<!-- seo:end -->)', re.S)
+OG_IMAGE = '/media/logo/og-plainbud.jpg'
+SOCIAL = ('telegram', 'viber', 'whatsapp', 'instagram', 'tiktok', 'facebook', 'youtube')
 
 
 class ContactsError(ValueError):
@@ -76,6 +84,34 @@ def slots(f):
     ]
 
 
+def site_url(business):
+    """Канонічна адреса сайту без кінцевої «/» або None. Лише https:// — інакше помилка (fail-closed)."""
+    url = business.get('url')
+    if url is None:
+        return None
+    if not isinstance(url, str) or not re.fullmatch(r'https://[a-z0-9.-]+\.[a-z]{2,}(?::\d+)?/?', url):
+        raise ContactsError(f'url {url!r}: очікується https://домен без шляху або null')
+    return url.rstrip('/')
+
+
+def seo_head(business):
+    url = site_url(business)
+    if url is None:
+        return f'<meta property="og:image" content="{OG_IMAGE[1:]}">\n'
+    return (f'<link rel="canonical" href="{url}/">\n<meta property="og:url" content="{url}/">\n'
+            f'<meta property="og:image" content="{url}{OG_IMAGE}">\n')
+
+
+def robots_and_sitemap(business):
+    """Вміст web/robots.txt і web/sitemap.xml (None — файла бути не повинно)."""
+    url = site_url(business)
+    robots = 'User-agent: *\nDisallow: /api/\n' + (f'\nSitemap: {url}/sitemap.xml\n' if url else '')
+    sitemap = None if url is None else (
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f'  <url><loc>{url}/</loc></url>\n</urlset>\n')
+    return {'web/robots.txt': robots, 'web/sitemap.xml': sitemap}
+
+
 def json_ld(current, business, f):
     """Похідні поля JSON-LD — із джерела; решта (перелік послуг) лишається як є. Порядок ключів і формат зберігаються."""
     data = json.loads(current)
@@ -87,6 +123,21 @@ def json_ld(current, business, f):
                  'areaServed': [f'{region} область' for region in business['regions']]})
     data['identifier']['value'] = f['edrpou']
     data['address'].update({'streetAddress': ', '.join(parts[2:]), 'addressLocality': f['city'], 'postalCode': parts[0]})
+    data['legalName'] = f['legalName']
+    if business.get('region'):
+        data['address']['addressRegion'] = business['region']
+    url = site_url(business)
+    for key in ('url', 'logo', 'image'):
+        data.pop(key, None)
+    if url:
+        data['url'] = url + '/'
+        if business.get('logo'):
+            data['logo'] = url + business['logo']
+        data['image'] = url + OG_IMAGE
+    same = [business['contacts'][k] for k in SOCIAL if (business['contacts'].get(k) or '').startswith('https://')]
+    data.pop('sameAs', None)
+    if same:
+        data['sameAs'] = same
     return json.dumps(data, ensure_ascii=False, separators=(',', ':'))
 
 
@@ -104,6 +155,11 @@ def build(html, business):
         raise ContactsError(f'блок JSON-LD не знайдено в {HTML}')
     html = html[:block.start(2)] + json_ld(block.group(2), business, f) + html[block.end(2):]
     report['json-ld'] = 1
+    seo = SEO.search(html)
+    if not seo:
+        raise ContactsError(f'слот SEO (<!-- seo:begin … seo:end -->) не знайдено в {HTML}')
+    html = html[:seo.start(2)] + seo_head(business) + html[seo.end(2):]
+    report['seo'] = 1
     # після вписування кожне входження телефону й пошти мусить дорівнювати джерелу: чуже число = копія поза слотами
     phone, email = f['contacts.phone'], f['contacts.email']
     allowed_phones = {phone, business['contacts'].get('phone2')} - {None}
@@ -133,13 +189,24 @@ def main(argv=None, root=ROOT):
     except (ContactsError, OSError, ValueError, KeyError) as exc:
         print(f'contacts_build: {exc}', file=sys.stderr)
         return 1
+    files = robots_and_sitemap(business)
     if '--check' in args:
         if current != text:
             print('contacts_build: web/index.html не відповідає config/business.json — запустіть python3 tools/contacts_build.py --write', file=sys.stderr)
             return 1
+        for rel, want in files.items():
+            have = (root / rel).read_text(encoding='utf-8') if (root / rel).exists() else None
+            if have != want:
+                print(f'contacts_build: {rel} не відповідає config/business.json — запустіть --write', file=sys.stderr)
+                return 1
         return 0
     if '--write' in args:
         path.write_text(text, encoding='utf-8')
+        for rel, want in files.items():
+            if want is None:
+                (root / rel).unlink(missing_ok=True)
+            else:
+                (root / rel).write_text(want, encoding='utf-8')
     print(f'{HTML}: ' + ', '.join(f'{k}×{v}' for k, v in report.items()))
     return 0
 
