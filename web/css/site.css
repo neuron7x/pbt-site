@@ -1717,14 +1717,14 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit h3{padding-bottom:4px;margin-bottom:-4px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit__price::before{content:"Ціна";display:block;margin-bottom:6px;font:500 10px/1 var(--f-m);letter-spacing:.16em;text-transform:uppercase;color:var(--r-sub)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit__estimate{margin-top:8px;gap:6px;font:500 12px/1.2 var(--f-m);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:var(--r-accent-hi)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__estimate::after{content:"→";transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__estimate::after{content:"→" / "";transition:transform .3s cubic-bezier(.2,.7,.2,1)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit__estimate:is(:hover,:focus-visible)::after{transform:translateX(4px)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit .btn.btn--sm{
   gap:10px;padding:13px 16px 13px 18px;border:0;box-shadow:none;color:#FFFFFF;
   background:linear-gradient(180deg,#4A66FF 0%,#3550F0 55%,#2A43D6 100%);
   font:700 13px/1 var(--f-b);letter-spacing:.06em;text-transform:uppercase;
   transition:filter .3s,transform .3s cubic-bezier(.2,.7,.2,1)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .unit .btn.btn--sm::after{content:"→";display:inline-block;margin-left:10px;position:static;inset:auto;width:auto;height:auto;background:none;opacity:1;font-weight:700;transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit .btn.btn--sm::after{content:"→" / "";display:inline-block;margin-left:10px;position:static;inset:auto;width:auto;height:auto;background:none;opacity:1;font-weight:700;transition:transform .3s cubic-bezier(.2,.7,.2,1)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit .btn.btn--sm:is(:hover,:focus-visible){filter:brightness(1.12) drop-shadow(0 0 12px color-mix(in srgb,var(--r-accent) 60%,transparent))}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit .btn.btn--sm:is(:hover,:focus-visible)::after{transform:translateX(4px)}
 @media (prefers-reduced-motion:reduce){:is(:root[data-theme="sky"],:root:not([data-theme])) .unit:is(:hover,:focus-within){transform:none}}
