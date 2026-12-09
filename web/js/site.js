@@ -751,11 +751,15 @@
     'Khmelnytskyi Oblast': 'Хмельницька область', 'Luhansk Oblast': 'Луганська область', 'Lviv Oblast': 'Львівська область',
     'Mykolaiv Oblast': 'Миколаївська область', 'Odessa Oblast': 'Одеська область', 'Rivne Oblast': 'Рівненська область', 'Sumy Oblast': 'Сумська область',
     'Ternopil Oblast': 'Тернопільська область', 'Vinnytsia Oblast': 'Вінницька область', 'Volyn Oblast': 'Волинська область', 'Zakarpattia Oblast': 'Закарпатська область' };
+  const geoIndex = {};
   function renderGeo() {
     const home = 'Полтавська', svg = $('#geoMap svg');
     const list = $('#geoList');
     const R = (D.routes && D.routes.to) || {};
-    fill(list, D.regions.map((r, i) => el('li', { class: r === home ? 'rv home' : 'rv', style: { '--d': `${i * 50}ms` } },
+    // за відстанню від бази
+    const km = r => (r === home ? -1 : R[r] ? R[r].km : Infinity);
+    const regions = D.regions.slice().sort((a, b) => km(a) - km(b));
+    fill(list, regions.map((r, i) => el('li', { class: r === home ? 'rv home' : 'rv', style: { '--d': `${i * 50}ms` } },
       el('button', { class: 'geo__pick', type: 'button', 'data-ua': r, 'aria-pressed': 'false', 'aria-controls': 'geoInfo' },
         el('b', null, `${r} область`), el('span', null, r === home ? 'база · Полтава' : R[r] ? `${fmt(R[r].km)} км` : 'за запитом')))));
     if (!svg) return;
@@ -795,6 +799,7 @@
       const ring = document.createElementNS(NS, 'circle'); ring.setAttribute('class', 'beacon-ring'); ring.setAttribute('cx', String(hx)); ring.setAttribute('cy', String(hy)); ring.setAttribute('r', '9');
       const dot = document.createElementNS(NS, 'circle'); dot.setAttribute('class', 'beacon'); dot.setAttribute('cx', String(hx)); dot.setAttribute('cy', String(hy)); dot.setAttribute('r', '6');
       g.append(ring, dot); svg.appendChild(g);
+      map.regions.forEach(r => { if (r.ua && r.name !== 'Kyiv') geoIndex[r.ua] = r; });
       svg.dataset.ready = '1';
       svg.dispatchEvent(new Event('mapready'));             // вибір, зроблений до приходу контурів, застосовується до них
     }
@@ -810,11 +815,35 @@
   function initRoutes(svg, list, home) {
     const info = $('#geoInfo'), R = D.routes && D.routes.to; if (!info || !R) return;
     const geo = info.closest('.geo');
-    function pick(ua) {
+    // панель — під обраним рядком; мітка «місто · км» — на карті
+    const place = li => (li ? li.append(info) : list.after(info));
+    const mk = (t, a) => { const n = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in a) n.setAttribute(k, a[k]); return n; };
+    function mark(ua) {
+      const r = R[ua], reg = r && geoIndex[ua]; let g = svg.querySelector('.dest');
+      if (!reg) { if (g) g.remove(); return; }
+      if (!g) g = svg.appendChild(mk('g', { class: 'dest' }));
+      const [x, y] = reg.c, t = mk('text', { x, y: y - 16, 'text-anchor': x > 820 ? 'end' : x < 180 ? 'start' : 'middle' });
+      t.textContent = `${r.city} · ${fmt(r.km)} км`;
+      g.replaceChildren(mk('circle', { cx: x, cy: y, r: 7 }), t);
+    }
+    function reveal(n) {
+      const b = n.getBoundingClientRect();
+      if (b.top < 80 || b.bottom > innerHeight - 80) n.scrollIntoView({ block: 'nearest', behavior: motion() ? 'smooth' : 'auto' });
+    }
+    function away(name) {
+      $$('.geo__pick', list).forEach(b => { b.setAttribute('aria-pressed', 'false'); b.parentNode.classList.remove('is-sel'); });
+      $$('.is-sel', svg).forEach(n => n.classList.remove('is-sel'));
+      geo.classList.remove('has-sel'); mark();
+      info.replaceChildren(el('p', { class: 'geo__leg' }, name), el('p', { class: 'geo__cost' }, 'Поза основною зоною. Вкажіть адресу — перевіримо подачу.'),
+        el('button', { class: 'btn btn--sm geo__calc', type: 'button', 'data-city': name }, 'Вказати область у запиті'));
+      place(); info.hidden = false; reveal(info);
+    }
+    function pick(ua, fromMap) {
       const r = R[ua], isHome = ua === home;
-      $$('.geo__pick', list).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ua === ua)));
+      $$('.geo__pick', list).forEach(b => { const on = b.dataset.ua === ua; b.setAttribute('aria-pressed', String(on)); b.parentNode.classList.toggle('is-sel', on); });
       $$('.route', svg).forEach(p => p.classList.toggle('is-sel', p.dataset.ua === ua));
       $$('.obl', svg).forEach(p => p.classList.toggle('is-sel', p.dataset.ua === ua));
+      const rt = svg.querySelector('.routes'); if (rt) $$('.obl.is-sel', svg).forEach(n => svg.insertBefore(n, rt));   // поверх сусідів
       geo.classList.toggle('has-sel', !!r);
       const kids = [];
       if (isHome) {
@@ -830,10 +859,16 @@
       }
       info.replaceChildren(...kids);
       info.hidden = false;
+      mark(ua);
+      const b = $(`.geo__pick[data-ua="${ua}"]`, list);
+      place(b && b.parentNode); if (fromMap) reveal(b || info);
     }
     list.addEventListener('click', e => { const b = e.target.closest('.geo__pick'); if (b) pick(b.dataset.ua); });
     svg.addEventListener('mapready', () => { const b = $('.geo__pick[aria-pressed="true"]', list); if (b) pick(b.dataset.ua); });
-    svg.addEventListener('click', e => { const p = e.target.closest('.obl'); if (p && p.dataset.ua && (R[p.dataset.ua] || p.dataset.ua === home)) pick(p.dataset.ua); });
+    svg.addEventListener('click', e => {
+      const p = e.target.closest('.obl'), ua = p && p.dataset.ua;
+      if (ua && (R[ua] || ua === home)) pick(ua, true); else if (p && !p.classList.contains('served')) away(OBL_UA[p.dataset.name] || 'Область');
+    });
   }
 
   /* External links from configuration: https only, parsed by the platform, not by a prefix check. */

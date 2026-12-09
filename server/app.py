@@ -635,6 +635,32 @@ def _inline_script_hashes():
 WEB_REAL = os.path.realpath(WEB)
 
 
+def css_strip(data):
+    """Коментарі CSS браузеру не потрібні, а це ≈ 6,6 КБ gzip на критичному шляху (обґрунтування рішень лишається в
+    джерелі). Автомат знає рядки в лапках: «/*» усередині рядка — не коментар; на місці коментаря між двома
+    непробільними символами лишається пробіл, щоб не злити сусідні токени. Решта байтів — без змін."""
+    s, out, i, q = data.decode('utf-8'), [], 0, None
+    n = len(s)
+    while i < n:
+        c = s[i]
+        if q:
+            out.append(c)
+            if c == '\\' and i + 1 < n:
+                out.append(s[i + 1]); i += 2; continue
+            if c == q:
+                q = None
+            i += 1
+        elif c in '"\'':
+            q = c; out.append(c); i += 1
+        elif s.startswith('/*', i):
+            j = s.find('*/', i + 2); i = n if j < 0 else j + 2
+            if out and not out[-1].isspace() and i < n and not s[i].isspace():
+                out.append(' ')
+        else:
+            out.append(c); i += 1
+    return ''.join(out).encode('utf-8')
+
+
 def in_web(path):
     """Реальний (після розіменування symlink) шлях — сам web/ або його нащадок. Порівняння з роздільником: 'web_x' не є нащадком 'web'."""
     real = os.path.realpath(path)
@@ -984,7 +1010,8 @@ class Handler(SimpleHTTPRequestHandler):
         if body is None:
             import gzip
             with open(path, 'rb') as f:
-                body = gzip.compress(f.read(), 6, mtime=0)
+                raw = f.read()
+            body = gzip.compress(css_strip(raw) if ext == '.css' else raw, 6, mtime=0)
             self._gz_cache.clear() if len(self._gz_cache) > 256 else None
             self._gz_cache[key] = body
         etag = f'"{st.st_mtime_ns:x}-{st.st_size:x}-gz"'

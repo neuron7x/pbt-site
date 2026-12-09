@@ -556,13 +556,13 @@ h3{font-weight:var(--t-h3-weight);font-size:clamp(20px,1.5vw,24px);line-height:1
 .fact span{font-size:13px;color:#F2F9FF;line-height:1.4}
 
 /* ═══ S07 ГЕОГРАФІЯ ═══ */
-.geo{display:grid;gap:clamp(28px,4vw,56px);align-items:center;max-width:1180px;margin:0 auto}
-@media (min-width:1024px){.geo{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+.geo{display:grid;gap:clamp(28px,4vw,56px);align-items:start;max-width:1180px;margin:0 auto}
+@media (min-width:1024px){.geo{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}.geo__map{position:sticky;top:112px}}
 .geo__map{min-width:0;position:relative}
 .geo__map svg{width:100%;height:auto;overflow:visible;filter:drop-shadow(0 20px 40px rgba(6,43,92,.18))}
 .obl{fill:#D6EBFC;stroke:var(--white);stroke-width:1.2;transition:fill .4s}
 .obl.served{fill:var(--sky-500)}
-.obl.served:hover{fill:var(--sky-700)}
+@media (hover:hover){.obl.served:hover{fill:var(--sky-700)}}
 .obl.home{fill:var(--gold);animation:var(--t-map-home-animation)}
 @keyframes home{0%,100%{fill:var(--gold)}50%{fill:var(--gold-2)}}
 .route{fill:none;stroke:var(--amber);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:var(--len) var(--len);stroke-dashoffset:var(--len);opacity:.9}
@@ -1137,7 +1137,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit__bp{background-color:#0B1E40}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .pass,:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__info{background-color:#1A3A5D}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__head{background:#1A3A5D}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__pick[aria-pressed=true]{background:#1A3A5D}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__pick[aria-pressed=true]{background:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .pass::backdrop{background:rgba(4,10,22,.8)}
 
 /* ═══ «АТМОСФЕРА» (25.11.2026, слово власника: замість білого й чорного — сині й блакитні з переходом, як атмосфера планети з космосу) ═══ */
@@ -1438,8 +1438,10 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__specs dt,.job__b li,.tile__doc,.fact span){color:var(--r-sub)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .fact b{background:none;color:#FFFFFF;-webkit-text-fill-color:currentColor}
 /* карта й області */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home{background:linear-gradient(100deg,var(--r-icon-a),var(--r-cobalt));border-color:rgba(150,170,235,.8);color:#FFFFFF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home span{color:#FFFFFF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home{box-shadow:inset 3px 0 0 var(--r-accent-hi),var(--v-shadow)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.is-sel{background:linear-gradient(100deg,var(--r-icon-a),var(--r-cobalt));border-color:rgba(150,170,235,.8);color:#FFFFFF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.is-sel span{color:#FFFFFF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home span{color:var(--r-accent-hi)}
 /* текст на кадрах: білий на темній підкладці (кадр не перефарбовано) */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .reel figcaption{background:linear-gradient(180deg,transparent 0%,rgba(5,13,39,.62) 38%,rgba(5,13,39,.96) 100%);padding-top:64px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .reel b{color:#FFFFFF;text-shadow:0 1px 2px rgba(0,0,0,.5)}
@@ -1558,9 +1560,9 @@ html:has(#passport[open]){overflow:hidden}
 @media (max-width:699px){:is(:root[data-theme="sky"],:root:not([data-theme])) .mats__note{grid-template-columns:1fr;padding:20px 22px}}
 /* карта: поза виїздом — блідий синій */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .obl{fill:rgba(23,54,132,.72);stroke:rgba(120,142,214,.5);stroke-width:1}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .obl:not(.served):hover{fill:rgba(23,54,132,.95)}
+@media (hover:hover){:is(:root[data-theme="sky"],:root:not([data-theme])) .obl:not(.served):hover{fill:rgba(23,54,132,.95)}}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served{fill:var(--r-cobalt);stroke:rgba(150,170,235,.75)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served:hover{fill:var(--r-icon-a)}
+@media (hover:hover){:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served:hover{fill:var(--r-icon-a)}}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .obl.home{fill:var(--r-accent-hi);stroke:rgba(255,255,255,.85);filter:drop-shadow(0 0 12px rgba(100,141,255,.85))}
 /* прапорець: справжній input, вигляд теми */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .brief__flex{align-items:center;gap:12px;color:var(--r-sub);font-size:15px}
@@ -1791,3 +1793,15 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.foot p,.foot li,.btn--sm){font-size:13px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq details p{font-size:16px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .brand__name span{font-size:12px}
+.geo__list li{flex-wrap:wrap}
+.geo__list li>.geo__info{flex:1 0 100%;margin:0;border:0;border-top:1px solid rgba(255,255,255,.18)}
+.geo__cap{margin:0 0 10px;font:500 12px/1.4 var(--f-m);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__cap{color:var(--r-sub)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl.served.is-sel{fill:var(--r-icon-a);stroke:#FFFFFF;stroke-width:2.4;paint-order:stroke}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl.home.is-sel{fill:var(--r-accent-hi)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li>.geo__info{background:rgba(5,12,36,.62);clip-path:none;box-shadow:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li>.geo__info::after{display:none}
+.dest circle{fill:#FFFFFF;stroke:var(--r-accent-hi,#0A57C2);stroke-width:3}
+.dest text{font:700 26px/1 var(--f-b);fill:#FFFFFF;stroke:rgba(4,10,30,.88);stroke-width:6px;paint-order:stroke;stroke-linejoin:round}
+@media (max-width:699px){.dest text{font-size:34px}}
+.geo .routes,.geo .dest{pointer-events:none}
