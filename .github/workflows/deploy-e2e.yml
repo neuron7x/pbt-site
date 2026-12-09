@@ -1,0 +1,149 @@
+name: PBT / Deploy procedure on clean Ubuntu 24.04
+
+# The runner is itself a clean Ubuntu 24.04 VM with systemd as PID 1: ops/deploy/deploy.py runs here exactly as on
+# the target host (bootstrap → install → idempotent repeat → upgrade → rollback → smoke). The only CI-specific
+# piece is a drop-in that denies Caddy outbound network, so no ACME request is ever sent for a synthetic domain.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ops/deploy/**'
+      - 'ops/systemd/system/**'
+      - 'ops/backup.py'
+      - 'ops/retention.py'
+      - 'ops/health.py'
+      - 'server/**'
+      - 'config/env.template'
+      - '.github/workflows/deploy-e2e.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pbt-deploy-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: deploy.py install → repeat → upgrade → rollback (systemd, Caddy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      FACTS: /etc/pbt-site/deploy.env
+      DOMAIN: ci-e2e-check.com.ua
+    steps:
+      - name: Checkout pinned v7.0.1 (full history for the release mirror)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Host facts
+        run: |
+          set -eu
+          . /etc/os-release; echo "$PRETTY_NAME"; systemctl --version | head -1; uname -r
+          test "$ID" = ubuntu && test "$VERSION_ID" = 24.04
+
+      - name: Source repository with two releases (HEAD and a synthetic successor)
+        run: |
+          set -eu
+          sudo git config --system --add safe.directory '*'
+          git clone -q "$GITHUB_WORKSPACE" /tmp/src
+          git -C /tmp/src -c user.name=ci -c user.email=ci@ci.invalid commit -q --allow-empty -m 'e2e: successor release'
+          echo "SHA1=$(git -C /tmp/src rev-parse HEAD~1)" >> "$GITHUB_ENV"
+          echo "SHA2=$(git -C /tmp/src rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Fail-closed before owner facts exist (exit 2, nothing written)
+        run: |
+          set -eu
+          rc=0; sudo python3 ops/deploy/deploy.py check || rc=$?
+          test "$rc" = 2
+          rc=0; sudo python3 ops/deploy/deploy.py install --sha "$SHA1" || rc=$?
+          test "$rc" = 2
+          test ! -e /opt/pbt-site
+
+      - name: bootstrap (apt) and CI-only Caddy network deny
+        run: |
+          set -eu
+          sudo python3 ops/deploy/deploy.py bootstrap
+          sudo install -d /etc/systemd/system/caddy.service.d
+          printf '[Service]\nIPAddressDeny=any\nIPAddressAllow=localhost\n' | sudo tee /etc/systemd/system/caddy.service.d/ci-no-acme.conf
+          sudo systemctl daemon-reload
+          caddy version
+
+      - name: Owner facts (synthetic) and D1 mismatch refusal
+        run: |
+          set -eu
+          sudo install -d -m 0700 /etc/pbt-site
+          printf 'PBT_DOMAIN=%s\nPBT_AUTHORIZED_SHA=%s\nPBT_REPO_URL=/tmp/src\n' "$DOMAIN" "$SHA1" | sudo tee "$FACTS" >/dev/null
+          sudo chmod 0600 "$FACTS"
+          sudo python3 ops/deploy/deploy.py check
+          rc=0; sudo python3 ops/deploy/deploy.py install --sha "$SHA2" || rc=$?
+          test "$rc" = 2
+          test ! -e /opt/pbt-site/current
+
+      - name: install SHA1 (first deploy)
+        run: |
+          set -eu
+          time sudo python3 ops/deploy/deploy.py install --sha "$SHA1"
+          systemctl is-active pbt-site.service
+          test "$(basename "$(readlink /opt/pbt-site/current)")" = "$SHA1"
+          systemctl list-timers 'pbt-site-*' --all --no-pager
+          curl -fsS http://127.0.0.1:4180/api/health
+
+      - name: Repeat install SHA1 — no write, no restart
+        run: |
+          set -eu
+          before=$(sudo find /opt/pbt-site /etc/pbt-site /etc/caddy /etc/systemd/system -path /opt/pbt-site/repo.git -prune -o -type f -printf '%p %s %T@\n' | sort | sha256sum)
+          pid=$(systemctl show -p MainPID --value pbt-site.service)
+          sudo python3 ops/deploy/deploy.py install --sha "$SHA1" | tee /tmp/repeat.log
+          grep -q 'без змін' /tmp/repeat.log
+          after=$(sudo find /opt/pbt-site /etc/pbt-site /etc/caddy /etc/systemd/system -path /opt/pbt-site/repo.git -prune -o -type f -printf '%p %s %T@\n' | sort | sha256sum)
+          test "$before" = "$after"
+          test "$pid" = "$(systemctl show -p MainPID --value pbt-site.service)"
+
+      - name: Measured isolation (systemd-analyze security ≤ 2.0, sandbox_probe --manager system)
+        run: |
+          set -eu
+          for u in pbt-site pbt-site-backup pbt-site-retention pbt-site-health pbt-site-restart; do
+            level=$(systemd-analyze security --no-pager "$u.service" | sed -n 's/.*Overall exposure level for .*: \([0-9.]*\).*/\1/p')
+            echo "$u.service exposure=$level"
+            python3 -c "import sys; sys.exit(0 if float('$level') <= 2.0 else 1)"
+          done
+          sudo python3 /opt/pbt-site/current/ops/sandbox_probe.py --manager system
+          ss -ltnH 'sport = :4180' | tee /tmp/listen.txt
+          test -s /tmp/listen.txt
+          ! grep -v '127.0.0.1:4180' /tmp/listen.txt
+
+      - name: Caddy config, headers through the proxy, logrotate, backup and retention units
+        run: |
+          set -eu
+          caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile
+          systemctl is-active caddy.service
+          sudo logrotate --debug /etc/logrotate.d/pbt-site
+          sudo systemctl start pbt-site-backup.service pbt-site-retention.service
+          journalctl -u pbt-site-backup.service -u pbt-site-retention.service --no-pager -o cat | grep -E 'backup OK|retention:'
+          # Caddy serves the rendered site block: plain HTTP for the domain → permanent redirect to HTTPS.
+          code=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H "Host: $DOMAIN" http://127.0.0.1/)
+          echo "$code"
+          case "$code" in "308 https://$DOMAIN/"*|"301 https://$DOMAIN/"*) ;; *) exit 1 ;; esac
+
+      - name: Upgrade to SHA2, then rollback to SHA1 within 300 s
+        run: |
+          set -eu
+          sudo sed -i "s/^PBT_AUTHORIZED_SHA=.*/PBT_AUTHORIZED_SHA=$SHA2/" "$FACTS"
+          sudo python3 ops/deploy/deploy.py install --sha "$SHA2"
+          test "$(basename "$(readlink /opt/pbt-site/current)")" = "$SHA2"
+          sudo python3 ops/deploy/deploy.py rollback | tee /tmp/rollback.log
+          grep -E 'rollback OK: .* за [0-9.]+ с' /tmp/rollback.log
+          test "$(basename "$(readlink /opt/pbt-site/current)")" = "$SHA1"
+          curl -fsS http://127.0.0.1:4180/api/health
+          sudo python3 ops/deploy/deploy.py status
+
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          sudo journalctl -u 'pbt-site*' -u caddy --no-pager -n 300 || true
+          sudo cat /var/lib/pbt-site-deploy/history.jsonl || true

@@ -24,3 +24,8 @@ A second server on the same `LEAD_DB` refuses to start (`single_process_guard`),
 `python3 ops/retention.py` — звіт; `--apply` — видалення. Строк — `LEAD_RETENTION_DAYS` (ціле ≥ 1, днів), затверджує власник.
 Без нього інструмент нічого не видаляє. Видаляються лише доставлені заявки (усі канали outbox у стані `delivered`),
 одна транзакція `BEGIN IMMEDIATE`, `PRAGMA secure_delete=ON`. Резервні копії містять видалене до ротації `BACKUP_KEEP`.
+
+## Продакшен (системний менеджер, Caddy, ACME)
+
+`ops/deploy/deploy.py` — розгортання на Ubuntu 24.04 LTS, відкат, smoke (`ops/deploy/smoke.py`); юніти — `ops/systemd/system/`.
+Без фактів власника (`PBT_DOMAIN`, `PBT_AUTHORIZED_SHA`) відмовляє з кодом 2. Процедура — `docs/DEPLOY_RUNBOOK.md`.
