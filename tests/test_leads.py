@@ -340,7 +340,7 @@ def test_S14_proxy_trust_is_explicit_opt_in(srv):
             codes.append(e.code)
     assert codes == [201, 429, 201]
     r = urllib.request.urlopen(urllib.request.Request(s.base + '/', headers={'X-Forwarded-Proto': 'https'}))
-    assert r.headers['Strict-Transport-Security'] == 'max-age=63072000'
+    assert r.headers['Strict-Transport-Security'] == 'max-age=63072000; includeSubDomains'   # аудит 2: і піддомени; 2 роки — ASVS 5.0 V3.4.1
 
 
 def test_S14_deployment_unit_opts_in():

@@ -2,6 +2,7 @@
 from pathlib import Path
 
 import pytest
+from conftest import use_theme
 
 ROOT = Path(__file__).resolve().parent.parent
 CSS = ROOT / "web" / "css" / "site.css"
@@ -30,7 +31,7 @@ def test_one_stylesheet_for_both_themes_and_offline_build():
 def test_precision_token_contract_and_no_horizontal_overflow(page_factory, width, height, mobile):
     page = page_factory(width, height, mobile=mobile)
     assert page.evaluate("document.documentElement.dataset.theme") == "sky"
-    page.locator('[data-theme-choice="precision"]').click()
+    use_theme(page, 'precision')
     values = page.evaluate("""() => {
       const css = s => getComputedStyle(document.querySelector(s));
       return {
@@ -56,7 +57,7 @@ def test_precision_token_contract_and_no_horizontal_overflow(page_factory, width
 def test_reduced_motion_is_complete_for_both_themes(page_factory):
     page = page_factory(reduced=True)
     for theme in ("sky", "precision"):
-        page.locator(f'[data-theme-choice="{theme}"]').click()
+        use_theme(page, theme)
         assert page.evaluate("document.documentElement.dataset.quality") == "static"
         assert page.locator("#park .unit").count() == 32
         assert page.locator("h1").is_visible()
@@ -83,7 +84,7 @@ def test_static_palette_pairs_meet_wcag_aa(foreground, background):
 
 def test_not_found_surface_respects_persisted_theme(page_factory):
     page = page_factory()
-    page.locator('[data-theme-choice="precision"]').click()
+    use_theme(page, 'precision')
     page.goto(page.url.split("#")[0].rstrip("/") + "/nema-takoi-storinky")
     assert page.evaluate("document.documentElement.dataset.theme") == "precision"
     assert page.evaluate("getComputedStyle(document.querySelector('main')).backgroundColor") == "rgb(16, 24, 32)"
@@ -94,15 +95,21 @@ def test_not_found_surface_respects_persisted_theme(page_factory):
     (568, 320, True), (667, 375, True),
 ])
 def test_hero_logo_is_compact_and_offer_is_clear(page_factory, theme, width, height, mobile):
-    """Бренд лишається в шапці, а компактний знак не перетягує увагу з оферу."""
+    """Бренд лишається в шапці, а компактний знак не перетягує увагу з оферу. Рішення власника 02.12.2026: у «Сталі» на
+    телефоні (ширина ≤ 699 px) другого лого на першому екрані немає взагалі — лише знак у шапці; і його анімація не вантажиться."""
     page = page_factory(width, height, mobile=mobile, reduced=True)
-    page.locator(f'[data-theme-choice="{theme}"]').click()
-    page.wait_for_function("""() => {
-      const width = document.querySelector('.logo-hero').getBoundingClientRect().width;
-      return width >= 70 && width <= 104;
-    }""", timeout=1500)
-    logo = page.locator('.logo-hero').bounding_box()
-    assert logo and 70 <= logo['width'] <= 104 and logo['width'] <= width * .28
+    use_theme(page, theme)
+    if theme == 'sky' and width <= 699:
+        assert page.locator('.logo-hero').is_hidden()
+        assert page.evaluate("getComputedStyle(document.querySelector('.logo-hero')).display") == 'none'
+        assert page.evaluate("document.getElementById('logoAnim').getAttribute('src')") is None
+    else:
+        page.wait_for_function("""() => {
+          const width = document.querySelector('.logo-hero').getBoundingClientRect().width;
+          return width >= 70 && width <= 104;
+        }""", timeout=1500)
+        logo = page.locator('.logo-hero').bounding_box()
+        assert logo and 70 <= logo['width'] <= 104 and logo['width'] <= width * .28
     assert page.locator('#nav .brand__logo').is_visible()
     heading = page.locator('#heroTitle').inner_text()
     assert 'спецтехніка' in heading.casefold() and len(heading.split()) <= 6
@@ -142,7 +149,7 @@ def test_short_landscape_hero_is_visible_in_both_engines(pw, server, engine, the
     page = context.new_page()
     try:
         page.goto(server['base'] + '/', wait_until='networkidle', timeout=45000)
-        page.locator(f'[data-theme-choice="{theme}"]').click()
+        use_theme(page, theme)
         page.wait_for_timeout(1300)  # завершити вхідну анімацію першого екрану
         hero = page.locator('#hero').bounding_box()
         nav = page.locator('#nav').bounding_box()

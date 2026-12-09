@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 
 import pytest
+from conftest import use_theme
 
 ROOT = Path(__file__).resolve().parents[1]
 NUM = re.compile(r'\d+(?:[.,]\d+)?')
@@ -65,7 +66,7 @@ def test_reach_geometry_matches_formula_and_rejects_nonsense(page_factory):
 @pytest.mark.parametrize('theme', ['sky', 'precision'])
 def test_passport_is_a_modal_sheet_with_catalog_specs(page_factory, theme):
     pg = page_factory(1440, 900)
-    pg.locator(f'[data-theme-choice="{theme}"]').click()
+    use_theme(pg, theme)
     unit = next(u for u in _data(pg)['fleet'] if u['id'] == 'e-3')
     opener = pg.locator('.unit[data-id="e-3"] .unit__pass')
     opener.focus()

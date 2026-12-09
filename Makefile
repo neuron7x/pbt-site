@@ -51,10 +51,16 @@ crane:          ## кран-глибиномір: канат, гак і кадр
 data:           ## web/js/data.js мусить дорівнювати виходу tools/data_build.py із config/business.json, data/catalog.json, content/site.json (fail-closed)
 	$(PY) tools/data_build.py --check
 
+assets:         ## ?v=<sha256[:12]> у посиланнях на media/ і fonts/ мусять дорівнювати вмісту файлів (tools/asset_version.py, fail-closed)
+	$(PY) tools/asset_version.py --check
+
+fallback:       ## перелік техніки й матеріалів без JS у web/index.html мусить дорівнювати data/catalog.json (tools/fallback_build.py, fail-closed)
+	$(PY) tools/fallback_build.py --check
+
 contacts:       ## реквізити у web/index.html (tel:, пошта, адреса, ЄДРПОУ, JSON-LD) мусять дорівнювати виходу tools/contacts_build.py із config/business.json (fail-closed)
 	$(PY) tools/contacts_build.py --check
 
-gate: js sky crane data contacts test bundle media-audit ## релізний гейт: тести + збірка + бюджет медіа; дерево чисте
+gate: js sky crane data contacts assets fallback test bundle media-audit ## релізний гейт: тести + збірка + бюджет медіа; дерево чисте
 	@status="$$(git status --porcelain)"; test -z "$$status" || { echo "дерево брудне після гейта"; printf '%s\n' "$$status"; exit 1; }; echo "GATE PASS"
 
 clean:
@@ -66,4 +72,4 @@ ops-install:    ## systemd --user: сервіс + сторож здоров'я +
 help:
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/ —/'
 
-.PHONY: js sky crane data mutation assurance accept run test test-api test-site media stock shots media-audit bundle gate clean ops-install help
+.PHONY: js sky crane data assets fallback mutation assurance accept run test test-api test-site media stock shots media-audit bundle gate clean ops-install help

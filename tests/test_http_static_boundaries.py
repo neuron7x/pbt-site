@@ -179,3 +179,20 @@ def test_valid_forwarded_addresses_keep_independent_quota(srv):
     assert post_from_proxy(server, '198.51.100.1', 'valid-forwarded-first')[0] == 201
     assert post_from_proxy(server, '198.51.100.2', 'valid-forwarded-next')[0] == 201
     assert post_from_proxy(server, '198.51.100.1', 'valid-forwarded-again')[0] == 429
+
+
+
+@pytest.mark.parametrize('method,path,allow', [
+    ('GET', '/api/lead', 'POST'), ('HEAD', '/api/lead', 'POST'), ('PUT', '/api/lead', 'POST'),
+    ('DELETE', '/api/lead', 'POST'), ('PATCH', '/api/lead', 'POST'), ('OPTIONS', '/api/lead', 'POST'),
+    ('PUT', '/', 'GET, HEAD'), ('DELETE', '/api/config', 'GET, HEAD'),
+])
+def test_wrong_method_is_405_with_allow_not_501_or_html_404(srv, method, path, allow):
+    """Аудит 2 (D14): PUT/DELETE/PATCH/OPTIONS давали 501, GET /api/lead — HTML 404. RFC 9110: 405 + Allow."""
+    server = srv()
+    code, fields, body = request(server, path, method=method)
+    assert code == 405, (method, path, code)
+    assert fields.get('allow') == allow
+    if method != 'HEAD':
+        assert json.loads(body) == {'ok': False, 'error': 'method'}
+    assert fields.get('content-type', '').startswith('application/json')
