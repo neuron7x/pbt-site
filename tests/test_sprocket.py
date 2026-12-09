@@ -27,7 +27,7 @@ def test_only_teeth_rotate_light_and_round_parts_stay_still(page_factory):
         document.getElementById('track').style.setProperty('--rot', '33deg');
         const sp = document.querySelector('.track__sprocket'), tr = e => getComputedStyle(e).transform;
         return { svg: tr(sp), rot: [...sp.querySelectorAll('.rot')].map(tr),
-                 still: [...sp.querySelectorAll('.spr-light, .spr-ao, .spr-rim, .spr-web, .spr-hub, .spr-cap, .spr-nip')].map(tr) };
+                 still: [...sp.querySelectorAll('.spr-light, .spr-bev, .spr-ao, .spr-rim, .spr-web, .spr-hub, .spr-cap, .spr-nip')].map(tr) };
     })()""")
     assert got['svg'] == 'none' and got['rot'] and all(t != 'none' for t in got['rot']), got
     assert all(t == 'none' for t in got['still']), got
