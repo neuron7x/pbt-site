@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Оновлює user-юніти ПБТ (systemd --user, linger має бути увімкнено).
+# Оновлює user-юніти ПЛЕЙНБУД (systemd --user, linger має бути увімкнено).
 set -euo pipefail
 unset CDPATH
 cd -P -- "$(dirname -- "$0")/.."
 source_dir=$PWD
 checkout="$HOME/projects/pbt-site"
 if ! target_dir=$(cd -P -- "$checkout" 2>/dev/null && pwd -P) || [[ "$source_dir" != "$target_dir" ]]; then
-    printf 'User-юніти ПБТ прив’язані до %s. Запустіть інсталятор із цієї копії.\n' "$checkout" >&2
+    printf 'User-юніти ПЛЕЙНБУД прив’язані до %s. Запустіть інсталятор із цієї копії.\n' "$checkout" >&2
     exit 1
 fi
 

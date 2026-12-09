@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Відтворювані знімки ПБТ: реальні PNG, SHA-256, JSON-маніфест і fail-closed layout.
+"""Відтворювані знімки ПЛЕЙНБУД: реальні PNG, SHA-256, JSON-маніфест і fail-closed layout.
 
 Запуск (з уже активним сервером):
     python tools/shots.py http://127.0.0.1:4180 [artifacts/shots]

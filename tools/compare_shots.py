@@ -92,7 +92,7 @@ def compare(baseline: Path, candidate: Path, output: Path) -> dict:
     (output / "comparison.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     lines = [
-        "# Порівняння кадрів ПБТ (не оцінка краси)",
+        "# Порівняння кадрів ПЛЕЙНБУД (не оцінка краси)",
         "",
         "Той самий Chromium, reduced-motion, в'юпорти й назви секцій. Кожен PNG перевірено за SHA-256.",
         "Середня абсолютна різниця яскравості (0–255) і частка пікселів із різницею ≥16 — **описові виміри**.",

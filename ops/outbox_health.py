@@ -99,7 +99,7 @@ def snapshot_with_acknowledgements(path, now):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description='PBT local, read-only SQLite outbox status')
+    p = argparse.ArgumentParser(description='ПЛЕЙНБУД local, read-only SQLite outbox status')
     p.add_argument('--db', type=Path, default=Path(os.environ.get('LEAD_DB') or ROOT / 'data/leads.db'))
     p.add_argument('--max-pending-age-s', required=True, type=float,
                    help='operator-selected delivery backlog age policy, in seconds')

@@ -203,7 +203,7 @@ def collect(repo, kind, head, base, pr, out, policy, api=gh_json, download=gh_by
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--repo', default='neuron7x/pbt-site')
+    p.add_argument('--repo', default='neuron7x/plainbud-site')
     p.add_argument('--kind', required=True, choices=('pull_request', 'push', 'workflow_dispatch'))
     p.add_argument('--head', required=True)
     p.add_argument('--base', required=True)

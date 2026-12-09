@@ -70,7 +70,7 @@ def poster(name):
 
 def build(name, parts, scale, cap):
     """parts: [(джерело, від, до, crop у пікселях оригіналу)] → склейка → mp4 + webm + постер; cap — стеля бітрейту, Мбіт/с."""
-    with tempfile.TemporaryDirectory(prefix='pbt-site-media-') as td:
+    with tempfile.TemporaryDirectory(prefix='plainbud-site-media-') as td:
         lst = Path(td) / 'list.txt'
         lines = []
         for i, (s, a, b, crop) in enumerate(parts):
