@@ -638,9 +638,7 @@ h3{font-weight:var(--t-h3-weight);font-size:clamp(20px,1.5vw,24px);line-height:1
 [data-motion=paused]{scroll-behavior:auto}
 /* Спокій периферії */
 [data-off],[data-off] *,[data-off] *::before,[data-off] *::after,
-:root:has(form :is(input,select,textarea):focus) :is(.hero,.wave,#geoMap) *,
-:root:has(form :is(input,select,textarea):focus) :is(.hero,.wave,#geoMap) *::before,
-:root:has(form :is(input,select,textarea):focus) :is(.hero,.wave,#geoMap) *::after{animation-play-state:paused!important}
+[data-calm] *,[data-calm] *::before,[data-calm] *::after{animation-play-state:paused!important}
 [data-motion=paused] *,[data-motion=paused] *::before,[data-motion=paused] *::after{animation-play-state:paused!important;transition:none!important;scroll-behavior:auto!important}
 [data-motion=paused] .rv,[data-motion=paused] .hero__center h1 .w{opacity:1!important;transform:none!important}
 [data-motion=paused] .glow,[data-motion=paused] .hero__spark,[data-motion=paused] .hero__beams{display:none}
@@ -1303,6 +1301,9 @@ html:has(#passport[open]){overflow:hidden}
 .js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .line{clip-path:inset(-30% -6% -14% -6%)}
 .js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .w{transform:translateY(.95em) skewY(5deg);transform-origin:0 100%;transition:transform 1.05s cubic-bezier(.16,1,.3,1)}
 .js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero.is-lit h1 .w{transform:none}
+/* LCP (ітерація 7): перший рядок заголовка — найбільший текст першого екрана — видно одразу, без очікування JS (.is-lit);
+   з-під маски виходять лише наступні рядки */
+.js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .line:first-child .w{transform:none;transition:none}
 /* поява блоків */
 .js.reveal-ready:is(:root[data-theme="sky"],:root:not([data-theme])) .rv{transform:translateY(30px);transition:opacity .6s cubic-bezier(.16,1,.3,1) min(var(--d),160ms),transform .8s cubic-bezier(.16,1,.3,1) min(var(--d),160ms)}
 .js.reveal-ready:is(:root[data-theme="sky"],:root:not([data-theme])) .rv--scale{transform:translateY(30px) scale(.955)}
@@ -1387,7 +1388,7 @@ html:has(#passport[open]){overflow:hidden}
 @media (prefers-reduced-motion:no-preference){
   :is(:root[data-theme="sky"],:root:not([data-theme])):not([data-quality=static]) main > :is(.on-deep,.on-light)::after{animation:ref-breath 32s ease-in-out infinite alternate}
   :is(:root[data-theme="sky"],:root:not([data-theme])):not([data-quality=static]) main > :is(.on-deep,.on-light):nth-child(even)::after{animation-delay:-16s}
-  main > section[data-off]::after,:root:has(form :is(input,select,textarea):focus) main > section::after{animation-play-state:paused!important}   /* спокій периферії */
+  main > section[data-off]::after,:root[data-typing] main > section::after{animation-play-state:paused!important}   /* спокій периферії */
 }
 @keyframes ref-breath{from{opacity:.45;transform:scale(.9)}to{opacity:1;transform:none}}
 /* заголовки: білий + акцент; без гігантських цифр-контурів і номерних бейджів */
