@@ -24,4 +24,4 @@ def test_known_advisory_floors_and_complete_hash_lock():
         assert len(hashes) == count and len(hashes) == len(set(hashes))
     assert "42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca" in sections["pillow"][1]
     assert "cdcd1ba258178f7356d74170c9a81ba4eab6a5d55748bc402a5a2a6fe6be3510" in sections["pillow"][1]
-    assert "2c5efc453d45394fdd706ade797c0a81091eccd1d6e4bccfcd476e2b8e0ab5d9" in sections["pytest"][1]
+    assert "07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588" in sections["pytest"][1]
