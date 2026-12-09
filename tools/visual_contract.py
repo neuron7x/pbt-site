@@ -104,8 +104,8 @@ def audit_layout(probe: dict) -> list[str]:
         "sky": {
             "surface": "rgb(17, 27, 55)",
             "hero": "rgb(4, 10, 22)",
-            "heading_font": "Onest",
-            "cta_radius": "14px",
+            "heading_font": "Tektur",
+            "cta_radius": "0px",
         },
         "precision": {
             "surface": "rgb(245, 245, 242)",
