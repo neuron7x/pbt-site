@@ -1,0 +1,24 @@
+# Rendered by ops/deploy/deploy.py from owner facts (/etc/pbt-site/deploy.env). Do not edit on the host:
+# the next deploy overwrites it. Placeholders are filled only after validation; an unset
+# domain refuses the deploy (B4).
+#
+# Header ownership (no duplicates): server/app.py sets CSP, X-Content-Type-Options, Referrer-Policy,
+# X-Frame-Options, Permissions-Policy, COOP, CORP and HSTS (HSTS only for X-Forwarded-Proto: https from
+# loopback with TRUST_PROXY=1). Caddy sets none of them; it only removes the Server banner.
+# TLS: Mozilla Server Side TLS "intermediate" — TLS 1.2 + 1.3, ECDHE AEAD suites (Go has no DHE suites).
+# Certificates: Caddy automatic ACME (HTTP-01/TLS-ALPN-01 need ports 80 and 443 reachable), OCSP stapling.
+# Access log is off: a client IP log is personal data and needs the owner's retention decision (B7).
+@@GLOBAL@@
+@@DOMAIN@@ {
+	tls {
+		protocols tls1.2 tls1.3
+		ciphers TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256 TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+	}
+	request_body {
+		max_size 64KB
+	}
+	header -Server
+	reverse_proxy 127.0.0.1:4180 {
+		header_down -Server
+	}
+}

@@ -1,19 +1,25 @@
-# Deployment CANDIDATE (not installed by ops/install.sh; installing requires owner authorization).
+# System-manager unit (installed by ops/deploy/deploy.py on owner authorization D1; never by ops/install.sh).
 # Filesystem isolation needs a system manager: on Ubuntu 24.04 unprivileged user namespaces are
 # restricted, so ProtectHome/ProtectSystem in a `systemd --user` unit silently do nothing. Measured by
 # ops/sandbox_probe.py, not assumed. Install tree is read-only; only StateDirectory is writable.
+# Identity: DynamicUser with a fixed name, shared by the backup/retention/health units, so all of them
+# own the same StateDirectory and no login-capable account exists. Exposure: systemd-analyze security
+# --offline=true (tests/test_deploy_procedure.py, threshold ≤ 2.0).
 [Unit]
 Description=ПЛЕЙНБУД site + lead API (loopback, behind TLS proxy)
 After=network-online.target
+Wants=network-online.target
 StartLimitIntervalSec=300
 StartLimitBurst=20
 
 [Service]
 Type=simple
 DynamicUser=yes
+User=pbt-site
+Group=pbt-site
 StateDirectory=pbt-site
 StateDirectoryMode=0700
-WorkingDirectory=/opt/pbt-site
+WorkingDirectory=/opt/pbt-site/current
 ExecStart=/usr/bin/python3 server/app.py
 Environment=PBT_DATA_DIR=%S/pbt-site
 Environment=LEAD_DB=%S/pbt-site/leads.db
@@ -28,17 +34,28 @@ ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
+DevicePolicy=closed
+PrivateUsers=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProcSubset=pid
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectKernelLogs=yes
 ProtectControlGroups=yes
 ProtectClock=yes
 ProtectHostname=yes
+KeyringMode=private
 RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes
 LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
 SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 CapabilityBoundingSet=
 AmbientCapabilities=

@@ -1,0 +1,377 @@
+"""Процедура розгортання (ops/deploy): fail-closed без фактів власника, ідемпотентність, відкат, smoke, юніти.
+
+Хост емулюється тимчасовим коренем (--root), підробним systemctl/systemd-run і справжнім git-джерелом із двома
+комітами. Справжній systemd/Caddy на Ubuntu 24.04 — окремий прогін у контейнері (docs/DEPLOY_RUNBOOK.md, «Виміряно»).
+"""
+import ast
+import configparser
+import http.server
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import threading
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+DEPLOY = ROOT / 'ops/deploy/deploy.py'
+SMOKE = ROOT / 'ops/deploy/smoke.py'
+SYSTEM = ROOT / 'ops/systemd/system'
+
+
+class _Lazy:
+    """Модуль завантажується в самому тесті: відсутній файл — збій твердження, а не помилка збирання."""
+
+    def __init__(self, name, path):
+        self._name, self._path, self._module = name, path, None
+
+    def __getattr__(self, attr):
+        assert self._path.is_file(), f'{self._path.relative_to(ROOT)} відсутній'
+        if self._module is None:
+            spec = importlib.util.spec_from_file_location(self._name, self._path)
+            self._module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(self._module)
+        return getattr(self._module, attr)
+
+
+def _exists(path):
+    assert path.is_file(), f'{path.relative_to(ROOT)} відсутній'
+    return path
+
+
+deploy = _Lazy('pbt_deploy', DEPLOY)
+GOOD = {'PBT_DOMAIN': 'synthetic-owner-site.com.ua', 'PBT_AUTHORIZED_SHA': 'a' * 40}
+
+
+# ── факти власника ───────────────────────────────────────────
+@pytest.mark.parametrize('domain', ['', 'example.com', 'www.example.org', 'site.test', 'pbt.localhost', 'your-domain.ua',
+                                    'changeme.com.ua', '203.0.113.7', '[2001:db8::1]', 'Plainbud.ua', 'plainbud.ua.',
+                                    'no_underscore.ua', 'single', 'a.123', '-lead.ua'])
+def test_domain_refused(domain):
+    assert deploy.check_facts({**GOOD, 'PBT_DOMAIN': domain})
+
+
+@pytest.mark.parametrize('sha', ['', 'a' * 39, 'A' * 40, 'g' * 40, 'HEAD', 'main'])
+def test_authorization_sha_refused(sha):
+    assert deploy.check_facts({**GOOD, 'PBT_AUTHORIZED_SHA': sha})
+
+
+def test_valid_facts_accepted_and_sha_must_match_authorization():
+    assert deploy.check_facts(GOOD) == []
+    assert deploy.check_facts(GOOD, 'a' * 40) == []
+    assert deploy.check_facts(GOOD, 'b' * 40)
+    assert deploy.check_facts({**GOOD, 'PBT_ACME_EMAIL': 'ops@example.com'})
+    assert deploy.check_facts({**GOOD, 'PBT_ACME_EMAIL': 'not-an-email'})
+
+
+def test_check_cli_refuses_with_exit_2_until_owner_supplies_facts(tmp_path):
+    env_file = tmp_path / 'deploy.env'
+    env_file.write_text('# порожньо: власник ще не дав фактів\n', encoding='utf-8')
+    run = subprocess.run([sys.executable, str(DEPLOY), 'check'], env={**os.environ, 'PBT_DEPLOY_ENV': str(env_file)},
+                         capture_output=True, text=True, timeout=30)
+    assert run.returncode == 2
+    assert 'B4' in run.stderr and 'D1' in run.stderr
+    env_file.write_text(''.join(f'{k}={v}\n' for k, v in GOOD.items()), encoding='utf-8')
+    run = subprocess.run([sys.executable, str(DEPLOY), 'check'], env={**os.environ, 'PBT_DEPLOY_ENV': str(env_file)},
+                         capture_output=True, text=True, timeout=30)
+    assert run.returncode == 0, run.stderr
+
+
+# ── Caddy: домен-змінна, TLS intermediate, жодного дубля заголовків застосунку ──
+def _app_header_names():
+    tree = ast.parse((ROOT / 'server/app.py').read_text(encoding='utf-8'))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(getattr(t, 'id', None) == 'SEC_HEADERS' for t in node.targets):
+            return [k.value for k in node.value.keys]
+    raise AssertionError('SEC_HEADERS not found')
+
+
+def test_caddyfile_renders_domain_and_duplicates_no_application_header():
+    template = _exists(ROOT / 'ops/deploy/Caddyfile.template').read_text(encoding='utf-8')
+    with pytest.raises(deploy.Refusal):
+        deploy.render_caddyfile(template, {})
+    out = deploy.render_caddyfile(template, {**GOOD, 'PBT_ACME_EMAIL': 'ops@synthetic-owner-site.com.ua'})
+    body = '\n'.join(line for line in out.splitlines() if not line.lstrip().startswith('#'))
+    assert '@@' not in out and 'synthetic-owner-site.com.ua {' in body and 'email ops@synthetic-owner-site.com.ua' in body
+    names = _app_header_names() + ['Strict-Transport-Security']
+    assert len(names) >= 8
+    for name in names:
+        assert not re.search(rf'header(_down)?\s+[+]?{re.escape(name)}\b', body, re.I), name
+    assert re.search(r'^\s*header -Server$', body, re.M) and 'header_down -Server' in body
+    assert re.search(r'^\s*reverse_proxy 127\.0\.0\.1:4180 \{$', body, re.M)
+    assert 'PORT=4180' in (ROOT / 'config/env.template').read_text(encoding='utf-8')
+    assert re.search(r'^\s*protocols tls1\.2 tls1\.3$', body, re.M)
+    mozilla_intermediate_tls12 = {   # ssl-config.mozilla.org guidelines 6.0, intermediate (OpenSSL → Go names)
+        'TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256', 'TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256',
+        'TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384', 'TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384',
+        'TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256', 'TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256'}
+    ciphers, = re.findall(r'^\s*ciphers (.+)$', body, re.M)
+    assert set(ciphers.split()) == mozilla_intermediate_tls12
+    assert 'log {' not in body, 'access log with client IPs needs the owner retention decision (B7)'
+    assert 'email' not in deploy.render_caddyfile(template, GOOD).split('# Access log')[-1]
+
+
+# ── юніти системного менеджера ──────────────────────────────
+def _service(name):
+    parser = configparser.ConfigParser(strict=False, interpolation=None, delimiters=('=',))
+    parser.optionxform = str
+    parser.read(SYSTEM / name, encoding='utf-8')
+    return parser
+
+
+def test_unit_set_matches_deploy_and_shares_one_identity():
+    assert sorted(p.name for p in SYSTEM.iterdir()) == sorted(deploy.UNITS)
+    for name in ('pbt-site.service', 'pbt-site-backup.service', 'pbt-site-retention.service', 'pbt-site-health.service'):
+        svc = _service(name)['Service']
+        assert (svc['DynamicUser'], svc['User'], svc['Group']) == ('yes', 'pbt-site', 'pbt-site'), name
+        assert svc['WorkingDirectory'] == '/opt/pbt-site/current', name
+        assert svc['CapabilityBoundingSet'] == '' and svc['NoNewPrivileges'] == 'yes', name
+    for name in ('pbt-site.service', 'pbt-site-backup.service', 'pbt-site-retention.service'):
+        svc = _service(name)['Service']
+        assert svc['StateDirectory'] == 'pbt-site' and svc['EnvironmentFile'] == '-/etc/pbt-site/env', name
+    assert _service('pbt-site-retention.service')['Service']['ExecStart'].endswith('ops/retention.py --apply')
+    assert _service('pbt-site-backup.service')['Service']['ExecStart'].endswith('ops/backup.py')
+    assert _service('pbt-site-health.service')['Unit']['OnFailure'] == 'pbt-site-restart.service'
+    for timer in deploy.TIMERS:
+        assert _service(timer)['Timer'].get('OnCalendar') or _service(timer)['Timer'].get('OnUnitActiveSec'), timer
+        assert (SYSTEM / timer.replace('.timer', '.service')).is_file()
+    assert re.search(r'^LEAD_RETENTION_DAYS=30$', (ROOT / 'config/env.template').read_text(encoding='utf-8'), re.M)
+
+
+def test_systemd_analyze_security_exposure_at_most_2():
+    analyze = shutil.which('systemd-analyze')
+    assert analyze, 'systemd-analyze is required (Ubuntu 24.04: systemd 255)'
+    for unit in sorted(SYSTEM.glob('*.service')):
+        run = subprocess.run([analyze, 'security', '--offline=true', '--no-pager', str(unit)],
+                             capture_output=True, text=True, timeout=60)
+        level = re.search(r'Overall exposure level for \S+: ([0-9.]+)', run.stdout)
+        assert level, run.stdout + run.stderr
+        assert float(level.group(1)) <= 2.0, f'{unit.name}: {level.group(1)}'
+
+
+def test_logrotate_config_parses(tmp_path):
+    logrotate = shutil.which('logrotate') or '/usr/sbin/logrotate'
+    assert Path(logrotate).exists(), 'logrotate is required'
+    source = _exists(ROOT / 'ops/deploy/logrotate.pbt-site').read_text(encoding='utf-8')
+    target = '/var/lib/private/pbt-site/server.log'   # DynamicUser StateDirectory=pbt-site, PBT_DATA_DIR in the unit
+    assert target + ' {' in source and 'copytruncate' in source and 'delaycompress' in source
+    (tmp_path / 'server.log').write_text('x\n', encoding='utf-8')
+    config = tmp_path / 'logrotate.conf'
+    config.write_text(source.replace(target, str(tmp_path / 'server.log')), encoding='utf-8')
+    config.chmod(0o644)
+    run = subprocess.run([logrotate, '--debug', '--state', str(tmp_path / 'state'), str(config)],
+                         capture_output=True, text=True, timeout=30)
+    assert run.returncode == 0 and 'error' not in run.stderr.lower(), run.stderr
+
+
+# ── емульований хост: install → повтор → оновлення → відкат → збій з автовідкатом ──
+class _Health(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        raw = b'{"ok": true}'
+        self.send_response(200)
+        self.send_header('Content-Length', str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture
+def fake_host(tmp_path):
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), _Health)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    root = tmp_path / 'root'
+    (root / 'etc').mkdir(parents=True)
+    (root / 'etc/os-release').write_text('ID=ubuntu\nVERSION_ID="24.04"\n', encoding='utf-8')
+    for binary in ('usr/bin/python3', 'usr/bin/caddy', 'usr/sbin/logrotate'):
+        (root / binary).parent.mkdir(parents=True, exist_ok=True)
+        (root / binary).write_text('', encoding='utf-8')
+    calls = tmp_path / 'calls.log'
+    bin_dir = tmp_path / 'bin'
+    bin_dir.mkdir()
+    (bin_dir / 'systemctl').write_text(f'#!/bin/sh\necho "systemctl $*" >> {calls}\nexit 0\n', encoding='utf-8')
+    (bin_dir / 'systemd-run').write_text(
+        f'#!/bin/sh\necho "systemd-run $*" >> {calls}\n'
+        f'if [ -e {tmp_path}/smoke-fails ] && [ "$(basename "$(readlink {root}/opt/pbt-site/current)")" = '
+        f'"$(cat {tmp_path}/smoke-fails)" ]; then echo \'{{"smoke": "FAIL"}}\'; exit 1; fi\n'
+        'echo \'{"smoke": "PASS"}\'\n', encoding='utf-8')
+    for tool in ('systemctl', 'systemd-run'):
+        (bin_dir / tool).chmod(0o755)
+    source = tmp_path / 'source'
+    for rel in ['config/env.template', *(f'ops/systemd/system/{p.name}' for p in SYSTEM.iterdir()),
+                'ops/deploy/Caddyfile.template', 'ops/deploy/logrotate.pbt-site', 'ops/deploy/journald-pbt-site.conf',
+                'ops/deploy/smoke.py']:
+        if not (ROOT / rel).is_file():   # на базі — тест упаде твердженням _exists(DEPLOY), не в підготовці
+            continue
+        (source / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / rel, source / rel)
+    git = ['git', '-C', str(source), '-c', 'user.name=t', '-c', 'user.email=t@t.invalid', '-c', 'commit.gpgsign=false']
+    subprocess.run(['git', 'init', '-q', str(source)], check=True)
+    shas = []
+    for n in range(3):
+        (source / 'release.txt').write_text(f'release {n}\n', encoding='utf-8')
+        subprocess.run([*git, 'add', '-A'], check=True)
+        subprocess.run([*git, 'commit', '-q', '-m', f'r{n}'], check=True)
+        shas.append(subprocess.run([*git, 'rev-parse', 'HEAD'], check=True, capture_output=True, text=True).stdout.strip())
+    facts = tmp_path / 'deploy.env'
+
+    def run(*args, authorized=None):
+        facts.write_text(f'PBT_DOMAIN={GOOD["PBT_DOMAIN"]}\nPBT_REPO_URL={source}\n'
+                         f'PBT_AUTHORIZED_SHA={authorized or ""}\n', encoding='utf-8')
+        calls.write_text('', encoding='utf-8')
+        out = subprocess.run([sys.executable, str(DEPLOY), '--root', str(root), '--systemctl', str(bin_dir / 'systemctl'),
+                              '--systemd-run', str(bin_dir / 'systemd-run'), '--health-wait', '2',
+                              '--health-url', f'http://127.0.0.1:{srv.server_port}/api/health', *args],
+                             env={**os.environ, 'PBT_DEPLOY_ENV': str(facts)}, capture_output=True, text=True, timeout=120)
+        return out, calls.read_text(encoding='utf-8')
+
+    yield {'root': root, 'run': run, 'shas': shas, 'tmp': tmp_path}
+    srv.shutdown()
+
+
+def _current(root):
+    return Path(os.readlink(root / 'opt/pbt-site/current')).name
+
+
+def test_install_is_idempotent_then_upgrade_and_rollback(fake_host):
+    _exists(DEPLOY)
+    root, run, (a, b, c) = fake_host['root'], fake_host['run'], fake_host['shas']
+    out, calls = run('install', '--sha', a, authorized=b)
+    assert out.returncode == 2 and 'D1' in out.stderr and not (root / 'opt').exists()
+
+    out, calls = run('install', '--sha', a, authorized=a)
+    assert out.returncode == 0, out.stderr
+    assert _current(root) == a and (root / 'opt/pbt-site/releases' / a / 'release.txt').read_text() == 'release 0\n'
+    assert 'systemctl restart pbt-site.service' in calls and 'systemctl daemon-reload' in calls
+    assert '--lead' in calls and 'User=pbt-site' in calls
+    caddy = (root / 'etc/caddy/Caddyfile').read_text(encoding='utf-8')
+    assert GOOD['PBT_DOMAIN'] + ' {' in caddy
+    assert (root / 'etc/pbt-site/env').stat().st_mode & 0o777 == 0o600
+
+    env = root / 'etc/pbt-site/env'
+    env.write_text(env.read_text(encoding='utf-8') + 'OWNER_MARKER=kept\n', encoding='utf-8')
+    before = deploy.tree_digest(root)
+    out, calls = run('install', '--sha', a, authorized=a)
+    assert out.returncode == 0 and 'без змін' in out.stdout, out.stderr
+    assert deploy.tree_digest(root) == before, 'a repeated deploy over the same state must write nothing'
+    assert 'restart' not in calls and 'daemon-reload' not in calls and 'systemd-run' not in calls
+
+    out, calls = run('install', '--sha', b, authorized=b)
+    assert out.returncode == 0, out.stderr
+    assert _current(root) == b and 'systemctl start pbt-site-backup.service' in calls
+    assert 'OWNER_MARKER=kept' in env.read_text(encoding='utf-8'), 'owner secrets file is never overwritten'
+
+    out, calls = run('rollback')
+    assert out.returncode == 0, out.stderr
+    assert _current(root) == a and re.search(r'rollback OK: \w+ → \w+ за [0-9.]+ с', out.stdout)
+    assert 'systemctl restart pbt-site.service' in calls
+
+    (fake_host['tmp'] / 'smoke-fails').write_text(c, encoding='utf-8')
+    out, calls = run('install', '--sha', c, authorized=c)
+    assert out.returncode != 0 and 'автоматичний відкат' in out.stderr
+    assert _current(root) == a, 'a failed smoke must leave the previous release active'
+    history = [json.loads(x) for x in (root / 'var/lib/pbt-site-deploy/history.jsonl').read_text().splitlines()]
+    assert [(h['sha'], h['action'], h['result']) for h in history[-2:]] == [(c, 'install', 'fail'), (a, 'rollback', 'ok')]
+
+    out, _ = run('rollback', '--to', c)
+    assert out.returncode == 2 and 'не був успішно розгорнутий' in out.stderr
+
+
+def test_install_refuses_off_ubuntu_2404(fake_host):
+    _exists(DEPLOY)
+    (fake_host['root'] / 'etc/os-release').write_text('ID=debian\nVERSION_ID="12"\n', encoding='utf-8')
+    a = fake_host['shas'][0]
+    out, _ = fake_host['run']('install', '--sha', a, authorized=a)
+    assert out.returncode == 2 and 'Ubuntu 24.04' in out.stderr
+
+
+# ── smoke ────────────────────────────────────────────────────
+def test_smoke_passes_against_real_server_and_leaves_no_lead(server):
+    import sqlite3
+    with sqlite3.connect(server['db']) as c:
+        before = c.execute('SELECT count(*) FROM leads').fetchone()[0]
+    env = {k: v for k, v in os.environ.items() if k not in ('TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'LEAD_WEBHOOK_URL')}
+    run = subprocess.run([sys.executable, str(_exists(SMOKE)), '--base-url', server['base'], '--lead', '--db', str(server['db'])],
+                         env=env, capture_output=True, text=True, timeout=60)
+    report = json.loads(run.stdout)
+    assert run.returncode == 0, report
+    assert set(report['checks']) == {'health', 'home', 'hsts', 'seo', 'lead'}
+    assert 'stored=yes' in report['checks']['lead']['detail']
+    with sqlite3.connect(server['db']) as c:
+        assert c.execute('SELECT count(*) FROM leads').fetchone()[0] == before
+
+
+def test_smoke_refuses_lead_when_a_delivery_channel_is_configured(server):
+    env = {**os.environ, 'LEAD_WEBHOOK_URL': 'https://receiver.invalid/hook'}
+    run = subprocess.run([sys.executable, str(_exists(SMOKE)), '--base-url', server['base'], '--lead', '--db', str(server['db'])],
+                         env=env, capture_output=True, text=True, timeout=60)
+    assert run.returncode == 1 and 'REFUSED' in json.loads(run.stdout)['checks']['lead']['detail']
+
+
+def _serve(routes):
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            status, headers, body = routes.get(self.path.split('?')[0], (404, [], b''))
+            self.send_response(status)
+            for k, v in headers:
+                self.send_header(k, v)
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+GOOD_HTML = [('Content-Type', 'text/html'), ('Content-Security-Policy', "default-src 'self'"),
+             ('X-Content-Type-Options', 'nosniff'), ('Strict-Transport-Security', 'max-age=63072000')]
+
+
+@pytest.mark.parametrize('name,routes,failing', [
+    ('baseline', {}, set()),
+    ('no_csp', {'/': (200, [h for h in GOOD_HTML if h[0] != 'Content-Security-Policy'], b'<html>')}, {'home'}),
+    ('duplicate_csp', {'/': (200, GOOD_HTML + [('Content-Security-Policy', "default-src 'self'")], b'<html>')}, {'home'}),
+    ('short_hsts', {'/': (200, [h for h in GOOD_HTML if h[0] != 'Strict-Transport-Security']
+                          + [('Strict-Transport-Security', 'max-age=15552000')], b'<html>')}, {'hsts'}),
+    ('health_503', {'/api/health': (503, [], b'{"ok": false}')}, {'health'}),
+    ('robots_invents_domain', {'/robots.txt': (200, [], b'Sitemap: https://guess.example/sitemap.xml')}, {'seo'}),
+])
+def test_smoke_reddens_on_each_broken_property(name, routes, failing, tmp_path):
+    base_routes = {'/': (200, GOOD_HTML, b'<html>'), '/api/health': (200, [], b'{"ok": true}')}
+    srv = _serve({**base_routes, **routes})
+    business = tmp_path / 'business.json'
+    business.write_text('{"url": null}', encoding='utf-8')
+    try:
+        run = subprocess.run([sys.executable, str(_exists(SMOKE)), '--base-url', f'http://127.0.0.1:{srv.server_port}',
+                              '--business', str(business)], capture_output=True, text=True, timeout=60)
+    finally:
+        srv.shutdown()
+    report = json.loads(run.stdout)
+    assert {k for k, v in report['checks'].items() if not v['ok']} == failing, report
+    assert run.returncode == (1 if failing else 0)
+
+
+def test_smoke_requires_robots_and_sitemap_once_a_domain_is_set(tmp_path):
+    url = 'https://synthetic-owner-site.com.ua'
+    good = {'/': (200, GOOD_HTML, b'<html>'), '/api/health': (200, [], b'{"ok": true}'),
+            '/robots.txt': (200, [], f'Sitemap: {url}/sitemap.xml\n'.encode()),
+            '/sitemap.xml': (200, [], f'<urlset><url><loc>{url}/</loc></url></urlset>'.encode())}
+    business = tmp_path / 'business.json'
+    business.write_text(json.dumps({'url': url}), encoding='utf-8')
+    for routes, expected in ((good, 0), ({k: v for k, v in good.items() if k != '/sitemap.xml'}, 1)):
+        srv = _serve(routes)
+        try:
+            run = subprocess.run([sys.executable, str(_exists(SMOKE)), '--base-url', f'http://127.0.0.1:{srv.server_port}',
+                                  '--business', str(business)], capture_output=True, text=True, timeout=60)
+        finally:
+            srv.shutdown()
+        assert run.returncode == expected, run.stdout
