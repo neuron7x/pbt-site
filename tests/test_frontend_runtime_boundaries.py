@@ -114,7 +114,7 @@ def test_kyiv_date_contract_survives_locale_fallback(locale, zone_alias, instant
     actual = node_probe(r"""
 const fs = require('node:fs'), vm = require('node:vm');
 const source = fs.readFileSync('web/js/site.js', 'utf8');
-const start = source.indexOf('  const kyivToday = () => {');
+const start = source.indexOf('  /* ───── ВАЛІДАЦІЯ ЗАЯВКИ');   // розділ цілком: kyivLastDate оголошено перед kyivToday
 const end = source.indexOf('  /* ───── ЗАЯВКА', start);
 if (start < 0 || end < 0) throw new Error('Actual civil-date validator missing');
 const [locale, alias, instant, today, yesterday] = process.argv.slice(1);
@@ -128,6 +128,6 @@ const context = {Date:Clock, Intl:intl, window:{}};
 vm.runInNewContext(source.slice(start, end), context);
 const date = value => context.window.PBTv('date', value);
 process.stdout.write(JSON.stringify({today:date(today), yesterday:date(yesterday),
-  future:date('2999-01-01'), malformed:date('2026-02-30')}));
+  last:date('2099-12-31'), beyond:date('2100-01-01'), malformed:date('2026-02-30')}));
 """, locale, str(zone_alias).lower(), instant, today, yesterday)
-    assert actual == {'today': True, 'yesterday': False, 'future': True, 'malformed': False}
+    assert actual == {'today': True, 'yesterday': False, 'last': True, 'beyond': False, 'malformed': False}   # межа 2099-12-31 = server DATE_MAX

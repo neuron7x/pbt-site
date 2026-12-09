@@ -297,8 +297,8 @@ def test_eyebrows_stay_on_one_line_on_phones(page_factory, w):
         const b = e.getBoundingClientRect(), fs = parseFloat(getComputedStyle(e).fontSize);
         return {t: e.textContent.trim(), lines: Math.round(b.height / fs), inside: b.left >= -0.5 && b.right <= innerWidth + 0.5} })""")
     assert sorted(row['t'] for row in r) == sorted((
-        'Полтава · 9 областей', 'Роботи', 'Техніка', 'Вартість договірна',
-        'Матеріали', 'Де працюємо', 'Заявка',
+        'Полтава · 9 областей', 'Роботи', 'Техніка', 'Вартість', 'Вартість договірна',   # «Вартість», «Архів робіт» — мітки 87a7a90
+        'Матеріали', 'Архів робіт', 'Де працюємо', 'Заявка',
     )), r
     bad = [x for x in r if x['lines'] > 1 or not x['inside']]
     assert not bad, bad
