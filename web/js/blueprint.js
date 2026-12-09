@@ -235,7 +235,7 @@
     const k = kind(u); if (!k) return null;
     const d = { main: [], thin: [], hidden: [], centre: [], ground: [], water: [], dims: [] };
     const o = { boom: spec(u, /стріл/i), length: spec(u, /^Довжина$/i), blade: spec(u, /відвал/i), angle: opt && opt.angle };
-    let extra = null;
+    let extra = /** @type {{pivot: number[], boomLen?: number, angle?: number}|null} */ (null);
     if (k === 'excavator') extra = excavator(d, o);
     else if (k === 'longreach') extra = excavator(d, Object.assign(o, { long: true }));
     else if (k === 'amphibian') extra = amphibian(d, o);
@@ -318,7 +318,7 @@
     layer('bp-thin', geo.d.thin, true); layer('bp-main', geo.d.main, true);
     const dg = el('g', { class: 'bp-dims' }, svg);
     geo.d.dims.forEach(dm => dimension(dg, dm));
-    let setAngle = null;
+    let setAngle = /** @type {((angle?: number) => unknown)|null} */ (null);
     const ex = geo.extra;
     if (geo.kind === 'crane' && ex && ex.boomLen) setAngle = craneBoom(svg, ex.pivot, ex.boomLen, meters(geo.o.boom));
     if (setAngle && ex) setAngle(ex.angle);
