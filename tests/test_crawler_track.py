@@ -3,6 +3,8 @@
 Інваріанти: прогрес = scrollY / (scrollHeight − innerHeight); ланцюг рухається лише за скролом;
 reduced-motion — без інерції; у «Графіті» й у друку гусениці немає; декор недоступний для читачів екрана.
 """
+import math
+
 import pytest
 from conftest import use_theme
 
@@ -111,3 +113,40 @@ def test_fling_never_strobes_the_chain(page_factory):
     assert r['maxStep'] < 4, r
     assert r['smear'] > .5, r
     assert r['rest'] == 0, r
+
+
+def _oklab(rgb):
+    lin = lambda v: (v / 255) / 12.92 if v / 255 <= 0.04045 else ((v / 255 + 0.055) / 1.055) ** 2.4
+    r, g, b = (lin(v) for v in rgb)
+    l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
+    m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3)
+    s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
+    a, bb = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+    return 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, math.hypot(a, bb), math.degrees(math.atan2(bb, a)) % 360
+
+
+def test_track_is_plainbud_gold_and_raw_steel_without_blue(page_factory):
+    """Рішення власника 09.12.2026 (вечір): гусениця — кольору ПЛЕЙНБУДу. Пройдене — траки у золоті логотипа
+    (#FDC501: OKLab тон ≈ 88°), попереду — сира сталь (хрома < 0,03). Жоден колір гусениці (без зірочки — її
+    стереже test_sprocket) не лежить у синьому секторі 215…295°; лінія пройденого — саме #FDC501."""
+    pg = page_factory(1440, 900, reduced=True)
+    got = pg.evaluate(r"""(() => {
+        const t = document.getElementById('track'), v = (sel, n) => getComputedStyle(t.querySelector(sel)).getPropertyValue(n).trim();
+        const out = [];
+        for (const el of [t, ...t.querySelectorAll('*')]) {
+            if (el.closest('.track__sprocket')) continue;
+            for (const ps of [null, '::before', '::after']) { const s = getComputedStyle(el, ps);
+                for (const p of ['backgroundColor', 'backgroundImage', 'boxShadow', 'color'])
+                    for (const m of (s[p] || '').matchAll(/rgba?\(([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+))?\)/g))
+                        if ((m[4] === undefined ? 1 : +m[4]) >= .05) out.push([+m[1], +m[2], +m[3]]); } }
+        return {all: out, gold: v('.track__gold', '--s2'), steel: v('.track__shoes', '--s2'),
+                belt: getComputedStyle(t.querySelector('.track__belt'), '::after').backgroundImage};
+    })()""")
+    assert len(got['all']) > 10, got
+    blue = [c for c in got['all'] if _oklab(c)[1] >= 0.03 and 215 <= _oklab(c)[2] <= 295]
+    assert blue == [], blue
+    hexrgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+    L, C, h = _oklab(hexrgb(got['gold']))
+    assert got['gold'].upper() == '#FDC501' and C > .15 and 80 <= h <= 95, got['gold']
+    assert _oklab(hexrgb(got['steel']))[1] < 0.03, got['steel']
+    assert 'rgb(253, 197, 1)' in got['belt'], got['belt']

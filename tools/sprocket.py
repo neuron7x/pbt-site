@@ -7,6 +7,9 @@
 Тіло литої сталі: обід, заглиблене полотно, 9 болтів маточини (сегментна зірочка кріпиться до бортового
 редуктора), купол маточини. Обертається лише геометрія (<g class="rot">); світло — нерухоме
 (ключове зверху-зліва), тому відблиск не крутиться разом із колесом, як у справжнього металу.
+Матеріали (рішення власника 09.12.2026, вечір — «сталева, бронзова, реалістична»): зуби, обід і полотно — гартована
+сталь (темна, з відполірованими контактом вершинами); кришка підшипникового вузла маточини — бронза, у центрі —
+латунна маслянка: так зроблено справжні бортові вузли, і тепла бронза в'яже зірочку з золотою гусеницею.
 Вивід: python3 tools/sprocket.py → SVG-розмітка для web/index.html (між маркерами sprocket:begin/end).
 """
 from math import cos, sin, pi, radians
@@ -54,6 +57,21 @@ def tooth_path():
     return ''.join(d) + 'Z'
 
 
+def wear_path():
+    """Робоча (ведуча) грань кожного зуба й гніздо під палець — поверхні, що труться об втулки траків: на справжній
+    зірочці вони відполіровані до світлої сталі, а неробоча грань лишається темною литою. Той самий контур, що
+    tooth_path(), лише ведучий бік; малюється обведенням, обрізаним формою зуба (видно тільки внутрішню половину)."""
+    step = 360 / N
+    d = []
+    for i in range(N):
+        a = i * step
+        t1, b1 = pol(R_TIP - CH, a + TIP_HALF), pol(R_ROOT + 3, a + BASE_HALF)
+        m1 = pol((R_ROOT + 3 + R_TIP - CH) / 2 + BULGE, a + (BASE_HALF + TIP_HALF) / 2)
+        nxt = pol(R_ROOT + 3, a + step - BASE_HALF)
+        d.append('M' + f(t1) + 'Q' + f(m1) + ' ' + f(b1) + f'A{R_SEAT},{R_SEAT} 0 0 0 {f(nxt)}')
+    return ''.join(d)
+
+
 def bolt(size=2.5):
     """Один болт (шестигранна головка + гніздо під ключ) з центром у (0,0); орієнтація граней однакова для всіх болтів."""
     hexp = ' '.join(f(pol_at(0, 0, size, k * 60 + 30)) for k in range(6))
@@ -96,38 +114,64 @@ def _lin(id_, a, b):
             f'<stop offset="0" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient>')
 
 
+def _env(id_, stops, x2=1):
+    """Дзеркальне відбиття оточення на металі: світле «небо» зверху-зліва, різкий темний «горизонт» посередині,
+    відбита земля внизу. Саме різкий перехід світло→темне, а не плавний градієнт, читається оком як полірована сталь."""
+    return (f'<linearGradient id="{id_}" x1="0" y1="0" x2="{x2}" y2="1">'
+            + ''.join(f'<stop offset="{o}" stop-color="{c}"' + (f' stop-opacity="{a}"' if a is not None else '') + '/>'
+                      for o, c, a in stops) + '</linearGradient>')
+
+
 def svg():
     """Кругле (обід, полотно, маточина, купол) інваріантне до повороту — лежить ПОЗА обертанням і має нерухоме
     світло: опуклі поверхні світлі зверху-зліва, заглиблене полотно — навпаки. Обертаються лише зуби й болти."""
     return (
         '<svg class="track__sprocket" viewBox="0 0 100 100" aria-hidden="true">'
         '<defs>'
-        + _lin('sprRim', '#C3CAD1', '#3A4148')       # опуклий обід
-        + _lin('sprWeb', '#262C33', '#5B636C')       # заглиблене полотно (світло з протилежного боку)
-        + _lin('sprHub', '#B2BAC2', '#3F464E')       # фланець маточини
-        + '<radialGradient id="sprCap" cx="36%" cy="32%" r="70%"><stop offset="0" stop-color="#E9EDF1"/>'
-          '<stop offset=".55" stop-color="#7D868F"/><stop offset="1" stop-color="#2E343B"/></radialGradient>'
-        '<radialGradient id="sprKey" cx="30%" cy="24%" r="80%">'
-        '<stop offset="0" stop-color="#FFFFFF" stop-opacity=".38"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity="0"/>'
-        '<stop offset="1" stop-color="#000000" stop-opacity=".48"/></radialGradient>'
+        # опуклий обід: небо → горизонт на 0,5 (різкий) → відбита земля
+        + _env('sprRim', [(0, '#F4F6F8', None), ('.3', '#AEB5BC', None), ('.47', '#5A6168', None), ('.5', '#22272C', None),
+                          ('.62', '#4A5158', None), ('.85', '#7C838A', None), (1, '#2A2F34', None)])
+        # заглиблене полотно: світло з протилежного боку, горизонт м'якший
+        + _env('sprWeb', [(0, '#15191D', None), ('.5', '#2B3137', None), ('.54', '#454C53', None), (1, '#646B72', None)])
+        + _env('sprHub', [(0, '#CDD2D7', None), ('.45', '#7D858D', None), ('.5', '#32383E', None), ('.7', '#535A61', None), (1, '#262B30', None)])
+        # зуби (обертаються) освітлює нерухома карта оточення крізь маску форми; фаски — окреме нерухоме світло по краю
+        + _env('sprKey', [(0, '#FFFFFF', '.5'), ('.4', '#FFFFFF', '.06'), ('.5', '#000000', '.38'), ('.58', '#FFFFFF', '.04'),
+                          (1, '#000000', '.55')], x2='.8')
+        + _env('sprBev', [(0, '#FFFFFF', '.95'), ('.45', '#FFFFFF', '0'), ('.55', '#000000', '0'), (1, '#000000', '.85')])
+        + '<radialGradient id="sprCap" cx="36%" cy="32%" r="70%"><stop offset="0" stop-color="#FFF7E6"/>'
+          '<stop offset=".16" stop-color="#F0D8A6"/>'
+          '<stop offset=".5" stop-color="#B08A4E"/><stop offset="1" stop-color="#4E3519"/></radialGradient>'
         # наліт мастила й бруду біля основи зубів: кільце — інваріантне до повороту, тому теж нерухоме
         f'<radialGradient id="sprAO" cx="50%" cy="50%" r="50%">'
         f'<stop offset="{(R_ROOT - 2) / 50:.3f}" stop-color="#000000" stop-opacity="0"/>'
-        f'<stop offset="{(R_ROOT + 2.5) / 50:.3f}" stop-color="#000000" stop-opacity=".55"/>'
+        f'<stop offset="{(R_ROOT + 2.5) / 50:.3f}" stop-color="#1E1407" stop-opacity=".6"/>'      # тепла кірка мастила
         f'<stop offset="{(R_ROOT + 7) / 50:.3f}" stop-color="#000000" stop-opacity="0"/></radialGradient>'
         f'<path id="sprShape" d="{tooth_path()}"/>{bolt()}'
         '<mask id="sprMask" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">'
         '<g class="rot"><use href="#sprShape" fill="#FFFFFF"/></g></mask>'
+        # смуга вздовж контуру зуба (усередині — після перетину з sprMask): фаска, що ловить світло
+        '<mask id="sprEdge" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">'
+        '<g class="rot"><use href="#sprShape" fill="none" stroke="#FFFFFF" stroke-width="3.2"/></g></mask>'
+        # обрізання формою зуба в системі координат того, хто його використовує (усередині .rot — обертається разом)
+        '<clipPath id="sprClip" clipPathUnits="userSpaceOnUse"><use href="#sprShape"/></clipPath>'
         '</defs>'
         '<g class="rot"><use class="spr-teeth" href="#sprShape" vector-effect="non-scaling-stroke"/>'
+        f'<path class="spr-wear" clip-path="url(#sprClip)" d="{wear_path()}"/>'
         f'<path class="spr-tips" vector-effect="non-scaling-stroke" d="{tips()}"/></g>'
         f'<rect class="spr-ao" x="0" y="0" width="100" height="100" fill="url(#sprAO)" mask="url(#sprMask)"/>'
         f'<rect class="spr-light" x="0" y="0" width="100" height="100" fill="url(#sprKey)" mask="url(#sprMask)"/>'
+        '<g mask="url(#sprMask)"><rect class="spr-bev" x="0" y="0" width="100" height="100" fill="url(#sprBev)" mask="url(#sprEdge)"/></g>'
         f'<circle class="spr-rim" vector-effect="non-scaling-stroke" cx="{C}" cy="{C}" r="{R_ROOT - 1}" fill="url(#sprRim)"/>'
         f'<circle class="spr-web" vector-effect="non-scaling-stroke" cx="{C}" cy="{C}" r="29.5" fill="url(#sprWeb)"/>'
         f'<g class="rot">{joints()}{bolts()}</g>'
         f'<circle class="spr-hub" vector-effect="non-scaling-stroke" cx="{C}" cy="{C}" r="15" fill="url(#sprHub)"/>'
+        # уступи токарної обробки фланця: два концентричні різці — кругле, тож нерухоме
+        f'<circle class="spr-lathe" cx="{C}" cy="{C}" r="12.6"/><circle class="spr-lathe" cx="{C}" cy="{C}" r="10.2"/>'
         f'<circle class="spr-cap" vector-effect="non-scaling-stroke" cx="{C}" cy="{C}" r="8" fill="url(#sprCap)"/>'
+        # нерухомий відблиск на ободі зверху-зліва (дуга 100° з 2π·(R_ROOT−1)) і латунна маслянка в центрі кришки
+        f'<circle class="spr-spec" cx="{C}" cy="{C}" r="{R_ROOT - 2.5}" pathLength="360" stroke-dasharray="100 260" '
+        f'transform="rotate(-160 {C} {C})"/>'
+        f'<circle class="spr-nip" cx="{C}" cy="{C}" r="2.4"/>'
         '</svg>')
 
 
