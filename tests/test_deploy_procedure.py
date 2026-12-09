@@ -24,15 +24,27 @@ SMOKE = ROOT / 'ops/deploy/smoke.py'
 SYSTEM = ROOT / 'ops/systemd/system'
 
 
-def _load(name, path):
-    spec = importlib.util.spec_from_file_location(name, path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+class _Lazy:
+    """Модуль завантажується в самому тесті: відсутній файл — збій твердження, а не помилка збирання."""
+
+    def __init__(self, name, path):
+        self._name, self._path, self._module = name, path, None
+
+    def __getattr__(self, attr):
+        assert self._path.is_file(), f'{self._path.relative_to(ROOT)} відсутній'
+        if self._module is None:
+            spec = importlib.util.spec_from_file_location(self._name, self._path)
+            self._module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(self._module)
+        return getattr(self._module, attr)
 
 
-deploy = _load('pbt_deploy', DEPLOY)
-smoke = _load('pbt_smoke', SMOKE)
+def _exists(path):
+    assert path.is_file(), f'{path.relative_to(ROOT)} відсутній'
+    return path
+
+
+deploy = _Lazy('pbt_deploy', DEPLOY)
 GOOD = {'PBT_DOMAIN': 'synthetic-owner-site.com.ua', 'PBT_AUTHORIZED_SHA': 'a' * 40}
 
 
@@ -80,7 +92,7 @@ def _app_header_names():
 
 
 def test_caddyfile_renders_domain_and_duplicates_no_application_header():
-    template = (ROOT / 'ops/deploy/Caddyfile.template').read_text(encoding='utf-8')
+    template = _exists(ROOT / 'ops/deploy/Caddyfile.template').read_text(encoding='utf-8')
     with pytest.raises(deploy.Refusal):
         deploy.render_caddyfile(template, {})
     out = deploy.render_caddyfile(template, {**GOOD, 'PBT_ACME_EMAIL': 'ops@synthetic-owner-site.com.ua'})
@@ -145,7 +157,7 @@ def test_systemd_analyze_security_exposure_at_most_2():
 def test_logrotate_config_parses(tmp_path):
     logrotate = shutil.which('logrotate') or '/usr/sbin/logrotate'
     assert Path(logrotate).exists(), 'logrotate is required'
-    source = (ROOT / 'ops/deploy/logrotate.pbt-site').read_text(encoding='utf-8')
+    source = _exists(ROOT / 'ops/deploy/logrotate.pbt-site').read_text(encoding='utf-8')
     target = '/var/lib/private/pbt-site/server.log'   # DynamicUser StateDirectory=pbt-site, PBT_DATA_DIR in the unit
     assert target + ' {' in source and 'copytruncate' in source and 'delaycompress' in source
     (tmp_path / 'server.log').write_text('x\n', encoding='utf-8')
@@ -192,9 +204,11 @@ def fake_host(tmp_path):
     for tool in ('systemctl', 'systemd-run'):
         (bin_dir / tool).chmod(0o755)
     source = tmp_path / 'source'
-    for rel in ['config/env.template', *(f'ops/systemd/system/{u}' for u in deploy.UNITS),
+    for rel in ['config/env.template', *(f'ops/systemd/system/{p.name}' for p in SYSTEM.iterdir()),
                 'ops/deploy/Caddyfile.template', 'ops/deploy/logrotate.pbt-site', 'ops/deploy/journald-pbt-site.conf',
                 'ops/deploy/smoke.py']:
+        if not (ROOT / rel).is_file():   # на базі — тест упаде твердженням _exists(DEPLOY), не в підготовці
+            continue
         (source / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / rel, source / rel)
     git = ['git', '-C', str(source), '-c', 'user.name=t', '-c', 'user.email=t@t.invalid', '-c', 'commit.gpgsign=false']
@@ -226,6 +240,7 @@ def _current(root):
 
 
 def test_install_is_idempotent_then_upgrade_and_rollback(fake_host):
+    _exists(DEPLOY)
     root, run, (a, b, c) = fake_host['root'], fake_host['run'], fake_host['shas']
     out, calls = run('install', '--sha', a, authorized=b)
     assert out.returncode == 2 and 'D1' in out.stderr and not (root / 'opt').exists()
@@ -269,6 +284,7 @@ def test_install_is_idempotent_then_upgrade_and_rollback(fake_host):
 
 
 def test_install_refuses_off_ubuntu_2404(fake_host):
+    _exists(DEPLOY)
     (fake_host['root'] / 'etc/os-release').write_text('ID=debian\nVERSION_ID="12"\n', encoding='utf-8')
     a = fake_host['shas'][0]
     out, _ = fake_host['run']('install', '--sha', a, authorized=a)
@@ -281,7 +297,7 @@ def test_smoke_passes_against_real_server_and_leaves_no_lead(server):
     with sqlite3.connect(server['db']) as c:
         before = c.execute('SELECT count(*) FROM leads').fetchone()[0]
     env = {k: v for k, v in os.environ.items() if k not in ('TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'LEAD_WEBHOOK_URL')}
-    run = subprocess.run([sys.executable, str(SMOKE), '--base-url', server['base'], '--lead', '--db', str(server['db'])],
+    run = subprocess.run([sys.executable, str(_exists(SMOKE)), '--base-url', server['base'], '--lead', '--db', str(server['db'])],
                          env=env, capture_output=True, text=True, timeout=60)
     report = json.loads(run.stdout)
     assert run.returncode == 0, report
@@ -293,7 +309,7 @@ def test_smoke_passes_against_real_server_and_leaves_no_lead(server):
 
 def test_smoke_refuses_lead_when_a_delivery_channel_is_configured(server):
     env = {**os.environ, 'LEAD_WEBHOOK_URL': 'https://receiver.invalid/hook'}
-    run = subprocess.run([sys.executable, str(SMOKE), '--base-url', server['base'], '--lead', '--db', str(server['db'])],
+    run = subprocess.run([sys.executable, str(_exists(SMOKE)), '--base-url', server['base'], '--lead', '--db', str(server['db'])],
                          env=env, capture_output=True, text=True, timeout=60)
     assert run.returncode == 1 and 'REFUSED' in json.loads(run.stdout)['checks']['lead']['detail']
 
@@ -335,7 +351,7 @@ def test_smoke_reddens_on_each_broken_property(name, routes, failing, tmp_path):
     business = tmp_path / 'business.json'
     business.write_text('{"url": null}', encoding='utf-8')
     try:
-        run = subprocess.run([sys.executable, str(SMOKE), '--base-url', f'http://127.0.0.1:{srv.server_port}',
+        run = subprocess.run([sys.executable, str(_exists(SMOKE)), '--base-url', f'http://127.0.0.1:{srv.server_port}',
                               '--business', str(business)], capture_output=True, text=True, timeout=60)
     finally:
         srv.shutdown()
@@ -354,7 +370,7 @@ def test_smoke_requires_robots_and_sitemap_once_a_domain_is_set(tmp_path):
     for routes, expected in ((good, 0), ({k: v for k, v in good.items() if k != '/sitemap.xml'}, 1)):
         srv = _serve(routes)
         try:
-            run = subprocess.run([sys.executable, str(SMOKE), '--base-url', f'http://127.0.0.1:{srv.server_port}',
+            run = subprocess.run([sys.executable, str(_exists(SMOKE)), '--base-url', f'http://127.0.0.1:{srv.server_port}',
                                   '--business', str(business)], capture_output=True, text=True, timeout=60)
         finally:
             srv.shutdown()
