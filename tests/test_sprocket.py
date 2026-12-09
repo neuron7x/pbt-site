@@ -36,3 +36,32 @@ def test_sprocket_is_whole_inside_the_viewport_at_the_top(page_factory):
     page = page_factory(reduced=True)
     box = page.evaluate("(() => { const r = document.querySelector('.track__sprocket').getBoundingClientRect(); return [r.top, r.height] })()")
     assert box[0] >= 0 and box[1] >= 28, box
+
+
+def test_sprocket_is_neutral_steel_without_blue_glow(page_factory):
+    """Рішення власника 09.12.2026: шестерня — нейтральна сталь, без синього світіння. Усі кольори зірочки
+    (заливки, обведення, зупинки градієнтів, тінь) мають хрому OKLab < 0,03 — сірі, не тоновані."""
+    page = page_factory(reduced=True)
+    colours = page.evaluate("""(() => {
+        const sp = document.querySelector('.track__sprocket'), out = [];
+        for (const el of [sp, ...sp.querySelectorAll('*')]) {
+            const s = getComputedStyle(el);
+            for (const v of [s.fill, s.stroke, s.stopColor, s.filter]) for (const m of (v || '').matchAll(/rgba?\\([^)]*\\)/g)) out.push(m[0]);
+        }
+        return out;
+    })()""")
+    assert len(colours) > 10, colours
+
+    def chroma(c):
+        r, g, b = (float(x) for x in re.findall(r'[\d.]+', c)[:3])
+        lin = lambda v: (v / 255) / 12.92 if v / 255 <= 0.04045 else ((v / 255 + 0.055) / 1.055) ** 2.4
+        r, g, b = lin(r), lin(g), lin(b)
+        l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
+        m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3)
+        s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
+        a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
+        bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+        return (a * a + bb * bb) ** .5
+
+    tinted = [c for c in colours if chroma(c) >= 0.03]
+    assert tinted == [], tinted

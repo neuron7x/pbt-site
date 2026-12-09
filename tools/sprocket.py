@@ -26,8 +26,15 @@ def pol(r, a):
     return C + r * cos(a), C + r * sin(a)
 
 
+def n(v):
+    """Координата з кроком 0,1 одиниці viewBox: при 30 px на екрані це ≤ 0,015 px — менше за субпіксель,
+    а розмітка коротша (бюджет critical, tests/test_web_assurance.py)."""
+    t = f'{v:.1f}'.rstrip('0').rstrip('.')
+    return '0' if t in ('', '-0') else t
+
+
 def f(p):
-    return f'{p[0]:.2f},{p[1]:.2f}'
+    return f'{n(p[0])},{n(p[1])}'
 
 
 def tooth_path():
@@ -47,12 +54,17 @@ def tooth_path():
     return ''.join(d) + 'Z'
 
 
-def bolts(r=23, size=2.5):
+def bolt(size=2.5):
+    """Один болт (шестигранна головка + гніздо під ключ) з центром у (0,0); орієнтація граней однакова для всіх болтів."""
+    hexp = ' '.join(f(pol_at(0, 0, size, k * 60 + 30)) for k in range(6))
+    return f'<g id="sprB"><polygon class="spr-bolt" points="{hexp}"/><circle class="spr-socket" r="{n(size * .42)}"/></g>'
+
+
+def bolts(r=23):
     out = []
     for i in range(N):
         x, y = pol(r, i * 360 / N)                    # болт під зубом: сегмент кріпиться по осі зуба
-        hexp = ' '.join(f(pol_at(x, y, size, k * 60 + 30)) for k in range(6))
-        out.append(f'<polygon class="spr-bolt" points="{hexp}"/><circle class="spr-socket" cx="{x:.2f}" cy="{y:.2f}" r="{size * .42:.2f}"/>')
+        out.append(f'<use href="#sprB" x="{n(x)}" y="{n(y)}"/>')
     return ''.join(out)
 
 
@@ -103,7 +115,7 @@ def svg():
         f'<stop offset="{(R_ROOT - 2) / 50:.3f}" stop-color="#000000" stop-opacity="0"/>'
         f'<stop offset="{(R_ROOT + 2.5) / 50:.3f}" stop-color="#000000" stop-opacity=".55"/>'
         f'<stop offset="{(R_ROOT + 7) / 50:.3f}" stop-color="#000000" stop-opacity="0"/></radialGradient>'
-        f'<path id="sprShape" d="{tooth_path()}"/>'
+        f'<path id="sprShape" d="{tooth_path()}"/>{bolt()}'
         '<mask id="sprMask" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">'
         '<g class="rot"><use href="#sprShape" fill="#FFFFFF"/></g></mask>'
         '</defs>'
