@@ -1,0 +1,39 @@
+# Started only by OnFailure= of pbt-site-health.service. Restart=always covers crashes; this covers a live
+# process whose storage or disk check fails or which stops answering.
+# Root without capabilities: systemd authorizes uid 0 on its own socket; nothing else is needed.
+[Unit]
+Description=PBT site restart after failed health check
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl restart pbt-site.service
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+KeyringMode=private
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+UMask=0077
