@@ -4,7 +4,7 @@
   "description": "CI-only static analysis of web/js: ESLint (recommended + Mozilla no-unsanitized) and TypeScript checkJs. Never shipped to the site.",
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=20"
+    "node": "^20.19.0 || ^22.13.0 || >=24"
   },
   "scripts": {
     "lint": "cd ../.. && tools/js/node_modules/.bin/eslint --max-warnings 0 --no-config-lookup -c tools/js/eslint.config.mjs web/js",
