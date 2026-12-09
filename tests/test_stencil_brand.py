@@ -3,10 +3,22 @@
 Сторож тримає три властивості: заголовки — Tektur 900 з трафаретним прорізом на 40 % висоти великої літери
 (як SLOT_Y у знаку); лінії через перший екран немає; кути карток і кнопок зрізані 45°.
 """
+import ast
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
-import tools.logo as logo
+
+def _constants(path, names):
+    """Константи конструкції знака з tools/logo.py без імпорту: генератор тягне cairosvg/ffmpeg, яких у CI немає."""
+    env = {}
+    for node in ast.parse(path.read_text(encoding='utf-8')).body:
+        if isinstance(node, ast.Assign) and {t.id for t in ast.walk(node.targets[0]) if isinstance(t, ast.Name)} & names:
+            exec(compile(ast.Module([node], []), str(path), 'exec'), {}, env)
+    return SimpleNamespace(**env)
+
+
+logo = _constants(Path(__file__).resolve().parent.parent / 'tools' / 'logo.py', {'CAP', 'SLOT_Y'})
 
 CENTER_EM = .8 - .4 * .7          # Tektur: базова лінія .8em у рядку .9em, проріз на 40 % від cap 700/1000
 
