@@ -438,7 +438,7 @@ h3{font-weight:var(--t-h3-weight);font-size:clamp(20px,1.5vw,24px);line-height:1
 .job__b li{display:flex;gap:9px;align-items:baseline}
 .job__b li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);flex:none;transform:translateY(-1px)}
 .job__go{margin-top:auto;padding-top:16px;min-height:44px;font:700 14px/1 var(--f-b);color:var(--sky-800);display:inline-flex;gap:8px;align-items:center}
-.job__go::after{content:"→";transition:transform .35s var(--ease)}
+.job__go::after{content:"→" / "";transition:transform .35s var(--ease)}
 .job:hover .job__go::after{transform:translateX(5px)}
 .job__go::before{content:"";position:absolute;inset:0}
 
@@ -653,6 +653,7 @@ h3{font-weight:var(--t-h3-weight);font-size:clamp(20px,1.5vw,24px);line-height:1
 .foot__grid > *{min-width:0}
 .foot [data-bank-iban]{overflow-wrap:anywhere}
 .foot__legalid{margin-top:16px}
+.nf{min-height:100vh;display:grid;place-items:center}.nf__wrap{display:grid;gap:22px;max-width:720px}   /* 404 без style="" (CSP без unsafe-inline) */
 #heroTitle .line + .line{display:block}
 @media (min-width:900px){.foot__grid{grid-template-columns:1.3fr 1fr 1fr 1fr}}
 .foot .brand{color:var(--white)}
