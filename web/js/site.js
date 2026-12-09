@@ -722,8 +722,8 @@
   function renderMats() {
     fill($('#mats'), el('div', { class: 'tiles' }, D.materials.map((m, i) => el('article', { class: 'tile rv', style: { '--d': `${(i % 4) * 80}ms` } },
       el('figure', null, el('img', { src: m.img, srcset: x2(m.img), alt: m.name, width: 639, height: 396, loading: 'lazy', decoding: 'async' }), el('span', { class: 'tile__group' }, m.group)),
-      el('div', { class: 'tile__body' }, el('h3', null, m.name), el('p', { class: 'tile__price' }, 'Договірна ціна'),
-        el('p', { class: 'tile__doc' }, `У каталозі: ${m.doc}`), el('button', { class: 'btn btn--sm tile__order', type: 'button', 'data-req': 'material', 'data-subject': m.name }, 'У заявку'))))));
+      el('div', { class: 'tile__body' }, el('h3', null, m.name), el('p', { class: 'tile__price' }, 'Договірна'),
+        el('p', { class: 'tile__doc' }, `У каталозі: ${m.doc.replace(/(\d)–(\d)/g, '$1\u2060–\u2060$2')}`), el('button', { class: 'btn btn--sm tile__order', type: 'button', 'data-req': 'material', 'data-subject': m.name }, 'У заявку'))))));
   }
   function renderProof() {
     const standalone = window.PBT_BUNDLE && !D.mp4Only;
