@@ -90,6 +90,9 @@ def test_catalog_cards_remain_readable_and_actionable_on_small_screens(page_fact
       if (price.right > button.left + eps && price.top < button.bottom && button.top < price.bottom) issues.push('price overlaps button');
       if (button.left < c.left - eps || button.right > c.right + eps || button.bottom > c.bottom + eps)
         issues.push('button outside card');
+      for (const n of card.querySelectorAll('dt, dd')) {   // зріз clip-path ховає те, що вилізло за картку («25 т» на 320 px)
+        const r = rect(n); if (r.left < c.left - eps || r.right > c.right + eps) issues.push('spec outside card: ' + n.textContent.trim());
+      }
       const nodes = card.querySelectorAll('h3, dt, dd, .unit__price, .unit__price small, button');
       for (const n of nodes) if (n.scrollWidth > n.clientWidth + eps || n.scrollHeight > n.clientHeight + eps)
         issues.push('clipped: ' + n.className + ' ' + n.textContent.trim());

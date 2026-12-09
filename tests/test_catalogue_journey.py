@@ -15,7 +15,7 @@ def test_catalogue_passes_the_selected_machine_into_intake_and_lead(page_factory
     card = page.locator(f'#park .unit[data-id="{unit_id}"]')
     action = card.locator("[data-estimate-machine]")
     expect(action).to_be_visible()
-    name = card.locator("h3").inner_text()
+    name = card.locator("h3").text_content()   # назва з DOM, а не з вигляду: innerText несе uppercase і перенос display:grid
     expect(card.locator(".unit__price")).to_have_text(re.compile(r"^договірна$", re.IGNORECASE))
     posted = []
     page.on("request", lambda request: posted.append(request) if request.url.endswith("/api/lead") else None)

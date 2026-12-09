@@ -499,6 +499,12 @@
   const unitPurpose = u => /мульчер/i.test(u.name) ? 'Мульчування порослі.' :
     /дробарк/i.test(u.name) ? 'Дроблення бетону й каменю.' :
       (D.cats.find(c => c.id === u.cat) || {}).lead || 'Підберемо комплектацію під ваше завдання.';
+  // Шильд: тип машини й модель окремо (модель починається з першого слова з цифрою чи латиницею); textContent h3 = u.name.
+  const unitTitle = name => {
+    const m = name.match(/^(.*?)\s+([0-9A-Za-zÀ-ž].*)$/u);
+    return m ? el('h3', null, el('span', { class: 'unit__kind' }, m[1]), ' ', el('span', { class: 'unit__model' }, m[2]))
+      : el('h3', null, el('span', { class: 'unit__model' }, name));
+  };
   function renderPark() {
     const grid = $('#park'), chips = $('#chips');
     const counts = {};
@@ -511,7 +517,7 @@
         el('span', { class: 'unit__bp', 'aria-hidden': 'true' }),
         el('span', { class: 'unit__cat' }, catName(u.cat)),
         el('button', { class: 'unit__pass', type: 'button', 'data-pass': u.id, 'aria-haspopup': 'dialog', 'aria-label': `Паспорт: ${u.name}` }, 'Паспорт')),
-      el('div', { class: 'unit__body' }, el('h3', null, u.name),
+      el('div', { class: 'unit__body' }, unitTitle(u.name),
         u.specs.length ? el('dl', { class: 'unit__specs' }, u.specs.map(sp => el('div', null, el('dt', null, sp.k), el('dd', null, sp.v))))
           : el('p', { class: 'unit__purpose' }, unitPurpose(u))),
       el('div', { class: 'unit__foot' },

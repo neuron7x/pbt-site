@@ -192,13 +192,18 @@ def test_video_and_footage_are_not_retinted(page_factory):
 
 
 def test_page_and_headings_use_the_reference_roles_and_onest(page_factory):
+    """09.12.2026 «Трафарет» (слово власника: кастомне, не шаблонне): заголовки — шрифт словесного знака Tektur 900,
+    акцент розділу — контур ролі accent-hi без заливки; текст і решта інтерфейсу лишаються на Onest."""
     page = page_factory(reduced=True)
     r = ref.palette()
     rgb = lambda h: 'rgb({}, {}, {})'.format(*(int(h[i:i + 2], 16) for i in (1, 3, 5)))
     assert page.evaluate("getComputedStyle(document.body).backgroundColor") == rgb(r['void'])
-    assert page.evaluate("getComputedStyle(document.querySelector('#roboty h2 span')).color") == rgb(r['accent-hi'])
-    assert page.evaluate("getComputedStyle(document.querySelector('#roboty h2')).fontFamily").startswith('Onest')
-    assert page.evaluate("document.fonts.check('800 40px Onest')")
+    span = page.evaluate("""(() => { const s = getComputedStyle(document.querySelector('#roboty h2 span'));
+        return [s.webkitTextStrokeColor, s.webkitTextFillColor, parseFloat(s.webkitTextStrokeWidth)] })()""")
+    assert span[0] == rgb(r['accent-hi']) and span[1] == 'rgba(0, 0, 0, 0)' and span[2] >= 1.5, span
+    assert page.evaluate("getComputedStyle(document.querySelector('#roboty h2')).fontFamily").startswith('Tektur')
+    assert page.evaluate("getComputedStyle(document.body).fontFamily").startswith('Onest')
+    assert page.evaluate("document.fonts.check('900 40px Tektur') && document.fonts.check('400 16px Onest')")
 
 
 BREATH = "document.getAnimations().filter(a => a.animationName === 'ref-breath')"

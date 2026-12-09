@@ -27,7 +27,7 @@ def evidence(tmp_path, monkeypatch):
         if theme == "sky":
             appearance = {
                 "surface": "rgb(17, 27, 55)", "hero": "rgb(4, 10, 22)",
-                "heading_font": "Onest", "cta_radius": "14px", "theme_switch_controls": 0,
+                "heading_font": "Tektur", "cta_radius": "0px", "theme_switch_controls": 0,
             }
         else:
             appearance = {
