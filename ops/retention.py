@@ -25,9 +25,11 @@ ROOT = Path(__file__).resolve().parent.parent
 STATE = Path(os.environ.get('PBT_DATA_DIR') or ROOT / 'data')
 DB = Path(os.environ.get('LEAD_DB') or STATE / 'leads.db')
 
-ELIGIBLE = """FROM leads l WHERE l.created < :cutoff AND l.delivered IS NOT NULL AND l.delivered != ''
+# Лише статичні запити з параметрами (bandit B608): жодного складання SQL рядками.
+MARK_ELIGIBLE = """CREATE TEMP TABLE doomed AS SELECT l.id FROM leads l
+              WHERE l.created < :cutoff AND l.delivered IS NOT NULL AND l.delivered != ''
               AND NOT EXISTS (SELECT 1 FROM outbox o WHERE o.lead_id = l.id AND o.status != 'delivered')"""
-UNDELIVERED_OLD = """FROM leads l WHERE l.created < :cutoff AND (l.delivered IS NULL OR l.delivered = ''
+COUNT_UNDELIVERED_OLD = """SELECT count(*) FROM leads l WHERE l.created < :cutoff AND (l.delivered IS NULL OR l.delivered = ''
               OR EXISTS (SELECT 1 FROM outbox o WHERE o.lead_id = l.id AND o.status != 'delivered'))"""
 
 
@@ -50,17 +52,18 @@ def run(db_path, days, apply, now=None):
             raise sqlite3.DatabaseError('немає таблиць leads/outbox — це не мігрована база заявок (запустіть сервер)')
         c.execute('BEGIN IMMEDIATE')
         try:
-            ids = [r[0] for r in c.execute(f'SELECT l.id {ELIGIBLE}', {'cutoff': cutoff})]
-            kept = c.execute(f'SELECT count(*) {UNDELIVERED_OLD}', {'cutoff': cutoff}).fetchone()[0]
-            if apply and ids:
-                marks = ','.join('?' * len(ids))
-                c.execute(f'DELETE FROM outbox WHERE lead_id IN ({marks})', ids)
-                c.execute(f'DELETE FROM leads WHERE id IN ({marks})', ids)
+            c.execute(MARK_ELIGIBLE, {'cutoff': cutoff})
+            eligible = c.execute('SELECT count(*) FROM temp.doomed').fetchone()[0]
+            kept = c.execute(COUNT_UNDELIVERED_OLD, {'cutoff': cutoff}).fetchone()[0]
+            if apply and eligible:
+                c.execute('DELETE FROM outbox WHERE lead_id IN (SELECT id FROM temp.doomed)')
+                c.execute('DELETE FROM leads WHERE id IN (SELECT id FROM temp.doomed)')
+            c.execute('DROP TABLE temp.doomed')
             c.execute('COMMIT')
         except BaseException:
             c.execute('ROLLBACK')
             raise
-    return {'cutoff': cutoff, 'eligible': len(ids), 'deleted': len(ids) if apply else 0, 'kept_undelivered': kept}
+    return {'cutoff': cutoff, 'eligible': eligible, 'deleted': eligible if apply else 0, 'kept_undelivered': kept}
 
 
 def main(argv=None):
