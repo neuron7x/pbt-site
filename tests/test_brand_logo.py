@@ -25,7 +25,10 @@ def test_manifest_matches_every_generated_file_and_generator():
 
 
 def test_icons_are_opaque_ink_tiles_without_black_corners():
-    ink = (6, 43, 92)
+    from tools.logo import INK_RGB                     # ітерація бренду 1: тло знака = роль night палітри сайту
+    from tools.reference_palette import palette
+    assert '#%02X%02X%02X' % INK_RGB == palette()['night']
+    ink = INK_RGB
     for name in ('favicon.png', 'apple-touch-icon.png', 'icon-512.png'):
         with Image.open(LOGO / name) as image:
             rgb = image.convert('RGB')
