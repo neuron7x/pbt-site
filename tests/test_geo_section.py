@@ -5,6 +5,8 @@
 (4) результат вибору з'являється не під обраним рядком (на телефоні — поза екраном); (5) тап по області поза зоною
 виїзду мовчить; (6) мітка призначення не каже «місто · км» з даних маршрутів.
 """
+import math
+
 import pytest
 
 READY = '#geoMap svg[data-ready="1"]'
@@ -67,3 +69,39 @@ def test_region_outside_the_service_area_answers_instead_of_silence(page_factory
     assert pg.locator('.geo__pick[aria-pressed="true"]').count() == 0 and pg.locator('#geoMap .dest').count() == 0
     info.locator('.geo__calc').click()
     assert pg.locator('#cPlace').input_value() == 'Одеська область'
+
+
+def _oklch(hexc):
+    rgb = [int(hexc[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    lin = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in rgb]
+    l, m, s = ((0.4122214708 * lin[0] + 0.5363325363 * lin[1] + 0.0514459929 * lin[2]) ** (1 / 3),
+               (0.2119034982 * lin[0] + 0.6806995451 * lin[1] + 0.1073969566 * lin[2]) ** (1 / 3),
+               (0.0883024619 * lin[0] + 0.2817188376 * lin[1] + 0.6299787005 * lin[2]) ** (1 / 3))
+    L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s
+    a, b = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+    return L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360
+
+
+def test_distance_bands_colour_map_list_and_legend_consistently(page_factory):
+    """Власник 10.12.2026: «кольори різні, не тільки синій; карта професійніша; вкладки естетичніші, кольори
+    асоціативно й логічно вписані». Колір = пояс дорожньої відстані від бази (до 200 / 200–250 / 250–350 / понад 350 км):
+    послідовна шкала OKLCH — світлість спадає з відстанню, тон зсувається 165° → 298° (зелений → бірюзовий → синій →
+    фіолетовий); база — найсвітліша. Той самий колір у області на карті, у рядку списку й у легенді; золото — ні."""
+    pg = _open(page_factory, 1440, 900, False)
+    got = pg.evaluate("""(() => { const v = e => getComputedStyle(e).getPropertyValue('--band').trim(), g = document.querySelector('.geo');
+        return {reg: [...document.querySelectorAll('#geoMap .obl.served[data-band]')].map(p => [p.dataset.ua, p.dataset.band, v(p)]),
+                rows: [...document.querySelectorAll('#geoList li')].map(li => [li.querySelector('.geo__pick').dataset.ua, li.dataset.band, v(li)]),
+                leg: [...document.querySelectorAll('.geo__legend li')].map(li => [li.dataset.band, v(li)]),
+                bands: ['--d0', '--d1', '--d2', '--d3', '--d4'].map(k => getComputedStyle(g).getPropertyValue(k).trim().toUpperCase()),
+                km: PBT.routes.to} })()""")
+    band = lambda ua: '0' if ua == 'Полтавська' else str(1 + sum(got['km'][ua]['km'] > x for x in (200, 250, 350)))
+    assert [b for _, b, _ in got['rows']] == [band(ua) for ua, _, _ in got['rows']], got['rows']
+    rows = {ua: c for ua, _, c in got['rows']}
+    assert len(got['reg']) >= 9 and all(rows[ua] == c for ua, _, c in got['reg']), (got['reg'], rows)
+    assert [b for b, _ in got['leg']] == ['0', '1', '2', '3', '4'] and [c.upper() for _, c in got['leg']] == got['bands'], got['leg']
+    lch = [_oklch(c) for c in got['bands']]
+    assert lch[0][0] > max(x[0] for x in lch[1:]), lch                       # база — найсвітліша
+    assert all(lch[i][0] > lch[i + 1][0] + .04 for i in range(1, 4)), lch     # далі — темніше
+    hues = [x[2] for x in lch[1:]]
+    assert all(hues[i + 1] - hues[i] >= 25 for i in range(3)), hues           # пояси розрізняються тоном, не лише світлістю
+    assert not any(c > .1 and 70 <= h <= 105 for _, c, h in lch), lch         # золото логотипа — не для карти

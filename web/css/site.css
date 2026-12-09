@@ -1805,3 +1805,24 @@ html:has(#passport[open]){overflow:hidden}
 .dest text{font:700 26px/1 var(--f-b);fill:#FFFFFF;stroke:rgba(4,10,30,.88);stroke-width:6px;paint-order:stroke;stroke-linejoin:round}
 @media (max-width:699px){.dest text{font-size:34px}}
 .geo .routes,.geo .dest{pointer-events:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo{--d0:#D9EAFC;--d1:#4AE2AC;--d2:#1EC5E4;--d3:#5590F3;--d4:#885ED0}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo [data-band="0"]{--band:var(--d0)}:is(:root[data-theme="sky"],:root:not([data-theme])) .geo [data-band="1"]{--band:var(--d1)}:is(:root[data-theme="sky"],:root:not([data-theme])) .geo [data-band="2"]{--band:var(--d2)}:is(:root[data-theme="sky"],:root:not([data-theme])) .geo [data-band="3"]{--band:var(--d3)}:is(:root[data-theme="sky"],:root:not([data-theme])) .geo [data-band="4"]{--band:var(--d4)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl{fill:rgba(68,78,91,.42);stroke:#0A1430;stroke-width:1}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl.served{fill:color-mix(in oklab,var(--band) 74%,#0B1530);stroke:#0A1430}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl.home{fill:var(--d0);stroke:#FFFFFF;filter:drop-shadow(0 0 10px rgba(217,234,252,.55))}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl.served.is-sel{fill:var(--band);stroke:#FFFFFF;stroke-width:2.4}
+@media (hover:hover){:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl.served:hover{fill:var(--band)}:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl:not(.served):hover{fill:rgba(68,78,91,.62)}}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .route{stroke:var(--band,#FFFFFF)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .beacon,:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .beacon-ring{stroke:#0A1430}
+.dest circle{stroke:var(--band,#FFFFFF)}
+.geo__legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 0;padding:0;list-style:none;font:500 12px/1.2 var(--f-m);letter-spacing:.08em;text-transform:uppercase;color:var(--r-sub,#5B6B80)}
+.geo__legend li{display:flex;align-items:center;gap:8px}
+.geo__legend li::before{content:"";width:16px;height:10px;background:var(--band);clip-path:polygon(3px 0,100% 0,100% calc(100% - 3px),calc(100% - 3px) 100%,0 100%,0 3px)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li,:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home{box-shadow:inset 4px 0 0 var(--band,transparent),var(--v-shadow)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__pick span{color:var(--r-sub)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__pick em{font:800 19px/1 var(--st-face);font-style:normal;letter-spacing:.01em;color:var(--band);margin-right:2px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home span{color:var(--d0)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.is-sel{background:linear-gradient(100deg,color-mix(in oklab,var(--band) 34%,#0B1530),color-mix(in oklab,var(--band) 10%,#0B1530));border-color:var(--band)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.is-sel span{color:#FFFFFF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li>.geo__info{border-top-color:var(--band)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li>.geo__info .geo__leg{color:var(--band)}

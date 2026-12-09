@@ -752,16 +752,17 @@
     'Mykolaiv Oblast': 'Миколаївська область', 'Odessa Oblast': 'Одеська область', 'Rivne Oblast': 'Рівненська область', 'Sumy Oblast': 'Сумська область',
     'Ternopil Oblast': 'Тернопільська область', 'Vinnytsia Oblast': 'Вінницька область', 'Volyn Oblast': 'Волинська область', 'Zakarpattia Oblast': 'Закарпатська область' };
   const geoIndex = {};
+  const geoBand = (ua, home, R) => (ua === home ? '0' : !R[ua] ? '' : String(R[ua].km <= 200 ? 1 : R[ua].km <= 250 ? 2 : R[ua].km <= 350 ? 3 : 4));
   function renderGeo() {
     const home = 'Полтавська', svg = $('#geoMap svg');
     const list = $('#geoList');
     const R = (D.routes && D.routes.to) || {};
-    // за відстанню від бази
+    // за відстанню від бази; пояс відстані (0 — база) кодує колір на карті, у списку й легенді
     const km = r => (r === home ? -1 : R[r] ? R[r].km : Infinity);
     const regions = D.regions.slice().sort((a, b) => km(a) - km(b));
-    fill(list, regions.map((r, i) => el('li', { class: r === home ? 'rv home' : 'rv', style: { '--d': `${i * 50}ms` } },
+    fill(list, regions.map((r, i) => el('li', { class: r === home ? 'rv home' : 'rv', 'data-band': geoBand(r, home, R), style: { '--d': `${i * 50}ms` } },
       el('button', { class: 'geo__pick', type: 'button', 'data-ua': r, 'aria-pressed': 'false', 'aria-controls': 'geoInfo' },
-        el('b', null, `${r} область`), el('span', null, r === home ? 'база · Полтава' : R[r] ? `${fmt(R[r].km)} км` : 'за запитом')))));
+        el('b', null, `${r} область`), el('span', null, r === home ? 'база · Полтава' : R[r] ? [el('em', null, fmt(R[r].km)), ' км'] : 'за запитом')))));
     if (!svg) return;
     $('#geoMap').classList.add('rv');
     const hov = $('#geoHover');
@@ -781,6 +782,7 @@
         p.setAttribute('class', r.served ? 'obl served' : 'obl'); p.setAttribute('d', r.d);
         p.dataset.name = r.name; p.dataset.ua = r.ua;
         if (r.ua === home) p.classList.add('home');
+        if (r.served) p.dataset.band = geoBand(r.ua, home, R);
         shapes.appendChild(p);
       }
       svg.appendChild(shapes);
@@ -792,7 +794,7 @@
         const [x, y] = r.c, mx = (hx + x) / 2, my = (hy + y) / 2 - Math.abs(x - hx) * .18 - 14;
         const path = document.createElementNS(NS, 'path');
         path.setAttribute('d', `M${hx.toFixed(1)},${hy.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${x.toFixed(1)},${y.toFixed(1)}`);
-        path.setAttribute('class', 'route'); path.dataset.ua = r.ua;
+        path.setAttribute('class', 'route'); path.dataset.ua = r.ua; path.dataset.band = geoBand(r.ua, home, R);
         path.style.setProperty('--len', qlen(hx, hy, mx, my, x, y).toFixed(1)); path.style.setProperty('--d', `${.2 + i * .12}s`);
         g.appendChild(path);
       });
@@ -817,16 +819,19 @@
     const geo = info.closest('.geo');
     // панель — під обраним рядком; мітка «місто · км» — на карті
     const place = li => (li ? li.append(info) : list.after(info));
-    const mk = (t, a) => { const n = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in a) n.setAttribute(k, a[k]); return n; };
+    const mk = t => document.createElementNS('http://www.w3.org/2000/svg', t);   // атрибути — лише літеральні імена (tools/dom_sinks.py)
     function mark(ua) {
       const r = R[ua], reg = r && geoIndex[ua]; let g = svg.querySelector('.dest');
       if (!reg) { if (g) g.remove(); return; }
-      if (!g) g = svg.appendChild(mk('g', { class: 'dest' }));
-      const [x, y] = reg.c, t = mk('text', { x, y: y - 16, 'text-anchor': x > 820 ? 'end' : x < 180 ? 'start' : 'middle' });
+      if (!g) { g = svg.appendChild(mk('g')); g.setAttribute('class', 'dest'); }
+      g.dataset.band = geoBand(ua, home, R);
+      const [x, y] = reg.c, c = mk('circle'), t = mk('text');
+      c.setAttribute('cx', String(x)); c.setAttribute('cy', String(y)); c.setAttribute('r', '7');
+      t.setAttribute('x', String(x)); t.setAttribute('y', String(y - 16)); t.setAttribute('text-anchor', x > 820 ? 'end' : x < 180 ? 'start' : 'middle');
       t.textContent = `${r.city} · ${fmt(r.km)} км`;
-      g.replaceChildren(mk('circle', { cx: x, cy: y, r: 7 }), t);
+      g.replaceChildren(c, t);
     }
-    function reveal(n) {
+    function bring(n) {
       const b = n.getBoundingClientRect();
       if (b.top < 80 || b.bottom > innerHeight - 80) n.scrollIntoView({ block: 'nearest', behavior: motion() ? 'smooth' : 'auto' });
     }
@@ -836,7 +841,7 @@
       geo.classList.remove('has-sel'); mark();
       info.replaceChildren(el('p', { class: 'geo__leg' }, name), el('p', { class: 'geo__cost' }, 'Поза основною зоною. Вкажіть адресу — перевіримо подачу.'),
         el('button', { class: 'btn btn--sm geo__calc', type: 'button', 'data-city': name }, 'Вказати область у запиті'));
-      place(); info.hidden = false; reveal(info);
+      place(); info.hidden = false; bring(info);
     }
     function pick(ua, fromMap) {
       const r = R[ua], isHome = ua === home;
@@ -861,7 +866,7 @@
       info.hidden = false;
       mark(ua);
       const b = $(`.geo__pick[data-ua="${ua}"]`, list);
-      place(b && b.parentNode); if (fromMap) reveal(b || info);
+      place(b && b.parentNode); if (fromMap) bring(b || info);
     }
     list.addEventListener('click', e => { const b = e.target.closest('.geo__pick'); if (b) pick(b.dataset.ua); });
     svg.addEventListener('mapready', () => { const b = $('.geo__pick[aria-pressed="true"]', list); if (b) pick(b.dataset.ua); });
