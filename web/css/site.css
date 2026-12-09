@@ -1396,7 +1396,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head::after{content:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head .eyebrow::before{content:"";width:22px;height:2px;padding:0;border-radius:2px;background:var(--r-accent-hi)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .eyebrow{color:var(--r-sub)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head .lead{border-left:2px solid rgba(100,141,255,.7);padding-left:18px;color:var(--r-sub)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head .lead{border-left:2px solid rgba(100,141,255,.7);padding-left:18px;color:var(--r-sub);max-width:50ch}
 /* скло */
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.tile,.unit,.calc,.form,.fact,.channels a,.channels div,.geo__list li,.geo__base,.request-faq details,.mats__note,.done,.fallback){background:var(--v-glass);border:1px solid var(--v-edge);border-radius:24px;box-shadow:var(--v-shadow)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-act :is(.done,.fallback){background-color:var(--r-royal)}
