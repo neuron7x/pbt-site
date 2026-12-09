@@ -6,7 +6,7 @@
 # own the same StateDirectory and no login-capable account exists. Exposure: systemd-analyze security
 # --offline=true (tests/test_deploy_procedure.py, threshold ≤ 2.0).
 [Unit]
-Description=PBT site + lead API (loopback, behind TLS proxy)
+Description=ПЛЕЙНБУД site + lead API (loopback, behind TLS proxy)
 After=network-online.target
 Wants=network-online.target
 StartLimitIntervalSec=300

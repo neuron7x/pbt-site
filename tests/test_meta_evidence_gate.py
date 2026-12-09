@@ -110,7 +110,7 @@ def build_state(tmp_path, HEAD=HEAD, BASE=BASE, extra_release_cases=(), extra_mu
                  'invalid_hmac':0,'invalid_payloads':0,'unexpected_transport_aborts':0,
                  'expected_crash_aborts':0,'http_status_counts':{'200':n+17,'408':1,'429':1,'503':1}}}
     raw_html={name:(name+'<html></html>').encode() for name in
-              ('dist/pbt-site.html','dist/pbt-site.artifact.html','dist/artifact/index.html')}
+              ('dist/plainbud-site.html','dist/plainbud-site.artifact.html','dist/artifact/index.html')}
     sha_lines=''.join(sha(data)+'  '+name+'\n' for name,data in raw_html.items()).encode()
     shots={}; captures=[]; raw_png=png()
     for i in range(32):
@@ -177,7 +177,7 @@ def build_state(tmp_path, HEAD=HEAD, BASE=BASE, extra_release_cases=(), extra_mu
         path=tmp_path/(role+'.zip');path.write_bytes(pack(contents[role]))
         artifacts[role]={'id':100+i,'run_id':runs[owner]['id'],
                          'filename':role+'.zip','sha256':sha(path.read_bytes())}
-    meta={'schema':'pbt-exact-head-evidence-matrix-v2','repository':'neuron7x/pbt-site','head_sha':HEAD,'base_sha':BASE,
+    meta={'schema':'pbt-exact-head-evidence-matrix-v2','repository':'neuron7x/plainbud-site','head_sha':HEAD,'base_sha':BASE,
           'target':{'kind':'pull_request','pr_number':14,'ref':'refs/pull/14/head'},'runs':runs,'artifacts':artifacts}
     return meta,policy,tmp_path,contents
 
@@ -386,7 +386,7 @@ def test_forged_success_is_rejected(state,mutant):
         name=EVIDENCE_POLICY['required_jobs']['full'][-1];meta['runs']['full']['jobs'][name]['conclusion']='skipped'
     elif mutant=='required_job_missing':
         del meta['runs']['security']['jobs'][EVIDENCE_POLICY['required_jobs']['security'][2]]
-    elif mutant=='fork_same_sha':meta['repository']='attacker/pbt-site'
+    elif mutant=='fork_same_sha':meta['repository']='attacker/plainbud-site'
     elif mutant=='run_of_another_pull_request':meta['runs']['soak']['pull_requests']=[99]
     elif mutant in ('osv_vulnerability_with_success','osv_empty_output'):
         d=json.loads(contents['osv']['osv-receipt.json'])

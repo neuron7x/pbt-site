@@ -371,7 +371,7 @@ def policy_digest(*documents):
 
 
 def verify_manifest(meta, evidence_dir, policy, expected_head, expected_base, evidence_policy, required_tests,
-                    mutation_catalog, expected_repo='neuron7x/pbt-site', *, source_locks=None, source_root=None):
+                    mutation_catalog, expected_repo='neuron7x/plainbud-site', *, source_locks=None, source_root=None):
     require(SHA.fullmatch(expected_head) and SHA.fullmatch(expected_base), 'expected_sha_format')
     require(meta['schema'] == 'pbt-exact-head-evidence-matrix-v2', 'manifest_schema')
     require(meta['head_sha'] == expected_head and meta['base_sha'] == expected_base, 'manifest_sha_mismatch')
@@ -429,7 +429,7 @@ def verify_manifest(meta, evidence_dir, policy, expected_head, expected_base, ev
             test_counts['baseline']=junit(archives['baseline'],'base-junit.xml',minimum['baseline'])
             require(member(archives['baseline'],'base-commit.txt').strip().decode('ascii')==expected_base,'base_commit_drift')
         offline=member(archives['release'],'artifacts/offline-bundles.sha256').decode().splitlines()
-        expected_html={'dist/pbt-site.html','dist/pbt-site.artifact.html','dist/artifact/index.html'}
+        expected_html={'dist/plainbud-site.html','dist/plainbud-site.artifact.html','dist/artifact/index.html'}
         offline_paths=set()
         for line in offline:
             sha,name=line.split('  ')
@@ -493,7 +493,7 @@ def main(argv=None):
     parser.add_argument('--evidence-policy',type=Path,default=ROOT/'config/evidence-policy.json')
     parser.add_argument('--required-tests',type=Path,default=ROOT/'config/required-tests.json')
     parser.add_argument('--mutation-catalog',type=Path,default=ROOT/'config/mutation-catalog.json')
-    parser.add_argument('--expected-repo',default='neuron7x/pbt-site')
+    parser.add_argument('--expected-repo',default='neuron7x/plainbud-site')
     args=parser.parse_args(argv)
     try:
         result=verify_manifest(json_bytes(args.manifest.read_bytes()),args.evidence_dir,
