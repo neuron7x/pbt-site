@@ -26,7 +26,7 @@ shots:          ## верифіковані скриншоти + SHA-256 JSON у
 media-audit:    ## fail-closed розміри і sha256 локальних медіа; звіт artifacts/media-budget.json
 	$(PY) tools/media_budget.py
 
-bundle:         ## одно-файлова версія (артефакт / перегляд без сервера): dist/pbt-site.html
+bundle:         ## одно-файлова версія (артефакт / перегляд без сервера): dist/plainbud-site.html
 	$(PY) tools/inline.py
 
 mutation:       ## critical fault catalog on a disposable copy; survivor fails

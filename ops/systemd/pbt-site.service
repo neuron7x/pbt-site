@@ -1,6 +1,6 @@
-# ПБТ · ПолтаваБудТехніка — сайт + API заявок. Встановлення: ops/install.sh
+# ПЛЕЙНБУД — сайт + API заявок. Встановлення: ops/install.sh
 [Unit]
-Description=ПБТ site + lead API (127.0.0.1:4180)
+Description=ПЛЕЙНБУД site + lead API (127.0.0.1:4180)
 After=network-online.target
 StartLimitIntervalSec=300
 StartLimitBurst=20

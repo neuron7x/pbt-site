@@ -167,10 +167,10 @@ jobs:
       - name: Immutable offline entrypoints and byte-level SHA-256
         run: |
           test -s artifacts/full-junit.xml
-          test -s dist/pbt-site.html
-          test -s dist/pbt-site.artifact.html
+          test -s dist/plainbud-site.html
+          test -s dist/plainbud-site.artifact.html
           test -s dist/artifact/index.html
-          sha256sum dist/pbt-site.html dist/pbt-site.artifact.html dist/artifact/index.html > artifacts/offline-bundles.sha256
+          sha256sum dist/plainbud-site.html dist/plainbud-site.artifact.html dist/artifact/index.html > artifacts/offline-bundles.sha256
           # Separate SHA manifest: core HTML evidence contract stays exactly unchanged.
           test -s dist/artifact-budget-preflight.json
           test -s dist/artifact-budget.json
@@ -191,8 +191,8 @@ jobs:
             dist/artifact-budget-preflight.json
             dist/artifact-budget.json
             dist/artifact-video-fit.json
-            dist/pbt-site.html
-            dist/pbt-site.artifact.html
+            dist/plainbud-site.html
+            dist/plainbud-site.artifact.html
             dist/artifact/index.html
           if-no-files-found: error
           retention-days: 14

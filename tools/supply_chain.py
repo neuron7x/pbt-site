@@ -200,7 +200,7 @@ def sbom(root):
                                'properties': [{'name': 'pbt:source-lockfile', 'value': name}],
                                'hashes': [{'alg': 'SHA-256', 'content': h} for h in item['hashes']]})
     report = {'bomFormat': 'CycloneDX', 'specVersion': '1.5', 'components': components,
-              'metadata': {'component': {'type': 'application', 'name': 'pbt-site', 'version': git(root, 'rev-parse', 'HEAD')}}}
+              'metadata': {'component': {'type': 'application', 'name': 'plainbud-site', 'version': git(root, 'rev-parse', 'HEAD')}}}
     validate_sbom_contract(report)
     return report
 

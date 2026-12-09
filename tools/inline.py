@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Одно-файлова збірка: шрифти, CSS, JS, зображення й відео — як data:URI.
-  dist/pbt-site.html          — повний документ (з диска, без сервера; форма → резервна панель із текстом заявки)
-  dist/pbt-site.artifact.html — фрагмент без <html>/<head>/<body> для публікації як Artifact
+  dist/plainbud-site.html          — повний документ (з диска, без сервера; форма → резервна панель із текстом заявки)
+  dist/plainbud-site.artifact.html — фрагмент без <html>/<head>/<body> для публікації як Artifact
 Бюджет 15,5 MiB: відео лише mp4; спочатку випадають петлі доказу, потім робіт,
 останнім — відео героя. Постери лишаються; завелика збірка без відео завершується помилкою."""
 import base64, json, mimetypes, re
@@ -62,9 +62,9 @@ frag = emit_fragment(BRAND_NAME, keep, early, body)
 if len(frag.encode('utf-8')) > LIMIT:
     raise ValueError('Portable fragment exceeds the byte budget')
 DIST.mkdir(exist_ok=True)
-(DIST / 'pbt-site.html').write_text(page, encoding='utf-8')
-(DIST / 'pbt-site.artifact.html').write_text(frag, encoding='utf-8')
-for f in ('pbt-site.html', 'pbt-site.artifact.html'):
+(DIST / 'plainbud-site.html').write_text(page, encoding='utf-8')
+(DIST / 'plainbud-site.artifact.html').write_text(frag, encoding='utf-8')
+for f in ('plainbud-site.html', 'plainbud-site.artifact.html'):
     print(f, round((DIST / f).stat().st_size / 1048576, 2), 'MB', '| відео у бандлі:', len(videos), '/', len(ALL))
 
 # Багатофайловий артефакт: сторінка-фрагмент (CSS/JS/шрифти інлайн) + медіа поруч відносними шляхами, лише mp4.

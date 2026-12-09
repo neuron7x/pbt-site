@@ -1,5 +1,5 @@
 [Unit]
-Description=ПБТ health watchdog every minute
+Description=ПЛЕЙНБУД health watchdog every minute
 
 [Timer]
 OnBootSec=2min

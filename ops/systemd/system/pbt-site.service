@@ -3,7 +3,7 @@
 # restricted, so ProtectHome/ProtectSystem in a `systemd --user` unit silently do nothing. Measured by
 # ops/sandbox_probe.py, not assumed. Install tree is read-only; only StateDirectory is writable.
 [Unit]
-Description=PBT site + lead API (loopback, behind TLS proxy)
+Description=ПЛЕЙНБУД site + lead API (loopback, behind TLS proxy)
 After=network-online.target
 StartLimitIntervalSec=300
 StartLimitBurst=20
