@@ -113,7 +113,7 @@ def test_search_metadata_and_no_javascript_contacts_match_plainbud():
 
 def test_public_brand_assets_exist_and_retired_logos_are_not_referenced():
     doc = Document((ROOT / 'web/index.html').read_text(encoding='utf-8'))
-    assets = [attrs.get(key, '') for _, attrs in doc.nodes for key in ('src', 'href', 'poster', 'content')
+    assets = [attrs.get(key, '').split('?v=')[0] for _, attrs in doc.nodes for key in ('src', 'href', 'poster', 'content')   # ?v= — версія вмісту (tools/asset_version.py)
               if '/media/logo/' in '/' + attrs.get(key, '')]
     assert any(value.endswith('/plainbud-logo.webp') for value in assets)
     assert any(value.endswith('/plainbud-logo-nav.webp') for value in assets)
@@ -132,3 +132,16 @@ def test_public_api_serves_the_same_authorized_identity(server):
     assert actual['brand']['name'] == 'ПЛЕЙНБУД'
     assert actual['contacts']['phone'] == PHONE
     assert actual['contacts']['email'] == EMAIL
+
+
+
+def test_not_found_page_has_exactly_one_h1(server):
+    """Аудит 2: сторінка 404 мала лише h2 — без заголовка першого рівня для читачів екрана й структури документа."""
+    import re, urllib.error, urllib.request
+    try:
+        urllib.request.urlopen(server['base'] + '/nema-takoi-storinky')
+        raise AssertionError('очікували 404')
+    except urllib.error.HTTPError as e:
+        assert e.code == 404
+        html = e.read().decode('utf-8')
+    assert len(re.findall(r'<h1[ >]', html)) == 1 and 'сторінки немає' in html.split('<h1', 1)[1].split('</h1>', 1)[0]

@@ -157,8 +157,7 @@
   const menuBackdrop = [nav, $('#main'), $('.foot'), $('#gauge'), motionToggle, $('#dock'), $('.skip')].filter(Boolean);
   const menuInertBefore = new Map();
   let lastY = scrollY, navHidden = false, returnFocus = null;
-  const themeButtons = $$('[data-theme-choice]');
-  const THEME_KEY = 'pbt-theme';
+  const THEME_KEY = 'pbt-theme-preview';   // службовий перегляд «Графіту»; старий публічний ключ 'pbt-theme' видаляє передмалювальний скрипт
   function applyTheme(value, persist) {
     const next = value === 'precision' ? 'precision' : 'sky';
     if (doc.dataset.theme !== next) {
@@ -166,13 +165,8 @@
       nav.classList.remove('is-hidden');
       navHidden = false;
     }
-    themeButtons.forEach(button => {
-      button.setAttribute('aria-pressed', String(button.dataset.themeChoice === next));
-    });
     const meta = $('meta[name="theme-color"]');
     if (meta) meta.content = next === 'precision' ? '#101820' : '#040A16';
-    const face = $('#themeFontPreload');
-    if (face) face.href = 'fonts/' + (next === 'precision' ? 'IBMPlexSans-600-cyrillic.woff2' : 'Tektur-var-cyrillic.woff2');
     if (persist) {
       try { localStorage.setItem(THEME_KEY, next); } catch { /* приватний режим / заблоковане сховище */ }
     }
@@ -180,7 +174,6 @@
     // перераховуємо геометрію й не підтримуємо прихований Canvas-цикл.
     requestAnimationFrame(() => { measure(); render(); sparkWake(); });
   }
-  themeButtons.forEach(button => button.addEventListener('click', () => applyTheme(button.dataset.themeChoice, true)));
   // Інші вкладки застосують спільний вибір під час наступного завантаження:
   // миттєва перебудова активної сторінки спричиняє непередбачений CLS.
 
@@ -286,7 +279,7 @@
   /* ───── СПОКІЙ ПЕРИФЕРІЇ (аудит п.50): декоративний цикл поза в'юпортом — на паузі (CSS [data-off]) ───── */
   if ('IntersectionObserver' in window) {
     const loopIO = new IntersectionObserver(es => es.forEach(e => e.target.toggleAttribute('data-off', !e.isIntersecting)));
-    $$('.hero, .wave, #geoMap').forEach(n => loopIO.observe(n));
+    $$('.hero, .wave, #geoMap, main > .on-deep, main > .on-light').forEach(n => loopIO.observe(n));
   }
 
   /* ───── ГЛИБИНОМІР, АКТИВНА СЕКЦІЯ, ПРОГРЕС ───── */
@@ -506,6 +499,12 @@
   const unitPurpose = u => /мульчер/i.test(u.name) ? 'Мульчування порослі.' :
     /дробарк/i.test(u.name) ? 'Дроблення бетону й каменю.' :
       (D.cats.find(c => c.id === u.cat) || {}).lead || 'Підберемо комплектацію під ваше завдання.';
+  // Шильд: тип машини й модель окремо (модель починається з першого слова з цифрою чи латиницею); textContent h3 = u.name.
+  const unitTitle = name => {
+    const m = name.match(/^(.*?)\s+([0-9A-Za-zÀ-ž].*)$/u);
+    return m ? el('h3', null, el('span', { class: 'unit__kind' }, m[1]), ' ', el('span', { class: 'unit__model' }, m[2]))
+      : el('h3', null, el('span', { class: 'unit__model' }, name));
+  };
   function renderPark() {
     const grid = $('#park'), chips = $('#chips');
     const counts = {};
@@ -518,7 +517,7 @@
         el('span', { class: 'unit__bp', 'aria-hidden': 'true' }),
         el('span', { class: 'unit__cat' }, catName(u.cat)),
         el('button', { class: 'unit__pass', type: 'button', 'data-pass': u.id, 'aria-haspopup': 'dialog', 'aria-label': `Паспорт: ${u.name}` }, 'Паспорт')),
-      el('div', { class: 'unit__body' }, el('h3', null, u.name),
+      el('div', { class: 'unit__body' }, unitTitle(u.name),
         u.specs.length ? el('dl', { class: 'unit__specs' }, u.specs.map(sp => el('div', null, el('dt', null, sp.k), el('dd', null, sp.v))))
           : el('p', { class: 'unit__purpose' }, unitPurpose(u))),
       el('div', { class: 'unit__foot' },
@@ -671,8 +670,8 @@
     brief.addEventListener('input', () => showError(''));
     kind.addEventListener('change', syncBrief);
     machine.addEventListener('change', showMachine);
-    date.min = kyivToday();
-    date.addEventListener('focus', () => { date.min = kyivToday(); });
+    const dateBounds = input => { input.min = kyivToday(); input.max = kyivLastDate(); };
+    [date, $('#date')].filter(Boolean).forEach(input => { dateBounds(input); input.addEventListener('focus', () => dateBounds(input)); });
     $('#park').addEventListener('click', event => {
       const link = event.target.closest('[data-estimate-machine]');
       if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -895,6 +894,7 @@
   }
 
   /* ───── ВАЛІДАЦІЯ ЗАЯВКИ: той самий контракт, що й сервер ───── */
+  const kyivLastDate = () => '2099-12-31';   // server/domain.py DATE_MAX — технічна межа, сумісна з золотим вектором CRM
   const kyivToday = () => {
     /** @type {Intl.DateTimeFormatOptions} */
     const opts = { year: 'numeric', month: '2-digit', day: '2-digit', calendar: 'iso8601', numberingSystem: 'latn' };
@@ -926,7 +926,7 @@
       const m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return null;
       const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
       if (d.getUTCFullYear() !== +m[1] || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) return null;
-      return v >= kyivToday() ? v : null;   // ISO dates order lexicographically; same civil date as the server.
+      return v >= kyivToday() && v <= kyivLastDate() ? v : null;   // ISO dates order lexicographically; same civil date and upper bound as the server.
     }
   };
   window.PBTv = (field, value, type, method) => {
@@ -940,7 +940,7 @@
 
   /* ───── ЗАЯВКА ───── */
   const MSG = { subject: { rent: 'Вкажіть, яка техніка потрібна.', material: 'Вкажіть матеріал і фракцію.', transport: 'Вкажіть, що й куди перевезти.' },
-    hours: 'Ціле число від 1 до 5000.', km: 'Ціле число від 0 до 3000.', date: 'Дата — не раніше за сьогоднішню.', contact: 'Перевірте контакт: 0XX XXX XX XX або @нік у Telegram.', comment: 'Опишіть завдання кількома словами.' };
+    hours: 'Ціле число від 1 до 5000.', km: 'Ціле число від 0 до 3000.', date: 'Дата — від сьогодні до 31.12.2099.', contact: 'Перевірте контакт: 0XX XXX XX XX або @нік у Telegram.', comment: 'Опишіть завдання кількома словами.' };
   const form = $('#lead'), done = $('#done'), fallback = $('#fallback'), msg = $('#formMsg');
   const method = $('#method'), contact = $('#contact'), subject = $('#subject');
   const offlineLead = !!window.PBT_BUNDLE || location.protocol === 'file:';
@@ -1342,6 +1342,17 @@
     /* відео героя — після load і першого простою: до того кадр тримає постер, а 3–5 МБ не конкурують зі шрифтами й скриптами */
     const afterLoad = fn => { const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 800 }) : setTimeout(fn, 1));
       document.readyState === 'complete' ? idle() : addEventListener('load', idle, { once: true }); };
+    /* Аудит 2 (D6): кліп героя (3–4 МБ) — лише після того, як браузер зафіксував LCP (постер і заголовок уже на екрані),
+       або після першої дії відвідувача — що раніше; далі як і було — після load і простою. Без API LCP (Safari) — після load. */
+    const afterLcp = fn => {
+      let started = false;
+      const go = () => { if (started) return; started = true; INPUTS.forEach(t => removeEventListener(t, go, true)); afterLoad(fn); };
+      const INPUTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'];
+      INPUTS.forEach(t => addEventListener(t, go, { capture: true, passive: true, once: true }));
+      if (!(window.PerformanceObserver && PerformanceObserver.supportedEntryTypes?.includes('largest-contentful-paint'))) return go();
+      const po = new PerformanceObserver(list => { if (list.getEntries().length) { po.disconnect(); go(); } });
+      po.observe({ type: 'largest-contentful-paint', buffered: true });
+    };
     /* анімація логотипа: один раз, після load. VP9 з альфою — Chrome/Edge/Firefox/Android; Safari альфу VP9 не показує
        (замість прозорості — чорне тло), тому там і в однофайловій збірці лишається статичний кадр. Перший кадр анімації = статичний. */
     const logo = $('.logo-hero'), lv = $('#logoAnim');
@@ -1350,7 +1361,7 @@
       lv.addEventListener('playing', () => logo.classList.add('is-anim'), { once: true });
       lv.addEventListener('ended', () => logo.classList.remove('is-anim'), { once: true });   // останній кадр = статичний
       const syncLogo = () => {
-        if (!videoAllowed() || !heroInView()) { if (!lv.paused) lv.pause(); return; }
+        if (!videoAllowed() || !heroInView() || !logo.getClientRects().length) { if (!lv.paused) lv.pause(); return; }   // лого приховане (телефон) — анімацію не вантажимо
         if (lv.ended || !lv.paused) return;
         if (!lv.getAttribute('src')) lv.src = 'media/logo/plainbud-logo.webm';
         const pr = lv.play(); if (pr && pr.catch) pr.catch(() => {});
@@ -1358,7 +1369,7 @@
       syncHeroLogo = syncLogo;
       mediaSync.add(syncLogo); syncLogo();
     });
-    if (videoCapable() && hVideo) afterLoad(() => {
+    if (videoCapable() && hVideo) afterLcp(() => {
       /* WebKit (Safari) відхиляє ранні play() з NotAllowedError навіть для muted-відео (виміряно 08.10: відмови до ~1.46 с,
          play() о 1.5 с проходить). Точну умову не встановлено ⇒ повтор із наростаючою паузою, до 8 спроб, лише поки герой у кадрі. */
       let tries = 0, retry = 0, pending = false;

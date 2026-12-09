@@ -21,6 +21,8 @@
     {"type": "rent", "field": "km", "value": "3001", "valid": false},
     {"type": "rent", "field": "date", "value": "", "valid": true},
     {"type": "rent", "field": "date", "value": "2099-01-15", "valid": true},
+    {"type": "rent", "field": "date", "value": "2100-01-01", "valid": false},
+    {"type": "rent", "field": "date", "value": "9999-12-31", "valid": false},
     {"type": "rent", "field": "date", "value": "2020-01-15", "valid": false},
     {"type": "rent", "field": "date", "value": "15.01.2099", "valid": false},
     {"type": "material", "field": "subject", "value": "Щебінь 5×20, 40 т", "valid": true},

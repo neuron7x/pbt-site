@@ -73,10 +73,8 @@ def observer_probe(browser, monkeypatch):
 
     url = "http://127.0.0.1:8000/"
     html = """<!doctype html><meta name="viewport" content="width=device-width">
-      <script>document.documentElement.dataset.theme = localStorage.getItem('pbt-theme')</script>
-      <h1 id="heroTitle">Контрольний заголовок</h1>
-      <button data-theme-choice="precision"
-        onclick="document.documentElement.dataset.theme = 'precision'">Графіт</button>"""
+      <script>document.documentElement.dataset.theme = localStorage.getItem('pbt-theme-preview')</script>
+      <h1 id="heroTitle">Контрольний заголовок</h1>"""
 
     def new_context(**options):
         context = browser.new_context(**options)
@@ -275,10 +273,13 @@ def test_media_network_checkpoints_preserve_strict_csp(browser):
             headers={"Content-Security-Policy": "script-src 'self'"}))
         ctx.route(base + "boot.js", lambda route: route.fulfill(
             content_type="application/javascript",
-            body="document.documentElement.dataset.theme = localStorage.getItem('pbt-theme')"))
+            body="document.documentElement.dataset.theme = localStorage.getItem('pbt-theme-preview')"))
         return ctx
 
-    result = perf_probe.sample_media_network(SimpleNamespace(new_context=new_context), base, "sky")
+    try:
+        result = perf_probe.sample_media_network(SimpleNamespace(new_context=new_context), base, "sky")
+    except RuntimeError as refusal:                      # fail-closed відмова проби (інша тема, не 200) — збій твердження
+        pytest.fail(f"мережева проба відмовила: {refusal}")
     assert result["hero_frame"]["status"] == "hero_video_missing"
     assert result["scroll"]["applied"]
     assert result["through_5_seconds"]["at_ms"] == 5000

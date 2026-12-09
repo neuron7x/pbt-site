@@ -102,7 +102,7 @@ def audit_layout(probe: dict) -> list[str]:
     # Позначка data-theme недостатня: перевіряємо реальний computed-style.
     expected = {
         "sky": {
-            "surface": "rgb(232, 239, 248)",
+            "surface": "rgb(17, 27, 55)",
             "hero": "rgb(4, 10, 22)",
             "heading_font": "Tektur",
             "cta_radius": "0px",
@@ -120,8 +120,8 @@ def audit_layout(probe: dict) -> list[str]:
             observed = appearance.get(key)
             if observed is None or (wanted not in observed if key == "heading_font" else observed != wanted):
                 failures.append(f"Тема {theme}: {key} фактично {observed!r}, очікували {wanted!r}")
-        if appearance.get("pressed") != [theme]:
-            failures.append(f"Тема {theme}: неправильний aria-pressed у перемикачі")
+        if appearance.get("theme_switch_controls") != 0:
+            failures.append(f"Тема {theme}: у публічному інтерфейсі є перемикач тем (рішення власника 02.12.2026 — прибрано)")
     if probe.get("theme") not in THEMES:
         failures.append("Тема не визначена або невалідна")
     if probe.get("quality") != "static":

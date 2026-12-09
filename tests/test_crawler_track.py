@@ -4,6 +4,7 @@
 reduced-motion — без інерції; у «Графіті» й у друку гусениці немає; декор недоступний для читачів екрана.
 """
 import pytest
+from conftest import use_theme
 
 
 STATE = """() => { const t = document.getElementById('track'), cs = getComputedStyle(t), sp = t.querySelector('.track__sprocket').getBoundingClientRect();
@@ -58,7 +59,7 @@ def test_reduced_motion_has_no_inertia(page_factory):
 def test_track_absent_in_graphite_and_print(page_factory, media):
     pg = page_factory(1440, 900)
     if media == 'precision':
-        pg.locator('[data-theme-choice="precision"]').click()
+        use_theme(pg, 'precision')
     else:
         pg.emulate_media(media='print')
     assert pg.evaluate("getComputedStyle(document.getElementById('track')).display") == 'none'

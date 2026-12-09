@@ -2,6 +2,7 @@
 import re
 
 import pytest
+from conftest import use_theme
 
 
 def contrast(a, b):
@@ -25,7 +26,7 @@ def rgb(value):
 @pytest.mark.parametrize('theme', ['sky', 'precision'])
 def test_placeholder_contrast_in_actual_form(page_factory, theme):
     page = page_factory(reduced=True)
-    page.locator(f'[data-theme-choice="{theme}"]').click()
+    use_theme(page, theme)
     sample = page.locator('#subject').evaluate("""el => ({
       foreground: getComputedStyle(el, '::placeholder').color,
       background: getComputedStyle(el).backgroundColor
@@ -42,7 +43,7 @@ def test_placeholder_contrast_in_actual_form(page_factory, theme):
 @pytest.mark.parametrize('theme', ['sky', 'precision'])
 def test_confirmation_reference_contrast_in_actual_ui(page_factory, theme):
     page = page_factory(reduced=True)
-    page.locator(f'[data-theme-choice="{theme}"]').click()
+    use_theme(page, theme)
     page.route('**/api/lead', lambda route: route.fulfill(
         status=201, content_type='application/json', body='{"ok": true, "ref": "PBT-123456"}'))
     page.locator('#subject').fill('Екскаватор')
@@ -73,7 +74,7 @@ def test_contrast_checks_reject_the_original_palette():
 @pytest.mark.parametrize('width', [320, 360, 390])
 def test_catalog_cards_remain_readable_and_actionable_on_small_screens(page_factory, theme, width):
     page = page_factory(w=width, h=800, mobile=True, reduced=True)
-    page.locator(f'[data-theme-choice="{theme}"]').click()
+    use_theme(page, theme)
     cards = page.locator('.unit')
     assert cards.count() == 32
     problems = cards.evaluate_all('''cards => cards.flatMap(card => {
@@ -89,6 +90,9 @@ def test_catalog_cards_remain_readable_and_actionable_on_small_screens(page_fact
       if (price.right > button.left + eps && price.top < button.bottom && button.top < price.bottom) issues.push('price overlaps button');
       if (button.left < c.left - eps || button.right > c.right + eps || button.bottom > c.bottom + eps)
         issues.push('button outside card');
+      for (const n of card.querySelectorAll('dt, dd')) {   // зріз clip-path ховає те, що вилізло за картку («25 т» на 320 px)
+        const r = rect(n); if (r.left < c.left - eps || r.right > c.right + eps) issues.push('spec outside card: ' + n.textContent.trim());
+      }
       const nodes = card.querySelectorAll('h3, dt, dd, .unit__price, .unit__price small, button');
       for (const n of nodes) if (n.scrollWidth > n.clientWidth + eps || n.scrollHeight > n.clientHeight + eps)
         issues.push('clipped: ' + n.className + ' ' + n.textContent.trim());
@@ -101,7 +105,7 @@ def test_catalog_cards_remain_readable_and_actionable_on_small_screens(page_fact
 @pytest.mark.parametrize('width', [320, 390])
 def test_user_text_spacing_override_preserves_content(page_factory, theme, width):
     page = page_factory(w=width, h=844, mobile=True, reduced=True, bypass_csp=True)
-    page.locator(f'[data-theme-choice="{theme}"]').click()
+    use_theme(page, theme)
     page.add_style_tag(content='* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; }')
     problems = page.evaluate('''() => {
       const errors = [];
@@ -149,7 +153,7 @@ def test_user_text_spacing_override_preserves_content(page_factory, theme, width
 @pytest.mark.parametrize('spacing', [False, True])
 def test_text_spacing_in_moving_hero_preserves_access(page_factory, theme, width, height, spacing):
     page = page_factory(w=width, h=height, mobile=True, reduced=False, bypass_csp=True)
-    page.locator(f'[data-theme-choice="{theme}"]').click()
+    use_theme(page, theme)
     if spacing:
         page.add_style_tag(content='* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }')
     page.wait_for_timeout(1300)
@@ -175,7 +179,7 @@ def test_text_spacing_in_moving_hero_preserves_access(page_factory, theme, width
 @pytest.mark.parametrize('spacing', [False, True])
 def test_landscape_motion_control_text_fits_without_covering_hero(page_factory, theme, width, height, spacing):
     page = page_factory(w=width, h=height, mobile=True, reduced=False, bypass_csp=True)
-    page.locator(f'[data-theme-choice="{theme}"]').click()
+    use_theme(page, theme)
     if spacing:
         page.add_style_tag(content='* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }')
     page.wait_for_timeout(1300)

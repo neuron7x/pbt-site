@@ -372,7 +372,7 @@ def test_media_range_returns_exact_slice(srv):
     st, h, body = _get(s.base, MEDIA, {'Range': 'bytes=100-1099'})
     assert st == 206 and h['Content-Range'] == f'bytes 100-1099/{n}' and body == full[100:1100]
     assert h['Content-Length'] == '1000' and h['Accept-Ranges'] == 'bytes' and h['Content-Type'] == 'video/mp4'
-    assert 'max-age=604800' in h['Cache-Control']
+    assert h['Cache-Control'] == 'no-cache'          # аудит 2 (D9): без версії ?v= — ревалідація, не тиждень
     st, h, body = _get(s.base, MEDIA, {'Range': 'bytes=-500'})                     # суфікс
     assert st == 206 and body == full[-500:] and h['Content-Range'] == f'bytes {n - 500}-{n - 1}/{n}'
     st, h, body = _get(s.base, MEDIA, {'Range': f'bytes={n - 10}-'})               # відкритий кінець
@@ -440,3 +440,24 @@ def test_media_symlink_out_of_web_is_404(srv, tmp_path):
                 assert st == 404 and b'SECRET' not in body, (hdr, method, st)
     finally:
         link.unlink(missing_ok=True)
+
+
+
+def test_versioned_media_and_fonts_are_immutable_and_unversioned_revalidate(srv):
+    """Аудит 2 (D9): /media/ і /fonts/ віддавались на 7 днів без immutable й без версій у назві — після деплою стара
+    медіа жила тиждень. Тепер ?v=<sha256[:12] вмісту> → рік + immutable; без версії або з чужою — no-cache."""
+    import hashlib, re
+    s = srv()
+    html = (ROOT / 'web' / 'index.html').read_text(encoding='utf-8')
+    for rel in ('media/logo/plainbud-logo.webp', 'fonts/Onest-800-cyrillic.woff2'):
+        v = hashlib.sha256((ROOT / 'web' / rel).read_bytes()).hexdigest()[:12]
+        assert f'{rel}?v={v}' in html, rel                         # розмітка посилається на поточну версію
+        st, h, _ = _get(s.base, f'/{rel}?v={v}')
+        assert st == 200 and h['Cache-Control'] == 'public, max-age=31536000, immutable', (rel, h['Cache-Control'])
+        for query in ('', '?v=000000000000', f'?v={v}&v={v}', '?v=' + v[:11]):
+            st, h, _ = _get(s.base, f'/{rel}{query}')
+            assert st == 200 and h['Cache-Control'] == 'no-cache', (rel, query, h['Cache-Control'])
+    st, h, _ = _get(s.base, '/media/nemaye.webp?v=000000000000')
+    assert st == 404 and 'immutable' not in (h['Cache-Control'] or '')
+    import subprocess, sys
+    assert subprocess.run([sys.executable, 'tools/asset_version.py', '--check'], cwd=ROOT).returncode == 0

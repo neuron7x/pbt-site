@@ -17,9 +17,9 @@ def valid_probe():
     return {
         "theme": "sky", "quality": "static",
         "appearance": {
-            "surface": "rgb(232, 239, 248)", "hero": "rgb(4, 10, 22)",
-            "heading_font": "Tektur, system-ui", "cta_radius": "0px",
-            "pressed": ["sky"],
+            "surface": "rgb(17, 27, 55)", "hero": "rgb(4, 10, 22)",
+            "heading_font": "Tektur, \"Arial Black\", system-ui, sans-serif", "cta_radius": "0px",
+            "theme_switch_controls": 0,
         },
         "visible_h1": True, "visible_cta": True,
         "horizontal_overflow": False,
@@ -44,11 +44,15 @@ def test_both_theme_appearances_are_checked_not_just_data_attribute():
     assert vc.audit_layout(baseline) == []
     counterfeit = {**baseline, "theme": "precision"}
     errors = vc.audit_layout(counterfeit)
-    assert len(errors) >= 4 and any("aria-pressed" in err for err in errors)
+    assert len(errors) == 4 and all("Тема precision" in err for err in errors)
+    switch_back = {**baseline, "appearance": {**baseline["appearance"], "theme_switch_controls": 2}}
+    assert any("перемикач тем" in err for err in vc.audit_layout(switch_back))     # перемикач у DOM — порушення
+    missing = {**baseline, "appearance": {k: v for k, v in baseline["appearance"].items() if k != "theme_switch_controls"}}
+    assert any("перемикач тем" in err for err in vc.audit_layout(missing))         # без виміру — теж порушення (fail-closed)
     correct = {**baseline, "theme": "precision", "appearance": {
         "surface": "rgb(245, 245, 242)", "hero": "rgb(16, 24, 32)",
         "heading_font": "IBM Plex Sans, system-ui", "cta_radius": "5px",
-        "pressed": ["precision"],
+        "theme_switch_controls": 0,
     }}
     assert vc.audit_layout(correct) == []
 

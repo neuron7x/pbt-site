@@ -70,3 +70,17 @@ print(json.dumps([source == Path(sys.argv[1]).with_name('domain.py'), before == 
                          env=env, capture_output=True, text=True, timeout=20)
     assert run.returncode == 0, run.stderr
     assert json.loads(run.stdout) == [True, True]
+
+
+
+def test_server_messages_shown_to_visitors_address_them_formally():
+    """Аудит 2 (D10): сайт звертається на «ви», а тексти 422/429 сервера, які показує форма, були на «ти»
+    («Обери», «Вкажи», «Перевір», «Спробуй»). Перевіряємо всі рядкові літерали server/domain.py і server/app.py."""
+    import ast, re
+    informal = re.compile(r'\b(?:Обери|Вкажи|Перевір|Опиши|Спробуй|Заповни|Натисни|Подзвони|тебе|твій|твоє)\b', re.I)
+    bad = []
+    for name in ('server/domain.py', 'server/app.py'):
+        tree = ast.parse((ROOT / name).read_text(encoding='utf-8'))
+        bad += [(name, n.value) for n in ast.walk(tree)
+                if isinstance(n, ast.Constant) and isinstance(n.value, str) and informal.search(n.value)]
+    assert not bad, bad

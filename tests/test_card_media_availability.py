@@ -153,7 +153,7 @@ const helpers = ['vsrc', 'mobileLayout'].map(name => {
   if (!found) throw new Error('Missing hero helper: ' + name);
   return found;
 });
-const go = source.match(/      const go = \(\) => \{[\s\S]*?\n      \};/);
+const go = source.match(/      const go = \(\) => \{\n[\s\S]*?\n      \};/);   // \n після {: однорядковий go() з afterLcp — не той
 if (!go) throw new Error('Missing actual hero playback closure');
 const mode = process.argv[1], width = Number(process.argv[2]), dpr = Number(process.argv[3]);
 const D = mode.startsWith('standalone') ? {videoData: {}} : {};

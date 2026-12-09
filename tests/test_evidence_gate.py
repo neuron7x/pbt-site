@@ -26,14 +26,14 @@ def evidence(tmp_path, monkeypatch):
         records.append(vc.capture_record(blob, filename, "tiny", "top", 16, 12, theme))
         if theme == "sky":
             appearance = {
-                "surface": "rgb(232, 239, 248)", "hero": "rgb(4, 10, 22)",
-                "heading_font": "Tektur", "cta_radius": "0px", "pressed": ["sky"],
+                "surface": "rgb(17, 27, 55)", "hero": "rgb(4, 10, 22)",
+                "heading_font": "Tektur", "cta_radius": "0px", "theme_switch_controls": 0,
             }
         else:
             appearance = {
                 "surface": "rgb(245, 245, 242)", "hero": "rgb(16, 24, 32)",
                 "heading_font": "IBM Plex Sans", "cta_radius": "5px",
-                "pressed": ["precision"],
+                "theme_switch_controls": 0,
             }
         profiles.append({
             "theme": theme, "viewport": "tiny", "probe": {

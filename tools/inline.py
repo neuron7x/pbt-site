@@ -25,7 +25,7 @@ def data_uri(rel):
 
 
 html = (WEB / 'index.html').read_text(encoding='utf-8')
-fonts = re.sub(r'url\(\.\./fonts/([^)]+)\)', lambda m: 'url(' + data_uri('fonts/' + m.group(1)) + ')', (WEB / 'css' / 'fonts.css').read_text(encoding='utf-8'))
+fonts = re.sub(r'url\(\.\./fonts/([^)?]+)(?:\?v=[0-9a-f]+)?\)', lambda m: 'url(' + data_uri('fonts/' + m.group(1)) + ')', (WEB / 'css' / 'fonts.css').read_text(encoding='utf-8'))
 css = (WEB / 'css' / 'site.css').read_text(encoding='utf-8')
 STYLES = (('css/fonts.css', fonts), ('css/site.css', css))
 data = re.sub(r'"(media/[^"]+\.(?:webp|png|svg))"', lambda m: '"' + data_uri(m.group(1)) + '"', (WEB / 'js' / 'data.js').read_text(encoding='utf-8'))
@@ -37,7 +37,7 @@ clock = (WEB / 'js' / 'clock.js').read_text(encoding='utf-8')
 site = (WEB / 'js' / 'site.js').read_text(encoding='utf-8')
 cine = (WEB / 'js' / 'cine.js').read_text(encoding='utf-8')
 CINE_IDS = re.findall(r'"id": "([a-z]+)"', cine)
-html = re.sub(r'((?:src|href|poster)=")(media/[^"]+\.(?:webp|png))(")', lambda m: m.group(1) + data_uri(m.group(2)) + m.group(3), html)
+html = re.sub(r'((?:src|href|poster)=")(media/[^"?]+\.(?:webp|png))(?:\?v=[0-9a-f]+)?(")', lambda m: m.group(1) + data_uri(m.group(2)) + m.group(3), html)
 html = re.sub(r' srcset="[^"]*"', '', html)
 html = re.sub(r'<link rel="preload"[^>]*>\n?', '', html)
 

@@ -79,3 +79,15 @@ def page_factory(browser, server):
     yield make
     for c in ctxs:
         c.close()
+
+
+def use_theme(page, theme):
+    """Тема сторінки без публічного перемикача (рішення власника 02.12.2026: «Сталь/Графіт» прибрано з шапки й меню).
+    Службовий ключ 'pbt-theme-preview' → передмалювальний скрипт до CSS (той самий шлях без мерехтіння). Старий публічний
+    ключ 'pbt-theme' скрипт ігнорує й видаляє, тож відвідувач, що колись обрав «Графіт», не застрягає в ньому. Якщо тема вже така — сторінку не перезавантажуємо (стан тесту не губиться)."""
+    assert theme in ('sky', 'precision'), theme
+    page.evaluate("t => { try { localStorage.setItem('pbt-theme-preview', t); } catch (_) {} }", theme)
+    if page.evaluate("document.documentElement.dataset.theme") != theme:
+        page.reload(wait_until='networkidle')
+        page.wait_for_timeout(600)
+    assert page.evaluate("document.documentElement.dataset.theme") == theme, theme

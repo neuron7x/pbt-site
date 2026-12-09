@@ -2,6 +2,11 @@
 from playwright.sync_api import expect
 import pytest
 
+from datetime import datetime as _dt, timedelta as _td
+from zoneinfo import ZoneInfo as _Zone
+_TODAY = _dt.now(_Zone('Europe/Kyiv')).date()
+SOON, LATER = (_TODAY + _td(days=45)).isoformat(), (_TODAY + _td(days=30)).isoformat()   # у межах горизонту року (аудит 2)
+
 
 def test_no_javascript_cannot_submit_contact_in_url(browser, server):
     ctx = browser.new_context(java_script_enabled=False)
@@ -71,7 +76,7 @@ def test_brief_carries_job_context_and_preserves_customer_details(page_factory):
     page.locator('#comment').fill('Заїзд із провулка')
     page.locator('#cTask').fill('Викопати траншею')
     page.locator('#cPlace').fill('Полтава')
-    page.locator('#cDate').fill('2099-06-15')
+    page.locator('#cDate').fill(SOON)
     page.locator('#cDetail').fill('60 м траншеї')
     page.locator('#cMachine').select_option('ak-1')
     page.locator('#cFlexible').check()
@@ -79,7 +84,7 @@ def test_brief_carries_job_context_and_preserves_customer_details(page_factory):
     expect(page.locator('#contact')).to_be_focused()
     expect(page.locator('#subject')).to_have_value('Викопати траншею')
     expect(page.locator('#place')).to_have_value('Полтава')
-    expect(page.locator('#date')).to_have_value('2099-06-15')
+    expect(page.locator('#date')).to_have_value(SOON)
     expect(page.locator('#name')).to_have_value('Олена')
     expect(page.locator('#hours')).to_have_value('99')
     expect(page.locator('#km')).to_have_value('999')
@@ -96,18 +101,18 @@ def test_brief_fields_do_not_leak_into_other_request_types(page_factory):
     page = page_factory(reduced=True)
     assert page.locator('#cTask').count() == 1
     page.locator('#place').fill('Стара адреса')
-    page.locator('#date').fill('2099-06-01')
+    page.locator('#date').fill(LATER)
     page.locator('#comment').fill('Мій коментар')
     page.locator('#cTask').fill('Викопати траншею')
     page.locator('#cPlace').fill('Нова адреса')
-    page.locator('#cDate').fill('2099-06-15')
+    page.locator('#cDate').fill(SOON)
     page.locator('#cDetail').fill('60 м траншеї')
     page.locator('#cOrder').click()
     expect(page.locator('#place')).to_have_value('Нова адреса')
-    expect(page.locator('#date')).to_have_value('2099-06-15')
+    expect(page.locator('#date')).to_have_value(SOON)
     page.locator('#mats .tile:first-child [data-req]').click()
     expect(page.locator('#place')).to_have_value('Стара адреса')
-    expect(page.locator('#date')).to_have_value('2099-06-01')
+    expect(page.locator('#date')).to_have_value(LATER)
     expect(page.locator('#comment')).to_have_value('Мій коментар')
     page.locator('#cOrder').click()
     page.locator('#place').fill('Адреса з ручного вводу')

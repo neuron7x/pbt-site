@@ -15,7 +15,7 @@ def test_catalogue_passes_the_selected_machine_into_intake_and_lead(page_factory
     card = page.locator(f'#park .unit[data-id="{unit_id}"]')
     action = card.locator("[data-estimate-machine]")
     expect(action).to_be_visible()
-    name = card.locator("h3").inner_text()
+    name = card.locator("h3").text_content()   # назва з DOM, а не з вигляду: innerText несе uppercase і перенос display:grid
     expect(card.locator(".unit__price")).to_have_text(re.compile(r"^договірна$", re.IGNORECASE))
     posted = []
     page.on("request", lambda request: posted.append(request) if request.url.endswith("/api/lead") else None)
@@ -42,3 +42,14 @@ def test_mobile_menu_links_and_section_headings_have_readable_names(page_factory
     menu = page.locator("#menu nav")
     expect(menu.get_by_role("link", name="Техніка", exact=True)).to_be_visible()
     assert menu.locator("a span").count() == 0
+
+
+
+def test_every_section_heading_has_a_label_above_it():
+    """Аудит 2: «Кошторис» і «Кадри» були без мітки над заголовком — ритм розділів ламався."""
+    import re
+    from pathlib import Path
+    html = (Path(__file__).resolve().parent.parent / 'web' / 'index.html').read_text(encoding='utf-8')
+    heads = re.findall(r'<div class="sec-head[^"]*">\s*(.*?)<h2', html, re.S)
+    assert len(heads) == 7, len(heads)
+    assert all(re.fullmatch(r'\s*<p class="eyebrow">[^<]+</p>\s*', h) for h in heads), heads

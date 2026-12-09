@@ -4,6 +4,7 @@ import sqlite3
 
 import pytest
 from playwright.sync_api import expect
+from conftest import use_theme
 
 
 def test_every_material_opens_its_request_without_sending(page_factory):
@@ -218,7 +219,7 @@ def test_mobile_request_cta_brings_focused_subject_below_navigation(page_factory
 @pytest.mark.parametrize('theme', ['sky', 'precision'])
 def test_explicit_static_quality_stops_motion_without_system_event(page_factory, theme):
     page = page_factory()
-    page.locator(f'[data-theme-choice="{theme}"]').click()
+    use_theme(page, theme)
     page.wait_for_function("() => !document.querySelector('#heroVideo').paused")
     page.evaluate("document.documentElement.dataset.quality = 'static'")
     expect(page.locator('html')).to_have_attribute('data-motion', 'paused')

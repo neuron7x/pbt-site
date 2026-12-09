@@ -1,8 +1,11 @@
-"""Issue #4: доступне перемикання тем, збереження і відсутність FOUC."""
+"""Issue #4: дві теми, збереження вибору й відсутність FOUC. Рішення власника 02.12.2026: публічного перемикача
+«Сталь/Графіт» немає (шапка й меню). Публічна тема одна — «Сталь»: старий ключ 'pbt-theme' (вибір через колишній
+перемикач) ігнорується й видаляється до першого кадру; «Графіт» живий лише як службовий перегляд 'pbt-theme-preview'."""
 import json
 from pathlib import Path
 
 import pytest
+from conftest import use_theme
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -10,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def test_restore_precedes_stylesheets_and_csp_stays_hash_based(server):
     for file in ("index.html", "404.html"):
         html = (ROOT / "web" / file).read_text(encoding="utf-8")
-        assert "localStorage.getItem('pbt-theme')" in html
+        assert "localStorage.getItem('pbt-theme-preview')" in html
         assert html.index("dataset.theme") < html.index('rel="stylesheet"')
         assert "css/precision.css" not in html
     import urllib.request
@@ -29,30 +32,29 @@ def test_restore_precedes_stylesheets_and_csp_stays_hash_based(server):
     (360, 640, True),
     (320, 568, True),
 ])
-def test_theme_toggle_keyboard_storage_and_back_forward(page_factory, width, height, mobile):
+def test_no_public_theme_switch_and_storage_restores_theme(page_factory, width, height, mobile):
+    """Замість перевірки клавіатурного перемикача (його прибрано рішенням власника): перемикача немає ні в DOM, ні серед
+    видимих керувань шапки й мобільного меню; збережений вибір і далі відновлюється разом із кольором рядка браузера."""
     page = page_factory(width, height, mobile=mobile, reduced=True)
-    sky = page.locator('[data-theme-choice="sky"]')
-    precision = page.locator('[data-theme-choice="precision"]')
+    absent = "!document.querySelector('[data-theme-choice], .theme-switch') && ![...document.querySelectorAll('button, a')].some(b => /Графіт|Сталь/.test(b.textContent))"
+    assert page.evaluate(absent)
+    if page.locator(".burger").is_visible():
+        page.locator(".burger").click()
+        assert page.locator("#menu").is_visible()
+        assert page.evaluate(absent)
+        page.keyboard.press("Escape")
     assert page.evaluate("document.documentElement.dataset.theme") == "sky"
-    assert sky.get_attribute("aria-pressed") == "true"
-    assert precision.get_attribute("aria-pressed") == "false"
+    assert page.evaluate("document.querySelector('meta[name=theme-color]').content") == "#040A16"
 
-    precision.focus()
-    page.keyboard.press("Enter")
-    assert page.evaluate("document.documentElement.dataset.theme") == "precision"
-    assert precision.get_attribute("aria-pressed") == "true"
-    assert sky.get_attribute("aria-pressed") == "false"
-    assert page.evaluate("localStorage.getItem('pbt-theme')") == "precision"
+    use_theme(page, "precision")
+    assert page.evaluate("localStorage.getItem('pbt-theme-preview')") == "precision"
     assert page.evaluate("document.querySelector('meta[name=theme-color]').content") == "#101820"
+    assert page.evaluate(absent)
     page.reload(wait_until="networkidle")
     assert page.evaluate("document.documentElement.dataset.theme") == "precision"
-    assert page.locator('[data-theme-choice="precision"]').get_attribute("aria-pressed") == "true"
 
-    sky.focus()
-    page.keyboard.press("Space")
-    assert page.evaluate("document.documentElement.dataset.theme") == "sky"
-    assert sky.get_attribute("aria-pressed") == "true"
-    assert page.evaluate("localStorage.getItem('pbt-theme')") == "sky"
+    use_theme(page, "sky")
+    assert page.evaluate("localStorage.getItem('pbt-theme-preview')") == "sky"
     assert page.evaluate("document.querySelector('meta[name=theme-color]').content") == "#040A16"
 
 
@@ -63,8 +65,8 @@ def test_no_cross_theme_media_fetches_or_dom_rebuild(page_factory):
       videos: [...document.querySelectorAll('video')].map(x => x.getAttribute('src')),
       fleet: [...document.querySelectorAll('#park .unit')].map(x => x.dataset.id)
     })""")
-    page.locator('[data-theme-choice="precision"]').click()
-    page.locator('[data-theme-choice="sky"]').click()
+    use_theme(page, "precision")
+    use_theme(page, "sky")
     after = page.evaluate("""() => ({
       images: [...document.querySelectorAll('img')].map(x => x.getAttribute('src')),
       videos: [...document.querySelectorAll('video')].map(x => x.getAttribute('src')),
@@ -73,18 +75,22 @@ def test_no_cross_theme_media_fetches_or_dom_rebuild(page_factory):
     assert before == after
 
 
-def test_storage_denied_still_allows_in_memory_theme_selection(browser, server):
+def test_storage_denied_falls_back_to_sky_without_errors(browser, server):
+    """Сховище заблоковане: сторінка в «Сталі», каталог повний, жодної помилки JS. (Вибір теми в пам'яті без сховища
+    був можливий лише через публічний перемикач, який прибрано рішенням власника 02.12.2026.)"""
     context = browser.new_context()
     try:
         context.add_init_script("""Object.defineProperty(window, 'localStorage', {
           configurable: true, get() { throw new Error('Storage disabled') }
         });""")
         page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(server["base"] + "/", wait_until="networkidle")
         assert page.evaluate("document.documentElement.dataset.theme") == "sky"
-        page.locator('[data-theme-choice="precision"]').click()
-        assert page.evaluate("document.documentElement.dataset.theme") == "precision"
+        assert page.evaluate("document.querySelector('meta[name=theme-color]').content") == "#040A16"
         assert page.locator("#park .unit").count() == 32
+        assert not errors, errors
     finally:
         context.close()
 
@@ -100,7 +106,7 @@ def test_storage_denied_still_allows_in_memory_theme_selection(browser, server):
 ], ids=["desktop", "small-desktop", "tablet", "phone", "small-phone", "minimum-phone"])
 def test_axe_wcag22aa_zero_violations_in_each_theme(page_factory, theme, width, height, mobile):
     page = page_factory(width, height, mobile=mobile, reduced=True, bypass_csp=True)
-    page.locator(f'[data-theme-choice="{theme}"]').click()
+    use_theme(page, theme)
     page.add_script_tag(path=str(ROOT / "tests" / "vendor" / "axe.min.js"))
     page.add_style_tag(content="*,*::before,*::after{transition:none!important;animation:none!important}")
     page.evaluate("document.querySelectorAll('.rv').forEach(el => el.classList.add('is-in'))")
@@ -119,20 +125,22 @@ def test_axe_wcag22aa_zero_violations_in_each_theme(page_factory, theme, width, 
     (360, 640, True),
     (320, 568, True),
 ], ids=["desktop", "small-desktop", "tablet", "phone", "small-phone", "minimum-phone"])
-def test_theme_switch_has_no_delayed_unprompted_cls(page_factory, width, height, mobile):
+def test_restored_theme_has_no_delayed_unprompted_cls(page_factory, width, height, mobile):
+    """Публічного перемикання немає; тема приходить зі сховища. Після завантаження в кожній темі — жодного
+    непровокованого зсуву протягом 1,4 с (той самий поріг 0,001, що й для колишнього перемикання)."""
     page = page_factory(width, height, mobile=mobile, reduced=True)
-    page.evaluate("""() => {
+    observe = """() => {
       window.__unexpectedShifts = [];
       new PerformanceObserver(list => {
         for (const entry of list.getEntries())
           if (!entry.hadRecentInput) window.__unexpectedShifts.push(entry.value);
       }).observe({type: 'layout-shift'});
-    }""")
-    page.locator('[data-theme-choice="precision"]').click()
-    page.wait_for_timeout(700)
-    page.locator('[data-theme-choice="sky"]').click()
-    page.wait_for_timeout(700)
-    assert page.evaluate("window.__unexpectedShifts.reduce((a,b)=>a+b,0)") <= 0.001
+    }"""
+    for theme in ("precision", "sky"):
+        use_theme(page, theme)
+        page.evaluate(observe)
+        page.wait_for_timeout(1400)
+        assert page.evaluate("window.__unexpectedShifts.reduce((a,b)=>a+b,0)") <= 0.001, theme
 
 
 def test_csp_no_inline_script_weakening_in_backend_source():
@@ -149,7 +157,7 @@ def test_prepaint_restores_storage_under_enforced_browser_csp(browser, server, t
     import json
     context = browser.new_context()
     try:
-        context.add_init_script("localStorage.setItem('pbt-theme', " + json.dumps(theme) + ");")
+        context.add_init_script("localStorage.setItem('pbt-theme-preview', " + json.dumps(theme) + ");")
         page = context.new_page()
         response = page.goto(server["base"] + path, wait_until="load")
         assert response.status == (200 if path == "/" else 404)
@@ -182,7 +190,7 @@ def test_default_browser_chrome_color_agrees_with_sky_before_prepaint():
 def test_axe_wcag22aa_checks_dynamic_interaction_states(page_factory, theme, state):
     """Rendered state changes are in-scope WCAG 2.2 AA, not only initial page."""
     page = page_factory(390, 844, mobile=True, reduced=True, bypass_csp=True)
-    page.locator(f'[data-theme-choice="{theme}"]').click()
+    use_theme(page, theme)
     if state == "modal-menu":
         page.locator(".burger").click()
         assert page.locator("#menu").is_visible()
@@ -207,11 +215,10 @@ def test_axe_wcag22aa_checks_dynamic_interaction_states(page_factory, theme, sta
 def test_accessible_names_include_actual_visible_control_labels(page_factory):
     """WCAG 2.1 SC 2.5.3: visible button/link text must occur in its accessible name."""
     pg = page_factory(reduced=True)
-    for theme in ("sky", "precision"):
-        control = pg.locator(f'[data-theme-choice="{theme}"]')
-        assert control.inner_text().strip().casefold() in (
-            control.get_attribute("aria-label") or ""
-        ).casefold()
+    for control in pg.locator("button:visible").all():                     # колишня пара «Сталь/Графіт» — тепер усі видимі кнопки
+        text, label = control.inner_text().strip().casefold(), (control.get_attribute("aria-label") or "").casefold()
+        if text and label:
+            assert text in label, (text, label)
     brand = json.loads((ROOT / "config/business.json").read_text(encoding="utf-8"))["brand"]["nameUk"].casefold()
     assert brand
     for control in pg.locator("a.brand").all():
@@ -232,7 +239,8 @@ def test_other_tab_selection_does_not_shift_page_and_reload_restores_choice(pw, 
         csp = response.headers['content-security-policy']
         assert "script-src 'self' " in csp and "'sha256-" in csp
         assert "script-src 'self' 'unsafe-inline'" not in csp
-        first.locator(f'[data-theme-choice="{initial}"]').click()
+        first.evaluate("t => localStorage.setItem('pbt-theme-preview', t)", initial)
+        first.reload(wait_until='networkidle')
         second.goto(server['base'] + '/', wait_until='networkidle')
         assert second.evaluate('document.documentElement.dataset.theme') == initial
         first.wait_for_timeout(700)  # HadRecentInput в першій вкладці має минути.
@@ -240,14 +248,14 @@ def test_other_tab_selection_does_not_shift_page_and_reload_restores_choice(pw, 
           window.__storageSeen = false;
           window.__crossTabShifts = [];
           window.addEventListener('storage', e => {
-            if (e.key === 'pbt-theme') window.__storageSeen = true;
+            if (e.key === 'pbt-theme-preview') window.__storageSeen = true;
           });
           window.__hasLayoutShift = PerformanceObserver.supportedEntryTypes.includes('layout-shift');
           if (window.__hasLayoutShift) new PerformanceObserver(list => {
             for (const e of list.getEntries()) if (!e.hadRecentInput) window.__crossTabShifts.push(e.value);
           }).observe({type: 'layout-shift'});
         }""")
-        second.locator(f'[data-theme-choice="{changed}"]').click()
+        second.evaluate("t => localStorage.setItem('pbt-theme-preview', t)", changed)   # інша вкладка змінює спільний вибір
         first.wait_for_function('() => window.__storageSeen === true')
         first.wait_for_timeout(700)
         if engine == 'chromium':
@@ -256,13 +264,11 @@ def test_other_tab_selection_does_not_shift_page_and_reload_restores_choice(pw, 
             shifts = first.evaluate('window.__crossTabShifts')
             assert not shifts, shifts
         assert first.evaluate('document.documentElement.dataset.theme') == initial
-        assert first.locator(f'[data-theme-choice="{initial}"]').get_attribute('aria-pressed') == 'true'
-        assert first.locator(f'[data-theme-choice="{changed}"]').get_attribute('aria-pressed') == 'false'
-        assert first.evaluate("localStorage.getItem('pbt-theme')") == changed
+        assert first.evaluate("localStorage.getItem('pbt-theme-preview')") == changed
         first.reload(wait_until='networkidle')
         assert first.evaluate('document.documentElement.dataset.theme') == changed
-        assert first.locator(f'[data-theme-choice="{changed}"]').get_attribute('aria-pressed') == 'true'
-        assert first.locator(f'[data-theme-choice="{initial}"]').get_attribute('aria-pressed') == 'false'
+        assert first.evaluate("document.querySelector('meta[name=theme-color]').content") == (
+            "#101820" if changed == "precision" else "#040A16")
         executed = first.evaluate("""() => {
           const script = document.createElement('script');
           try { script.textContent = 'window.__unexpectedInline = true'; } catch (e) { if (e.name === 'TypeError') return false; throw e; }   // Trusted Types
@@ -273,3 +279,28 @@ def test_other_tab_selection_does_not_shift_page_and_reload_restores_choice(pw, 
     finally:
         context.close()
         browser.close()
+
+
+@pytest.mark.parametrize("path", ["/", "/missing-page"])
+def test_legacy_stored_graphite_renders_sky_and_forgets_the_old_key(browser, server, path):
+    """Дефект після прибирання перемикача: відвідувач зі збереженим 'pbt-theme'='precision' застрягав у «Графіті» без
+    шляху назад. Передмалювальний скрипт ігнорує старий ключ і видаляє його — тема «Сталь» уже на першому кадрі
+    (dataset і колір рядка браузера до таблиць стилів), без перемикання після завантаження."""
+    context = browser.new_context()
+    try:
+        context.add_init_script("if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); "
+                                "localStorage.setItem('pbt-theme', 'precision'); }")
+        page = context.new_page()
+        seen = []
+        page.on("console", lambda m: seen.append(m.text) if m.text.startswith("theme@dcl:") else None)
+        page.add_init_script("document.addEventListener('DOMContentLoaded', () => console.log('theme@dcl:' + document.documentElement.dataset.theme))")
+        response = page.goto(server["base"] + path, wait_until="load")
+        assert response.status == (200 if path == "/" else 404)
+        assert page.evaluate("document.documentElement.dataset.theme") == "sky"
+        assert page.evaluate("document.querySelector('meta[name=theme-color]').content") == "#040A16"
+        assert page.evaluate("localStorage.getItem('pbt-theme')") is None
+        assert seen == ["theme@dcl:sky"], seen
+        page.reload(wait_until="load")
+        assert page.evaluate("document.documentElement.dataset.theme") == "sky"
+    finally:
+        context.close()
