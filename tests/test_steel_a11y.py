@@ -9,7 +9,7 @@ import pathlib
 import re
 
 import pytest
-from conftest import use_theme
+from conftest import use_theme, inject_css
 
 CSS = pathlib.Path(__file__).resolve().parents[1] / 'web' / 'css' / 'site.css'
 
@@ -20,7 +20,7 @@ def _wake_dormant_crane(pg):
     рішенням власника не має зламатися непомітно. Те, що відвідувач крана не бачить, доводить
     test_crane_is_hidden_in_steel_and_takes_no_taps."""
     assert pg.evaluate("getComputedStyle(document.getElementById('gauge')).display") == 'none'
-    pg.add_style_tag(content=':root #gauge.gauge{display:block!important}')
+    inject_css(pg, ':root #gauge.gauge{display:block!important}')
     pg.evaluate("window.dispatchEvent(new Event('resize'))")
     pg.wait_for_timeout(200)
 

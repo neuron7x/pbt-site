@@ -10,7 +10,7 @@ import re
 
 import pytest
 from PIL import Image
-from conftest import use_theme
+from conftest import use_theme, inject_css
 
 
 def luminance(rgb):
@@ -93,7 +93,7 @@ def targets(page):
 
 def hide_text(page):
     # Transparent ink preserves placement, background colors, borders and overlays.
-    page.add_style_tag(content='''
+    inject_css(page, '''
       #heroTitle .w, #heroCenter .eyebrow, #heroCenter .hero__stats b,
       #heroCenter .hero__stats span, #heroCenter .row .btn {
         color: transparent !important; -webkit-text-fill-color: transparent !important;
@@ -166,7 +166,7 @@ def test_contrast_sampler_rejects_white_text_on_white_hero(page_factory):
     headline = next(x for x in evidence['items'] if x['group'] == 'headline')
     assert luminance(headline['rgb']) > .9, headline
     hide_text(page)
-    page.add_style_tag(content='''
+    inject_css(page, '''
       #heroVideo, .hero__sky2, .hero__beams, .hero__spark {visibility:hidden !important}
       .hero__sky {background:white !important; opacity:1 !important; mix-blend-mode:normal !important}
       #heroCenter::before {display:none !important}
@@ -179,6 +179,6 @@ def test_contrast_targets_reject_transparent_text_fill(page_factory):
     """color може бути білим, але фактичний -webkit-text-fill — прозорим."""
     page = page_factory(390, 844, mobile=True, reduced=True)
     targets(page)
-    page.add_style_tag(content='#heroTitle .w {-webkit-text-fill-color:transparent!important}')
+    inject_css(page, '#heroTitle .w {-webkit-text-fill-color:transparent!important}')
     with pytest.raises(AssertionError):
         targets(page)

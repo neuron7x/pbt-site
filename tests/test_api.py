@@ -150,9 +150,17 @@ def test_S5_csp_scripts_without_unsafe_inline(server):
     assert "'unsafe-inline'" not in script and "'sha256-" in script
 
 
+def test_S5c_csp_styles_without_unsafe_inline(server):
+    """Стилі лише з власних файлів: вставлений чужий <style> чи style="" браузер не застосує (підміна кнопок/телефонів)."""
+    for path in ('/', '/nemaie-takoi-storinky'):
+        _, h, _ = _get(server['base'], path)
+        style = next(p for p in h.get('Content-Security-Policy', '').split(';') if p.strip().startswith('style-src'))
+        assert style.split() == ['style-src', "'self'"], (path, style)
+
+
 def test_S5b_markup_has_no_inline_style_attributes(server):
-    """Аудит 09.12.2026: style="" у розмітці прибрано (index, 404), стилі з JS — лише CSSOM. Це передумова
-    для style-src без 'unsafe-inline' (саме посилення CSP — окреме рішення: тести вставляють <style>)."""
+    """Аудит 09.12.2026: style="" у розмітці прибрано (index, 404), стилі з JS — лише CSSOM. Передумова
+    для style-src без 'unsafe-inline' (test_S5c)."""
     for path in ('/', '/nemaie-takoi-storinky'):
         _, _, body = _get(server['base'], path)
         assert b' style="' not in body, path

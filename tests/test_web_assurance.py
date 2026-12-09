@@ -9,6 +9,7 @@ import sqlite3
 
 from playwright.sync_api import expect
 import pytest
+from conftest import inject_css
 
 ROOT = Path(__file__).resolve().parent.parent
 BUDGET = json.loads((ROOT / 'config/network-budget.json').read_text(encoding='utf-8'))
@@ -90,7 +91,7 @@ def test_wcag_text_spacing_and_320px_reflow_do_not_clip_or_scroll_sideways(brows
     page = ctx.new_page()
     try:
         page.goto(server['base'], wait_until='networkidle')
-        page.add_style_tag(content="* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }")
+        inject_css(page, "* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }")
         page.wait_for_timeout(300)
         result = page.evaluate("""() => {
           const clipped = [...document.querySelectorAll('#zapyt label, #zapyt button, #zapyt input, #zapyt select')].filter(e => e.id !== 'website' && !e.querySelector('#website') && e.getAttribute('for') !== 'website').filter(e => {

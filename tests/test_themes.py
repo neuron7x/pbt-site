@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
-from conftest import use_theme
+from conftest import use_theme, inject_css
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -108,7 +108,7 @@ def test_axe_wcag22aa_zero_violations_in_each_theme(page_factory, theme, width, 
     page = page_factory(width, height, mobile=mobile, reduced=True, bypass_csp=True)
     use_theme(page, theme)
     page.add_script_tag(path=str(ROOT / "tests" / "vendor" / "axe.min.js"))
-    page.add_style_tag(content="*,*::before,*::after{transition:none!important;animation:none!important}")
+    inject_css(page, "*,*::before,*::after{transition:none!important;animation:none!important}")
     page.evaluate("document.querySelectorAll('.rv').forEach(el => el.classList.add('is-in'))")
     result = page.evaluate("""async () => axe.run(document, {
       runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}
@@ -200,7 +200,7 @@ def test_axe_wcag22aa_checks_dynamic_interaction_states(page_factory, theme, sta
         page.locator("#send").click()
         assert page.locator("#contact").get_attribute("aria-invalid") == "true"
     page.add_script_tag(path=str(ROOT / "tests" / "vendor" / "axe.min.js"))
-    page.add_style_tag(content="*,*::before,*::after{transition:none!important;animation:none!important}")
+    inject_css(page, "*,*::before,*::after{transition:none!important;animation:none!important}")
     page.evaluate("document.querySelectorAll('.rv').forEach(el => el.classList.add('is-in'))")
     result = page.evaluate("""async () => axe.run(document, {
       runOnly: {type: 'tag', values:

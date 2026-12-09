@@ -4,6 +4,7 @@
 import hashlib, io, json, re, subprocess, sys
 from pathlib import Path
 import pytest
+from conftest import inject_css
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = json.loads((ROOT / 'config' / 'stock.json').read_text(encoding='utf-8'))
@@ -136,7 +137,7 @@ def test_chapter_line_contrast_on_real_frames(page_factory, w, h):
             if (v.readyState < 1) await new Promise(r => v.addEventListener('loadedmetadata', r, {once: true}));
             v.pause(); v.currentTime = v.duration / 2; await new Promise(r => v.addEventListener('seeked', r, {once: true})) }""")
         pg.wait_for_timeout(1300)                                   # перехрестя шарів .cine__v — 1.1 с
-        pg.add_style_tag(content=f'#cine-{cid} .cine__l{{color:transparent!important;text-shadow:none!important}}')
+        inject_css(pg, f'#cine-{cid} .cine__l{{color:transparent!important;text-shadow:none!important}}')
         im = Image.open(io.BytesIO(pg.screenshot(clip=pg.locator(f'#cine-{cid} .cine__l').bounding_box()))).convert('RGB')
         ls = sorted(_rel_lum(px) for px in im.resize((60, 12)).get_flattened_data())
         worst[cid] = round(1.05 / (ls[int(len(ls) * .9)] + .05), 2)

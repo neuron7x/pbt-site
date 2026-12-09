@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 import pytest
-from conftest import use_theme
+from conftest import use_theme, inject_css
 
 ROOT = Path(__file__).resolve().parents[1]
 NUM = re.compile(r'\d+(?:[.,]\d+)?')
@@ -137,7 +137,7 @@ def test_open_passport_has_zero_axe_violations(page_factory):
     pg.locator('.unit[data-id="ak-3"] .unit__pass').click()
     pg.locator('#passport[open]').wait_for()
     pg.add_script_tag(path=str(ROOT / 'tests' / 'vendor' / 'axe.min.js'))
-    pg.add_style_tag(content='*,*::before,*::after{transition:none!important;animation:none!important}')
+    inject_css(pg, '*,*::before,*::after{transition:none!important;animation:none!important}')
     res = pg.evaluate('axe.run(document.getElementById("passport"), {runOnly: {type: "tag", values: '
                       '["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}})')
     bad = [(v['id'], [n['target'] for n in v['nodes']][:3]) for v in res['violations']]
