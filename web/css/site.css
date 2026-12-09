@@ -11,7 +11,9 @@
   --gut:clamp(20px,4vw,72px); --sec:clamp(84px,10vw,150px); --wrap:1360px;
   --ease:cubic-bezier(.65,0,.15,1); --spring:cubic-bezier(.22,1.2,.36,1);
   --sh-card:0 12px 36px rgba(6,43,92,.08); --sh-gold:0 8px 24px rgba(253,197,1,.18);
-  color-scheme:light;
+  /* only light: «light» не вимикає Auto Dark Android Chrome / Samsung Internet — вони інвертували світлі секції
+     (рендер з forceDarkModeEnabled). Палітру сайту задає tools/reference_palette.py, не браузер. */
+  color-scheme:only light;
 }
 
 /* Issue #4 */
