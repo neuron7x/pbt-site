@@ -14,7 +14,7 @@
   color-scheme:light;
 }
 
-/* Issue #4 — єдиний контракт тем; компоненти читають тільки --t- токени. */
+/* Issue #4 */
 :root[data-theme="sky"], :root:not([data-theme]) {
   --t-body-leading: 1.55;
   --t-focus: var(--r-accent-hi);
@@ -60,7 +60,7 @@
   --t-decor: block;
   --t-menu-bg: var(--r-night);
   --t-hero-bg: #040A16;
-  --t-hero-grade: contrast(1.12) brightness(.8);   /* 09.12 власник: «відео навіщо синім» — без зміни насиченості, кадр у своїх кольорах */
+  --t-hero-grade: contrast(1.12) brightness(.8);   /* 09 */
   --t-hero-video-pos: 50% 45%;
   --t-hero-overlay: radial-gradient(125% 95% at 50% 46%,rgba(0,0,0,0) 52%,rgba(0,0,0,.55) 100%),linear-gradient(180deg,rgba(5,8,13,.86),rgba(5,8,13,.42) 34%,rgba(5,8,13,.5) 66%,rgba(5,8,13,.96));
   --t-hero-blend: normal;
@@ -285,7 +285,7 @@ h2 span,.sec--deep h1 span{display:block}
 h3{font-weight:var(--t-h3-weight);font-size:clamp(20px,1.5vw,24px);line-height:1.1}
 .eyebrow{display:flex;align-items:center;justify-content:var(--t-eyebrow-align);gap:var(--t-eyebrow-gap);font:600 12px/1 var(--f-m);letter-spacing:var(--t-eyebrow-tracking);text-transform:uppercase;color:var(--t-eyebrow-color)}
 .eyebrow::before,.eyebrow::after{content:"";width:var(--t-eyebrow-width);height:2px;background:var(--gold);border-radius:1px}.eyebrow::after{display:var(--t-eyebrow-after)}
-/* вузький екран: eyebrow — один рядок (було: «24/7» на окремому рядку при 390 px) */
+/* вузький екран */
 @media (max-width:440px){.eyebrow{letter-spacing:.14em;gap:10px}.eyebrow::before,.eyebrow::after{width:18px}}
 @media (max-width:360px){.eyebrow{letter-spacing:.1em}.eyebrow::before,.eyebrow::after{display:none}}
 .on-deep .eyebrow{color:var(--white)}
@@ -355,7 +355,7 @@ h3{font-weight:var(--t-h3-weight);font-size:clamp(20px,1.5vw,24px);line-height:1
 .gauge__m{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:12px;font:600 12px/1 var(--f-m);letter-spacing:.08em;white-space:nowrap}
 @media (max-width:1023px){.gauge{display:none}}
 
-/* ── поява секцій (стаггер); без JS або в статичній якості усе видно одразу ── */
+/* ── поява секцій */
 .rv{--d:0ms}
 /* поява стартує ще під краєм екрана */
 .js.reveal-ready .rv{opacity:0;transform:translateY(18px);transition:opacity .38s cubic-bezier(.2,.75,.25,1) min(var(--d),160ms),transform .8s var(--spring) min(var(--d),160ms)}   /* приховуємо лише після успішної ініціалізації */
@@ -372,24 +372,24 @@ h3{font-weight:var(--t-h3-weight);font-size:clamp(20px,1.5vw,24px);line-height:1
 .hero__beams{display:var(--t-decor);position:absolute;inset:-20% -10%;z-index:1;pointer-events:none;opacity:.5;background:conic-gradient(from 160deg at 70% -10%,transparent 0 12deg,rgba(255,255,255,.08) 14deg 18deg,transparent 20deg 34deg,rgba(255,255,255,.06) 36deg 40deg,transparent 42deg 360deg);animation:beams 14s linear infinite alternate;mix-blend-mode:screen}
 @keyframes beams{to{transform:rotate(6deg) translateX(-2%)}}
 .hero__spark{display:var(--t-decor);position:absolute;inset:0;z-index:2;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}
-.hero__center{position:absolute;z-index:4;left:var(--gut);right:var(--t-hero-center-right);width:var(--t-hero-center-width);top:calc(50% + 30px);transform:translateY(-50%);display:grid;justify-items:var(--t-hero-center-justify);text-align:var(--t-hero-center-align);gap:var(--t-hero-center-gap);will-change:transform,opacity}   /* +30px: центр нижче шапки (09.10: на 1366×650 підзаголовок заїжджав під меню) */
+.hero__center{position:absolute;z-index:4;left:var(--gut);right:var(--t-hero-center-right);width:var(--t-hero-center-width);top:calc(50% + 30px);transform:translateY(-50%);display:grid;justify-items:var(--t-hero-center-justify);text-align:var(--t-hero-center-align);gap:var(--t-hero-center-gap);will-change:transform,opacity}   /* +30px */
 .hero__center::before{content:"";position:absolute;z-index:-1;pointer-events:none;width:min(760px,130vw);top:-110px;bottom:-110px;left:50%;transform:translateX(-50%);background:radial-gradient(ellipse closest-side,rgba(6,27,46,.8) 0%,rgba(6,27,46,.8) 70%,rgba(6,27,46,.55) 85%,transparent 100%)}
 .hero__center .eyebrow{color:var(--white)}
-/* логотип власника (tools/logo.py): статичний кадр — LCP і запасний варіант; поверх — VP9-анімація з альфою, грає раз */
+/* логотип власника */
 .logo-hero{position:relative;width:var(--t-logo-width);min-width:0;max-width:100%;margin:var(--t-logo-margin);aspect-ratio:960/352;filter:drop-shadow(0 .9vw 1.4vw rgba(6,43,92,.45))}
 .logo-hero__img,.logo-hero__anim{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:contain}
 .logo-hero__anim{opacity:0}
 .logo-hero.is-anim .logo-hero__anim{opacity:1}.logo-hero.is-anim .logo-hero__img{opacity:0}
 .js .hero.is-lit .logo-hero{animation:rise 1.1s var(--spring) both}
-@keyframes rise{from{transform:translateY(.35em) rotateX(40deg)}to{transform:none}}   /* без opacity: логотип видно з першого кадру — LCP не чекає кінця анімації (Lighthouse 09.10: LCP 7.5 с) */
+@keyframes rise{from{transform:translateY(.35em) rotateX(40deg)}to{transform:none}}   /* без opacity */
 .hero__center h1{font-weight:var(--t-hero-title-weight);font-size:var(--t-hero-title-size);line-height:1.04;max-width:var(--t-hero-title-max);letter-spacing:var(--t-hero-title-tracking);text-shadow:0 2px 24px rgba(6,43,92,.45)}
 .hero__center h1 span{display:block;color:var(--t-hero-line)}
 .hero__center h1 .line:last-child,.hero__center h1 .line:last-child .w{color:var(--t-hero-line-accent)}
 .js .hero__center h1 .w{display:inline-block;opacity:1;transform:translateY(.2em);transition:transform .55s var(--spring)}
 .js .hero.is-lit h1 .w{opacity:1;transform:none}
 .hero__lead{color:var(--t-hero-lead-color);max-width:62ch;font-size:clamp(15px,min(1.1vw,2.4svh),18px);text-shadow:var(--t-hero-lead-glow);position:relative;isolation:isolate}
-/* скрим іде за самим підзаголовком (будь-який в'юпорт): ≥4.5:1 на кожному кадрі монтажу — tests/test_site.py */
-.hero__lead::before{content:"";position:absolute;inset:-45% -14%;z-index:-1;pointer-events:none;background:var(--t-hero-lead-scrim)}   /* 09.10: після зсуву центру кадр під текстом світліший — 3.84:1 на телефоні */
+/* скрим іде за самим підзаголовком */
+.hero__lead::before{content:"";position:absolute;inset:-45% -14%;z-index:-1;pointer-events:none;background:var(--t-hero-lead-scrim)}   /* 09 */
 .hero__stats{display:flex;flex-wrap:wrap;justify-content:var(--t-hero-stats-justify);gap:var(--t-hero-stats-gap);padding-top:var(--t-hero-stats-padding);border-top:var(--t-hero-stats-border);margin-top:clamp(2px,1.2svh,16px)}
 .hero__stats li{display:grid;justify-items:var(--t-hero-center-justify);gap:4px;min-width:84px}
 .hero__stats b{font:var(--t-hero-stats-font);color:var(--t-hero-stats-color);text-shadow:var(--t-hero-stats-shadow);font-variant-numeric:tabular-nums}
@@ -402,7 +402,7 @@ h3{font-weight:var(--t-h3-weight);font-size:clamp(20px,1.5vw,24px);line-height:1
 .hero__hint::after{content:"";width:2px;height:34px;border-radius:1px;background:linear-gradient(180deg,var(--gold),transparent);animation:dip 2.2s var(--ease) 3}
 @keyframes dip{0%{transform:translateY(-6px);opacity:0}30%{opacity:1}100%{transform:translateY(10px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.hero__hint::after,.hero__beams,.logo-hero{animation:none}}
-@media (max-height:820px){.hero__hint{display:none}}   /* низький екран: декоративна підказка «Гортайте» налазила на цифри героя */
+@media (max-height:820px){.hero__hint{display:none}}   /* низький екран */
 @media (max-height:620px),(max-width:480px) and (max-height:700px){.hero__center{gap:8px}}
 @media (max-height:520px){.hero__lead{display:none}}   /* Дуже низький landscape: лишити місце кнопкам і показникам. */
 
@@ -794,8 +794,7 @@ main section[id]{scroll-margin-top:88px}
 .sec--deep :is(h1,h2) span{color:#DCE9EE}
 .sec--deep .btn--ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.72)}
 
-/* Візуальні розбіжності через значення токенів, а не окремі темні
-   копії компонентів. Палітра бренду та фотографії залишаються спільними. */
+/* Візуальні розбіжності через значення токенів, а не окремі те */
 .hero__center .row{justify-content:var(--t-hero-stats-justify)}
 .s-cine .cine__head h2 span{background:var(--t-h2-deep-bg);
   -webkit-background-clip:text;background-clip:text;
@@ -829,7 +828,7 @@ main section[id]{scroll-margin-top:88px}
   .menu a{padding-block:3px;font-size:clamp(23px,7vw,30px)}
 }
 
-/* Низький landscape: всі дії та показники мають вміститись під навігацією. */
+/* Низький landscape */
 @media(max-height:420px) and (orientation:landscape){
   .hero__center{gap:4px}
   .hero__center h1{font-size:clamp(22px,4vw,30px);line-height:1.02}
@@ -857,10 +856,10 @@ main section[id]{scroll-margin-top:88px}
   .hero__center{padding-top:132px}
 }
 
-/* Шапка: логотип-блок несе назву; підпис лише на дуже широких екранах, щоб меню не переносилось. */
+/* Шапка */
 #nav .brand__name{padding-left:12px;border-left:1px solid currentColor}
 @media (max-width:1599px){#nav .brand__name{display:none}}
-/* Світла шапка після прокрутки: золото на білому не читається — той самий блок із темно-синьою назвою. */
+/* Світла шапка після прокрутки */
 .brand__ink{display:none}.nav.is-solid .brand__logo{display:none}.nav.is-solid .brand__ink{display:block}
 
 /* Нижня панель дій */
@@ -904,7 +903,7 @@ main section[id]{scroll-margin-top:88px}
 @keyframes bp-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes bp-fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.bp-anim *{animation:none!important}}
-/* рентген картки: креслення проявляється скан-лінією згори донизу (лише точний вказівник) */
+/* рентген картки */
 .unit__bp{position:absolute;inset:0;z-index:1;display:grid;place-items:center;padding:8% 6% 4%;background-color:#0B1017;background-image:linear-gradient(rgba(118,202,252,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(118,202,252,.07) 1px,transparent 1px);background-size:20px 20px;clip-path:inset(0 0 100% 0);transition:clip-path .7s cubic-bezier(.7,0,.2,1);pointer-events:none}
 .unit__bp::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--gold);box-shadow:0 0 14px 2px color-mix(in oklab,var(--gold) 55%,transparent);opacity:0}
 @media (pointer:fine){
@@ -1116,7 +1115,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .cine__ch figure{border-radius:0}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .cine__note{color:#C6D2E2}
 
-/* вирівнювання за лівою віссю заголовків; глибиномір без інверсії кольору */
+/* вирівнювання за лівою віссю заголовків */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .chips{justify-content:flex-start;margin:0 0 30px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .facts{max-width:none;margin:0 0 clamp(36px,5vw,56px)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .park__note{text-align:left;margin-left:0}
@@ -1130,7 +1129,7 @@ html:has(#passport[open]){overflow:hidden}
 
 :is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#08142A}
 /* ═══ «ВОРОНЕНА СТАЛЬ» (25.11.2026, запит замовника: більше синього) ═══ */
-/* креслення — справжня синька (ціанотипія): рентген картки, паспорт, панель маршруту */
+/* креслення */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit__bp{background-color:#0B1E40}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .pass,:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__info{background-color:#1A3A5D}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__head{background:#1A3A5D}
@@ -1146,7 +1145,7 @@ html:has(#passport[open]){overflow:hidden}
   --a-sky:linear-gradient(180deg,#CBE1FA 0,#CBE1FA var(--a-limb-h),#E1EEFC 24%,#F2F8FE 50%,#E6F1FD 74%,#D2E5FA 100%);
   --a-sun:radial-gradient(60% 34% at 88% 30%,rgba(255,255,255,.8),rgba(255,255,255,0) 70%),radial-gradient(52% 30% at 0% 64%,rgba(59,143,245,.13),rgba(59,143,245,0) 70%);
   --a-dusk:linear-gradient(0deg,rgba(58,111,176,.14),rgba(97,153,210,.06) 45%,rgba(97,153,210,0));
-  /* зерно проти смуг на довгих темних градієнтах: SVG-шум у data-URI, без запиту в мережу */
+  /* зерно проти смуг на довгих темних градієнтах */
   --a-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .75 0 0 0 0 .87 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.11'/%3E%3C/svg%3E");
   --a-night:linear-gradient(180deg,#244C7C 0%,#1C3C64 24%,#172F50 64%,#122742 100%);
   --a-vignette:linear-gradient(90deg,rgba(13,34,56,.25),rgba(13,34,56,0) 26%,rgba(13,34,56,0) 74%,rgba(13,34,56,.25));
@@ -1154,7 +1153,7 @@ html:has(#passport[open]){overflow:hidden}
   --a-aurora:radial-gradient(66% 30% at 84% 0%,rgba(123,180,237,.22),rgba(123,180,237,0) 74%),radial-gradient(44% 28% at 2% 46%,rgba(105,159,219,.14),rgba(105,159,219,0) 74%);
   --a-limb-cap:linear-gradient(180deg,#122742 0%,rgba(36,76,124,.24) 32%,transparent 100%);
 }
-/* Перший екран: текст ліворуч, робочий кадр залишається відкритим праворуч. */
+/* Перший екран */
 @media (min-width:1024px) and (min-height:650px){
   :is(:root[data-theme="sky"],:root:not([data-theme])){
     --t-hero-center-right:auto;
@@ -1183,7 +1182,7 @@ html:has(#passport[open]){overflow:hidden}
   :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats li{padding-inline:6px}
   :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats b{font-size:clamp(16px,5.3vw,20px);white-space:nowrap}
 }
-/* Відео переходить у секцію «Роботи» через м'який край до чверті висоти героя. */
+/* Відео переходить у секцію «Роботи» через м'який край до чвер */
 @media (prefers-reduced-motion:no-preference){
   :is(:root[data-theme="sky"],:root:not([data-theme])).js:not([data-quality=static]) .s-hero{height:218vh}
   @media (max-width:699px){
@@ -1211,7 +1210,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .lead,:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-steps p,:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-faq details p{color:#E6EEFB}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-steps .num{color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-cine{box-shadow:inset 0 1px 0 rgba(124,200,255,.55)}
-/* другий рядок заголовка на небі: кобальт із переходом (найсвітліша зупинка #2563EB — 4,0:1 на #CBE1FA, великий текст) */
+/* другий рядок заголовка на небі */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .on-light h2 span{background:linear-gradient(90deg,#1740B8 0%,#1D4ED8 50%,#2563EB 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 @media (forced-colors:active){:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light h2 span{background:none;-webkit-text-fill-color:currentColor}}
 /* поверхні: лід замість білого, ніч замість чорного */
@@ -1295,15 +1294,14 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .field input:focus,:is(:root[data-theme="sky"],:root:not([data-theme])) .field select:focus,:is(:root[data-theme="sky"],:root:not([data-theme])) .field textarea:focus{border-color:#2E6BFF}
 /* ── відео й поява: кінематографічна подача без зміни відтінку ── */
 :is(:root[data-theme="sky"],:root:not([data-theme])){--a-film:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)'/%3E%3C/svg%3E")}
-/* плівкове зерно поверх кадру героя: нейтральне (overlay із середньо-сірим не зсуває ні яскравість, ні відтінок); лише повна якість */
+/* плівкове зерно поверх кадру героя */
 :is(:root[data-theme="sky"],:root:not([data-theme]))[data-quality=full] .hero__beams{display:block;inset:-12%;z-index:1;opacity:.24;background:var(--a-film);background-size:240px 240px;mix-blend-mode:overlay;animation:film .7s steps(1) infinite}
 @keyframes film{0%{transform:translate(0,0)}20%{transform:translate(-4%,3%)}40%{transform:translate(3%,-5%)}60%{transform:translate(-6%,-2%)}80%{transform:translate(5%,4%)}}
 /* заголовок героя */
 .js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .line{clip-path:inset(-30% -6% -14% -6%)}
 .js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .w{transform:translateY(.95em) skewY(5deg);transform-origin:0 100%;transition:transform 1.05s cubic-bezier(.16,1,.3,1)}
 .js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero.is-lit h1 .w{transform:none}
-/* LCP (ітерація 7): перший рядок заголовка — найбільший текст першого екрана — видно одразу, без очікування JS (.is-lit);
-   з-під маски виходять лише наступні рядки */
+/* LCP */
 .js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .line:first-child .w{transform:none;transition:none}
 /* поява блоків */
 .js.reveal-ready:is(:root[data-theme="sky"],:root:not([data-theme])) .rv{transform:translateY(30px);transition:opacity .6s cubic-bezier(.16,1,.3,1) min(var(--d),160ms),transform .8s cubic-bezier(.16,1,.3,1) min(var(--d),160ms)}
@@ -1318,7 +1316,7 @@ html:has(#passport[open]){overflow:hidden}
 }
 :is(:root[data-theme="sky"],:root:not([data-theme])) .reel i{transition:box-shadow .5s cubic-bezier(.16,1,.3,1)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .reel video{transition:opacity .8s cubic-bezier(.16,1,.3,1),transform 1.5s cubic-bezier(.16,1,.3,1)}
-/* кіносцена: слово розділу збирається — розрядка стискається, масштаб сідає */
+/* кіносцена */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-cine.is-pinned .cine__ch > *{transform:translateY(40px);transition:opacity .9s cubic-bezier(.16,1,.3,1),transform 1.2s cubic-bezier(.16,1,.3,1),letter-spacing 1.4s cubic-bezier(.16,1,.3,1)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-cine.is-pinned .cine__ch .cine__w{letter-spacing:.12em;transform:translateY(40px) scale(1.07)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-cine.is-pinned .cine__ch.is-cur > *{transform:none}
@@ -1359,7 +1357,7 @@ html:has(#passport[open]){overflow:hidden}
 /* зразок customer-reference-20261202.jpeg, sha256 e865b1c226396e8a…; ролі один в один, текст перевірено порогами WCAG 2.2 */
 :is(:root[data-theme="sky"],:root:not([data-theme])){--r-void:#111B37;--r-night:#0B255B;--r-indigo:#0B2251;--r-floor:#0D2B73;--r-royal:#173684;--r-rim:#5A6FA9;--r-azure:#0F46CE;--r-icon-a:#4158F1;--r-cobalt:#263FCC;--r-btn-top:#F9FAFF;--r-btn-bot:#E0EBFE;--r-accent:#405DFF;--r-accent-hi:#78A4FF;--r-text:#FFFFFF;--r-sub:#C6CEE8;--a-night:linear-gradient(172deg,#111B37 0%,#0B255B 46%,#0B2251 82%,#0D2B73 100%);--a-royal:linear-gradient(165deg,#111B37 0%,#0B2251 55%,#0D2B73 100%);--a-aurora:radial-gradient(14% 42% at 101% 52%,rgba(15,70,206,0.95),rgba(15,70,206,0.32) 45%,rgba(15,70,206,0) 78%),radial-gradient(46% 20% at 50% 103%,rgba(15,70,206,0.75),rgba(13,43,115,0.35) 50%,rgba(13,43,115,0) 80%);--a-vignette:radial-gradient(80% 70% at 0% 0%,rgba(17,27,55,0.85),rgba(17,27,55,0) 70%);--a-limb-cap:linear-gradient(180deg,#111B37 0%,rgba(11,37,91,0) 100%);--a-grid-d:linear-gradient(transparent,transparent),linear-gradient(transparent,transparent);--a-grid-l:var(--a-grid-d);--a-sun:var(--a-aurora);--a-dusk:none;--a-rise:#0B255B;--w-ice-0:#0B255B;--w-ice:#173684;--w-ice-2:#0B2251;--w-pool:#0B255B;--w-deep:#173684;--w-abyss:#111B37}
 /* ref:end */
-/* 09.12.2026 власник: «клітинок щоб не було» — без сітки й на темних панелях (рентген картки, «Де працюємо») */
+/* 09 */
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__bp,.geo__info){background-image:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])){
   --f-d:'Onest',system-ui,-apple-system,'Segoe UI',sans-serif;--f-b:'Onest',system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -1381,7 +1379,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .menu{background-image:radial-gradient(70% 40% at 100% 0%,rgba(15,70,206,.45),transparent 74%),linear-gradient(180deg,var(--r-night),var(--r-void))}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle{background:var(--r-night)}
 @media (max-width:699px) and (orientation:portrait) and (min-height:600px){:is(:root[data-theme="sky"],:root:not([data-theme])) .dock,:is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle:not([aria-pressed=true]){background:var(--r-void)}}
-/* світіння й дуга праворуч (як у зразку); рух лише transform і opacity, масштаб ≤ 1 від кута — без шва й переповнення */
+/* світіння й дуга праворуч */
 :is(:root[data-theme="sky"],:root:not([data-theme])) main > :is(.on-deep,.on-light){isolation:isolate}
 :is(:root[data-theme="sky"],:root:not([data-theme])) main > :is(.on-deep,.on-light)::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;transform-origin:100% 0;opacity:.85;
   background:radial-gradient(circle min(36vw,520px) at calc(100% + 140px) -140px,transparent 96.2%,rgba(150,170,235,.55) 96.6%,rgba(15,70,206,.18) 98.4%,transparent 100%),
@@ -1392,7 +1390,7 @@ html:has(#passport[open]){overflow:hidden}
   main > section[data-off]::after,:root[data-typing] main > section::after{animation-play-state:paused!important}   /* спокій периферії */
 }
 @keyframes ref-breath{from{opacity:.45;transform:scale(.9)}to{opacity:1;transform:none}}
-/* заголовки: білий + акцент; без гігантських цифр-контурів і номерних бейджів */
+/* заголовки */
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.on-light,.on-deep) h2{color:var(--r-text)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.on-light,.on-deep,.s-act) h2 span{background:none;color:var(--r-accent-hi);-webkit-text-fill-color:currentColor}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head::after{content:none}
@@ -1462,7 +1460,7 @@ html:has(#passport[open]){overflow:hidden}
 @media (max-width:699px) and (min-height:640px){:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1{font-size:clamp(36px,10vw,56px)}}   /* Onest вужчий за Tektur: на телефоні заголовок інакше дрібний */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__code{color:#B4C6FF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .chip{letter-spacing:.02em;padding:11px 11px}
-/* ритм вкладок: сяйво чергується боками, між секціями — тонка світна межа */
+/* ритм вкладок */
 :is(:root[data-theme="sky"],:root:not([data-theme])) main > :is(.on-light,.on-deep):nth-of-type(even){--a-aurora:radial-gradient(14% 42% at -1% 52%,rgba(15,70,206,.9),rgba(15,70,206,.3) 45%,rgba(15,70,206,0) 78%),radial-gradient(46% 20% at 50% 103%,rgba(15,70,206,.7),rgba(15,70,206,0) 80%)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) main > :is(.on-light,.on-deep) + :is(.on-light,.on-deep,.s-act){box-shadow:inset 0 1px 0 rgba(120,142,214,.22)}
 /* помилки форми: --r-err 5,02:1 на royal, 6,66:1 на night */
@@ -1569,7 +1567,7 @@ html:has(#passport[open]){overflow:hidden}
   background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M3.5 8.5l3 3 6-7' fill='none' stroke='%2378A4FF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>")}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .brief__flex input[type=checkbox]:focus-visible{outline:3px solid var(--r-accent-hi);outline-offset:3px}
 @media (forced-colors:active){:is(:root[data-theme="sky"],:root:not([data-theme])) .brief__flex input[type=checkbox]{-webkit-appearance:auto;appearance:auto}}
-/* кроки заявки: номер — цифра знака (Tektur 900 з трафаретним прорізом), без шаблонних іконок-квадратів (аудит 09.12) */
+/* кроки заявки */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-steps li{grid-template-columns:64px minmax(0,1fr);gap:6px 16px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-steps .num{grid-row:1/3;padding:0;font:900 44px/.9 var(--st-face);letter-spacing:-.02em;color:var(--r-accent-hi);-webkit-mask:linear-gradient(#000 0 var(--st-cut-a),transparent var(--st-cut-a) var(--st-cut-b),#000 var(--st-cut-b));mask:linear-gradient(#000 0 var(--st-cut-a),transparent var(--st-cut-a) var(--st-cut-b),#000 var(--st-cut-b))}
 /* гусениця в синій гамі: лише кольори */
@@ -1626,7 +1624,7 @@ html:has(#passport[open]){overflow:hidden}
 @media (max-width:699px){:is(:root[data-theme="sky"],:root:not([data-theme])) .st-h1{font-size:clamp(30px,9.2vw,44px)}}
 @media (max-height:500px){:is(:root[data-theme="sky"],:root:not([data-theme])) .st-h1{font-size:clamp(26px,7.4svh,40px)}}
 
-/* «Шильд»: картки техніки, робіт, матеріалів (аудит 1; обґрунтування — у комітах) */
+/* «Шильд» */
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile){
   --ch-l:20px;--fr-a:color-mix(in srgb,var(--r-accent-hi) 85%,transparent);--fr-b:rgba(255,255,255,.10);--fr-c:color-mix(in srgb,var(--r-accent) 55%,transparent);
   position:relative;isolation:isolate;border:0;border-radius:0;box-shadow:none;
@@ -1689,20 +1687,18 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .reel figcaption{background:linear-gradient(180deg,transparent 0%,rgba(4,5,7,.62) 38%,rgba(4,5,7,.94) 100%)}
 @media (prefers-reduced-motion:reduce){:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile):is(:hover,:focus-within){transform:none}}
 
-/* кнопки (ітерація 4): рівні 1–2 — 48 px (суцільна й контурна), рівень 3 — 44 px (картка, бирка, фільтр);
-   на телефоні дії героя — стек однакової ширини */
+/* кнопки */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .btn:not(.btn--sm){min-height:48px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.job__go,.unit__pass):active{transform:translateY(1px)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.job__go,.unit__pass):is(:disabled,[aria-disabled=true]){opacity:.5;cursor:not-allowed;transform:none;filter:saturate(.4)}
 @media (max-width:559px){:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .row{display:grid;grid-template-columns:minmax(0,1fr);width:100%}:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .row .btn{width:100%}}
-/* токени (ітерація 6): три ролі тексту — #FFFFFF (основний), --r-sub (другорядний), --r-accent-hi (акцент);
-   одна лінія рамки --v-edge і одна внутрішня підсвітка верхньої грані замість близьких відтінків */
+/* токени */
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.hero__lead,.cine__l,.reel figcaption span,.act__note,.request-steps p,.request-faq p){color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.hero__stats span,.cine__note,.unit__purpose,.unit__specs,.foot__credits,.foot__credits :is(a,summary,li),.foot__legal,.foot__legal :is(a,span)){color:var(--r-sub)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn--ghost,.on-light .btn--ghost,.hero .btn--ghost,.chip,.unit__pass){box-shadow:inset 0 0 0 1px var(--v-edge)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field :is(input,select,textarea),.calc__out){box-shadow:inset 0 1px 0 rgba(214,228,255,.14)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .form{box-shadow:0 0 0 1px var(--v-edge),0 40px 80px -36px rgba(2,7,22,.85)}
-/* шов зрізу і фокус (аудит 2); одна лінія рамки для всіх обведених карток — --v-edge (ітерація 3) */
+/* шов зрізу і фокус */
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.request-faq details,.geo__list li:not(.home),.form,.geo__base,.mats__note,.channels a,.btn--ghost){border-color:var(--v-edge)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.calc,.form,.fact,.mats__note,.geo__base,.request-faq details,.channels a){position:relative}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.calc,.form,.fact,.mats__note,.geo__base,.request-faq details,.channels a)::after{content:"";position:absolute;inset:-1px;pointer-events:none;background:linear-gradient(135deg,transparent calc(50% - var(--seam-w,1px)),var(--seam,var(--v-edge)) 0 calc(50% + var(--seam-w,1px)),transparent 0) 0 0/var(--seam-c,var(--ch-l)) var(--seam-c,var(--ch-l)) no-repeat,linear-gradient(135deg,transparent calc(50% - var(--seam-w,1px)),var(--seam,var(--v-edge)) 0 calc(50% + var(--seam-w,1px)),transparent 0) 100% 100%/var(--seam-c,var(--ch-l)) var(--seam-c,var(--ch-l)) no-repeat}
@@ -1769,7 +1765,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .brief__title{font:800 25px/1 var(--st-face);text-transform:uppercase;letter-spacing:0}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-steps .num{font-size:39px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats b{font-size:25px}
-/* шкала 1,25 від 16 px (ітерація 5): 12 · 13 · 16 · 20 · 25 · 31 · 39 · 49 · 61 · 76 · 95 — ступенями, не рідким clamp() між ними */
+/* шкала 1,25 від 16 px */
 @media (min-width:700px){:is(:root[data-theme="sky"],:root:not([data-theme])) .brief__title{font-size:31px}:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats b{font-size:39px}}
 @media (min-width:1100px){:is(:root[data-theme="sky"],:root:not([data-theme])) .brief__title{font-size:39px}}
 @media (min-width:1280px){:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats b{font-size:49px}}
