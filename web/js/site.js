@@ -156,7 +156,7 @@
   const nav = $('#nav'), burger = $('.burger'), menu = $('#menu'), menuClose = $('#menuClose');
   const menuBackdrop = [nav, $('#main'), $('.foot'), $('#gauge'), motionToggle, $('#dock'), $('.skip')].filter(Boolean);
   const menuInertBefore = new Map();
-  let lastY = scrollY, navHidden = false, returnFocus = null;
+  let lastY = scrollY, navHidden = false, returnFocus = /** @type {HTMLElement|null} */ (null);
   const THEME_KEY = 'pbt-theme-preview';   // службовий перегляд «Графіту»; старий публічний ключ 'pbt-theme' видаляє передмалювальний скрипт
   function applyTheme(value, persist) {
     const next = value === 'precision' ? 'precision' : 'sky';
@@ -179,7 +179,7 @@
 
   function openMenu(on, restoreFocus = true) {
     if (on === !menu.hidden) return;
-    if (on) returnFocus = document.activeElement;
+    if (on) returnFocus = /** @type {HTMLElement|null} */ (document.activeElement);
     menu.hidden = !on;
     burger.setAttribute('aria-expanded', String(on));
     document.body.style.overflow = on ? 'hidden' : '';
@@ -245,7 +245,7 @@
     }
   }
   /* блиски на воді — canvas, лише повна якість і лише поки герой у кадрі */
-  let ctx = null, cW = 0, cH = 0, cLast = 0, dots = [];
+  let ctx = /** @type {CanvasRenderingContext2D|null} */ (null), cW = 0, cH = 0, cLast = 0, dots = [];
   function sparkSize() {
     if (!spark || getComputedStyle(spark).display === 'none') { ctx = null; dots = []; return; }
     const dpr = Math.min(devicePixelRatio || 1, 1.5);
@@ -562,7 +562,7 @@
      модуль креслень того ж походження. Браузер без Trusted Types отримує той самий рядок. */
   const ttPolicy = window.trustedTypes && window.trustedTypes.createPolicy
     ? window.trustedTypes.createPolicy('pbt', { createScriptURL: u => { if (u !== 'js/blueprint.js') throw new TypeError('script URL'); return u; } }) : null;
-  let bpLoad = null;
+  let bpLoad = /** @type {Promise<any>|null} */ (null);
   const loadBP = () => window.PBTBlueprint ? Promise.resolve(window.PBTBlueprint) : (bpLoad = bpLoad || new Promise((ok, fail) => {
     const s = document.createElement('script'); s.src = /** @type {any} */ (ttPolicy ? ttPolicy.createScriptURL('js/blueprint.js') : 'js/blueprint.js');
     const unavailable = () => { bpLoad = null; s.remove(); fail(new Error('blueprint')); };
@@ -647,7 +647,7 @@
   function renderBrief() {
     const brief = $('#calcForm'), kind = $('#cKind'), machine = $('#cMachine');
     const task = $('#cTask'), place = $('#cPlace'), date = $('#cDate'), detail = $('#cDetail'), error = $('#cError');
-    let route = null;
+    let route = /** @type {{city: string, text: string}|null} */ (null);
     function syncBrief() {
       const [taskLabel, taskHint, detailLabel, detailHint] = briefTasks[kind.value];
       $('#cTaskLabel').textContent = taskLabel;
@@ -1006,7 +1006,7 @@
     });
   });
   syncContactMode();
-  let idemKey = null, idemHash = '';
+  let idemKey = /** @type {string|null} */ (null), idemHash = '';
   /* A reload loses in-memory state, so a lost response would mint a second lead. Only an opaque key,
      a keyed digest of the request and an expiry are kept: no field value, per tab, for 30 minutes. */
   const PENDING = 'pbt.pendingLead', PENDING_TTL_MS = 30 * 60 * 1000;
@@ -1091,7 +1091,7 @@
     const deadline = setTimeout(() => controller.abort(), 15000);
     try {
       await bindIdempotencyKey(h);
-      const r = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idemKey }, body: h, signal: controller.signal });
+      const r = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': String(idemKey) }, body: h, signal: controller.signal });
       const j = await r.json().catch(error => { if (controller.signal.aborted) throw error; return {}; });
       if (r.status === 201) {
         // An HTTP status alone cannot confirm the durable lead receipt or clear safe retry state.
