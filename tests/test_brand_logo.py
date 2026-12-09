@@ -25,12 +25,14 @@ def test_manifest_matches_every_generated_file_and_generator():
 
 
 def test_icons_are_opaque_ink_tiles_without_black_corners():
-    ink = (6, 43, 92)
+    from tools.reference_palette import palette        # ітерація бренду 1: тло знака = роль night палітри сайту
+    night = palette()['night']                          # без імпорту tools/logo.py: генератор тягне cairosvg, якого в CI немає
+    ink = tuple(int(night[i:i + 2], 16) for i in (1, 3, 5))
     for name in ('favicon.png', 'apple-touch-icon.png', 'icon-512.png'):
         with Image.open(LOGO / name) as image:
             rgb = image.convert('RGB')
             for corner in ((0, 0), (rgb.width - 1, 0), (0, rgb.height - 1), (rgb.width - 1, rgb.height - 1)):
-                assert sum(abs(a - b) for a, b in zip(rgb.getpixel(corner), ink)) <= 12, (name, corner)
+                assert sum(abs(a - b) for a, b in zip(rgb.getpixel(corner), ink)) <= 2, (name, corner)   # рендер дає 0; 12 пропускав старе чорнило #062B5C
 
 
 def test_nav_lockups_share_geometry_and_differ_only_in_wordmark_colour():

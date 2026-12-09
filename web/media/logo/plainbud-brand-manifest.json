@@ -10,52 +10,52 @@
     "sha256": "717684b09fd7c875416b30e168f51256ebc7cf811c908218fae6182069e41f01"
   },
   "generation_command": "python3 tools/logo.py",
-  "generator_sha256": "cb0b94a4dc1a1fc59739fbf471b92c6199ee72e903e787408175aa1e9696f852",
+  "generator_sha256": "434286cee4ab6542a35588c0e3c9569650c0efbcfa90f343291ff7fad1581e49",
   "outputs": {
     "apple-touch-icon.png": {
-      "bytes": 873,
+      "bytes": 893,
       "height": 180,
       "mode": "RGB",
-      "sha256": "8627caac2353b7c581340bdd0dd49fbff80210a02ae5c5e51bef44eff2cd79d6",
+      "sha256": "0ae79edddddebc0b7f42e624ce8b3594d43e14ffb683c479ee0d3a50972086c3",
       "width": 180
     },
     "favicon.png": {
       "bytes": 404,
       "height": 32,
       "mode": "RGB",
-      "sha256": "14dc4ab3fddc59039fcadf2c0f5950259c160304276ee7b15fe6c09c1ee9173d",
+      "sha256": "c8542f4a03fbf25bbdfd7dca5554d64430ce31488ec2786726184b03cafabc9d",
       "width": 32
     },
     "icon-512.png": {
-      "bytes": 2290,
+      "bytes": 2155,
       "height": 512,
       "mode": "RGB",
-      "sha256": "e372d232d1eb7b9c786d13959d9da950b7a26fa84e884d0fc3f9e995ba92889c",
+      "sha256": "5037d54756c79c1bd5b156e5aeacbd2c439f2506df516294afe0fd0e2adc60f9",
       "width": 512
     },
     "og-plainbud.jpg": {
-      "bytes": 48856,
+      "bytes": 85378,
       "height": 630,
       "mode": "RGB",
-      "sha256": "05717db3d93bba25329a38c05acee67ade60ca7d699a1a769951c21393bfca2e",
+      "sha256": "a0f91d6372c6b93d4a65f730305e5be1211e0a0274edde26a727c08487e53625",
       "width": 1200
     },
     "plainbud-lockup.svg": {
-      "bytes": 1560,
-      "sha256": "f4dbceef800214989e2272a2253fdc91371658bedf72a889d46a91ad6fa4a78c"
+      "bytes": 1729,
+      "sha256": "1682711b1dbb6e2152a5181eba937b6a1c592d3474a6a559f0f82b67c29bc587"
     },
     "plainbud-logo-nav-ink.webp": {
-      "bytes": 5572,
+      "bytes": 5964,
       "height": 62,
       "mode": "RGBA",
-      "sha256": "e1ec475f6f211c871d27e0ad67f67fd7853f0daf905c3109b9b76b35f5684adf",
+      "sha256": "fb9eaf1be9ae80f83aa663e1f623262fb0c3689944809dc420e88a771d3da55d",
       "width": 305
     },
     "plainbud-logo-nav.webp": {
-      "bytes": 5826,
+      "bytes": 6002,
       "height": 62,
       "mode": "RGBA",
-      "sha256": "1bc8018a554e94634b30fbf3573fb22e76c4c40d2ae6152c5422df0834915aa1",
+      "sha256": "80bb63c7a7861c41dec02286f0cfcc86c5763fac55923a61ea770b5b9fa693fc",
       "width": 305
     },
     "plainbud-logo.png": {
@@ -84,7 +84,7 @@
     },
     "plainbud-mark.svg": {
       "bytes": 427,
-      "sha256": "6189f34a004815916d738d319d0b855cbad3979ef70dbd98b4f2935dd6ba6173"
+      "sha256": "e953abf6d91574c699799253d59fb169fcc0ad17a7fc203701d0acf639254888"
     },
     "plainbud-wordmark.svg": {
       "bytes": 1158,
@@ -92,9 +92,9 @@
     }
   },
   "palette": {
-    "blue": "#1A87F5",
+    "blue": "#405DFF",
     "gold": "#FDC501",
-    "ink": "#062B5C",
+    "ink": "#0B255B",
     "paper": "#F5F5F2"
   },
   "schema": "plainbud-brand-assets-v2",
