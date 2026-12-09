@@ -973,19 +973,9 @@
    "task": "MOTION-50",
    "edits": [
     {
-     "file": "web/css/site.css",
-     "find": ":root:has(form :is(input,select,textarea):focus) :is(.hero,.wave,#geoMap) *::after{animation-play-state:paused!important}",
-     "replace": ":root:has(form :is(input,select,textarea):focus) :is(.hero,.wave,#geoMap) *::after{}"
-    },
-    {
-     "file": "web/css/site.css",
-     "find": ":root:has(form :is(input,select,textarea):focus) :is(.hero,.wave,#geoMap) *,\n",
-     "replace": ".never-matches-a,\n"
-    },
-    {
-     "file": "web/css/site.css",
-     "find": ":root:has(form :is(input,select,textarea):focus) :is(.hero,.wave,#geoMap) *::before,\n",
-     "replace": ".never-matches-b,\n"
+     "file": "web/js/site.js",
+     "find": "n.toggleAttribute('data-calm', on)",
+     "replace": "n.toggleAttribute('data-calm', false)"
     }
    ],
    "oracle": [

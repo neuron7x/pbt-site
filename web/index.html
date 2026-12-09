@@ -20,10 +20,10 @@
 <link rel="apple-touch-icon" href="media/logo/apple-touch-icon.png?v=0ae79eddddde">
 <link rel="preload" href="media/logo/plainbud-logo.webp?v=f1d38e9f6934" as="image" fetchpriority="high">
 <!-- Публічна тема одна («Сталь»): попередньо вантажимо лише гліфи Onest першого екрана (заголовок, лід, кнопки, цифри). -->
-<link rel="preload" href="fonts/Onest-800-cyrillic.woff2?v=a709322ff804" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Tektur-var-cyrillic.woff2?v=717684b09fd7" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/Onest-400-cyrillic.woff2?v=51adb4c8c5dc" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/Onest-700-cyrillic.woff2?v=0fcb8fa25650" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/Onest-800-latin.woff2?v=d025c32df5f8" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Tektur-var-latin.woff2?v=2c4e3f072342" as="font" type="font/woff2" crossorigin>
 <script>
 /* Профіль за можливостями, не за назвою пристрою; якість — за reduced-motion / ядрами / Save-Data */
 (function(d){var m=function(q){return matchMedia(q).matches},w=innerWidth,h=innerHeight,
@@ -72,7 +72,7 @@ d.dataset.theme=theme;var meta=document.querySelector('meta[name="theme-color"]'
 
 <!-- ═══ ГЛИБИНОМІР: рейка прогресу як шкала глибини ═══ -->
 <aside class="gauge" id="gauge" aria-label="Прогрес сторінки">
-  <div class="gauge__scale" aria-hidden="true"><i style="top:0"></i><i style="top:8.33%"></i><i style="top:16.66%"></i><i style="top:25%"></i><i style="top:33.33%"></i><i style="top:41.66%"></i><i style="top:50%"></i><i style="top:58.33%"></i><i style="top:66.66%"></i><i style="top:75%"></i><i style="top:83.33%"></i><i style="top:91.66%"></i><i style="top:100%"></i></div>
+  <div class="gauge__scale" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <i class="gauge__float" aria-hidden="true"></i>
   <ol class="gauge__stops">
     <li><a href="#top">Старт</a></li><li><a href="#roboty">Роботи</a></li><li><a href="#tekhnika">Техніка</a></li><li><a href="#cina">Кошторис</a></li>
@@ -94,7 +94,7 @@ d.dataset.theme=theme;var meta=document.querySelector('meta[name="theme-color"]'
     <div class="hero__center" id="heroCenter">
       <p class="eyebrow">Полтава · 9 областей</p>
       <div class="logo-hero" role="img" aria-label="ПЛЕЙНБУД"><img class="logo-hero__img" src="media/logo/plainbud-logo.webp?v=f1d38e9f6934" width="960" height="352" alt="" fetchpriority="high" decoding="async"><video class="logo-hero__anim" id="logoAnim" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
-      <div class="st-h1"><h1 id="heroTitle"><span class="line"><span class="w">Спецтехніка</span></span> <span class="line" style="display:block"><span class="w">для</span> <span class="w">складних</span> <span class="w">робіт</span></span></h1></div>
+      <div class="st-h1"><h1 id="heroTitle"><span class="line"><span class="w">Спецтехніка</span></span> <span class="line"><span class="w">для</span> <span class="w">складних</span> <span class="w">робіт</span></span></h1></div>
       <p class="hero__lead">Амфібії, крани, трали. З оператором і пальним.</p>
       <div class="row"><a class="btn" href="#zapyt" data-req="rent">Викликати техніку</a><a class="btn btn--ghost" href="#cina">Запросити кошторис</a></div>
       <ul class="hero__stats" aria-label="Коротко про каталог">
@@ -323,17 +323,19 @@ d.dataset.theme=theme;var meta=document.querySelector('meta[name="theme-color"]'
 
 <!-- ═══ ПІДВАЛ ═══ -->
 <footer class="foot">
+  <div class="foot__cta"><div><p class="foot__kicker">Диспетчер · техніка на об’єкт</p><a class="foot__phone num" href="tel:+380675550317" data-phone>067 555 03 17</a></div><a class="btn" href="#zapyt" data-request-nav>Викликати техніку</a></div>
   <div class="foot__grid">
-    <div><a class="brand" href="#top" aria-label="ПЛЕЙНБУД оренда спецтехніки — на початок сторінки"><img class="brand__logo" src="media/logo/plainbud-logo-nav.webp?v=80bb63c7a786" width="153" height="31" alt="" aria-hidden="true"><span class="brand__name"><span>оренда спецтехніки</span></span></a><p style="margin-top:16px"><span data-legal>ТОВ «ПЛЕЙНБУД»</span><br><span class="num" data-edrpou>ЄДРПОУ 45318076</span><br><span data-address>36022, м. Полтава, вул. Небесної сотні, буд. 69 Б</span></p></div>
+    <div><a class="brand" href="#top" aria-label="ПЛЕЙНБУД оренда спецтехніки — на початок сторінки"><img class="brand__logo" src="media/logo/plainbud-logo-nav.webp?v=80bb63c7a786" width="153" height="31" alt="" aria-hidden="true"><span class="brand__name"><span>оренда спецтехніки</span></span></a><p class="foot__legalid"><span data-legal>ТОВ «ПЛЕЙНБУД»</span><br><span class="num" data-edrpou>ЄДРПОУ 45318076</span><br><span data-address>36022, м. Полтава, вул. Небесної сотні, буд. 69 Б</span></p></div>
     <div><h4>Зв’язок</h4><ul><li><a class="num" href="tel:+380675550317" data-phone>067 555 03 17</a></li><li data-phone2-row hidden><span class="num" data-phone2></span></li><li><a href="mailto:plainbud@gmail.com" data-email>plainbud@gmail.com</a></li><li data-hours>Графік роботи уточнюється</li></ul><ul data-social hidden></ul></div>
     <div><h4>Реквізити</h4><ul class="foot__requisites"><li data-director-row>Директор<br><span data-director>Любашевський Дмитро Васильович</span></li><li data-bank-name-row><span data-bank-name>АТ «А-БАНК»</span></li><li data-bank-iban-row>IBAN<br><span class="num" data-bank-iban>UA393077700000026008411259048</span></li></ul></div>
-    <div><h4>Розділи</h4><ul><li><a href="#roboty">Роботи</a></li><li><a href="#tekhnika">Техніка</a></li><li><a href="#cina">Кошторис</a></li><li><a href="#materialy">Матеріали</a></li><li><a href="#dokaz">Кадри</a></li><li><a href="#geo">Де працюємо</a></li><li><a href="#zapyt" data-request-nav>Заявка</a></li></ul></div>
+    <div><h4>Розділи</h4><ul><li><a href="#roboty">Роботи</a></li><li><a href="#tekhnika">Техніка</a></li><li><a href="#cina">Кошторис</a></li><li><a href="#materialy">Матеріали</a></li><li><a href="#dokaz">Кадри</a></li><li><a href="#geo">Де працюємо</a></li></ul></div>
   </div>
   <div class="foot__credits" id="cineCredits"></div>
   <div class="foot__legal">
     <span>© 2026 ТОВ «ПЛЕЙНБУД». Ціни орієнтовні, не є публічною офертою.</span>
     <span>Відео й фото — з вихідної добірки матеріалів; у розділі «Масштаб» — ілюстративні кадри з Wikimedia Commons (вільні ліцензії, джерела — нижче); карта — <a href="https://www.geoboundaries.org" target="_blank" rel="noopener">geoBoundaries, ODbL</a>.</span>
   </div>
+  <p class="foot__mark" aria-hidden="true">Плейнбуд</p>
 </footer>
 
 <dialog class="pass" id="passport" aria-labelledby="passTitle">

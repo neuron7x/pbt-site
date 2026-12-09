@@ -150,6 +150,14 @@ def test_S5_csp_scripts_without_unsafe_inline(server):
     assert "'unsafe-inline'" not in script and "'sha256-" in script
 
 
+def test_S5b_markup_has_no_inline_style_attributes(server):
+    """Аудит 09.12.2026: style="" у розмітці прибрано (index, 404), стилі з JS — лише CSSOM. Це передумова
+    для style-src без 'unsafe-inline' (саме посилення CSP — окреме рішення: тести вставляють <style>)."""
+    for path in ('/', '/nemaie-takoi-storinky'):
+        _, _, body = _get(server['base'], path)
+        assert b' style="' not in body, path
+
+
 def test_S6_hsts_only_over_https(server):
     _, h, _ = _get(server['base'], '/')
     assert 'Strict-Transport-Security' not in h

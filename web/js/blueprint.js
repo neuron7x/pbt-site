@@ -312,7 +312,7 @@
     const geo = geometry(u, opt); if (!geo) return null;
     const svg = el('svg', { viewBox: geo.kind === 'crane' ? `0 -88 ${W} ${H + 124}` : `0 0 ${W} ${H}`, class: `bp bp--${geo.kind}`, role: 'img', 'aria-label': `Креслення: ${geo.cls}` });
     /* суцільні лінії «прокреслюються» (pathLength = 1); штрихові й осьові — лише проявляються, бо pathLength масштабує їхній штрих */
-    const layer = (cls, list, ink) => { const g = el('g', { class: cls }, svg); list.forEach((dd, i) => el('path', ink ? { d: dd, pathLength: 1, style: `--i:${i}` } : { d: dd }, g)); return g; };
+    const layer = (cls, list, ink) => { const g = el('g', { class: cls }, svg); list.forEach((dd, i) => { const n = el('path', ink ? { d: dd, pathLength: 1 } : { d: dd }, g); if (ink) n.style.setProperty('--i', String(i)); }); return g; };   // CSSOM, не атрибут style: CSP без 'unsafe-inline'
     layer('bp-ground', geo.d.ground, false); layer('bp-water', geo.d.water, false);
     layer('bp-centre', geo.d.centre, false); layer('bp-hidden', geo.d.hidden, false);
     layer('bp-thin', geo.d.thin, true); layer('bp-main', geo.d.main, true);

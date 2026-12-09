@@ -261,7 +261,7 @@
   let sparkOn = false;
   const sparkWake = () => { if (!sparkOn && ctx && motion() && quality() === 'full' && heroInView() && !document.hidden) { sparkOn = true; clock.request(sparkLoop); } };
   function sparkLoop(t) {
-    if (!ctx || getComputedStyle(spark).display === 'none' || quality() !== 'full' || !motion() || !heroInView() || document.hidden) { sparkOn = false; return; }
+    if (!ctx || quality() !== 'full' || !motion() || !heroInView() || document.hidden) { sparkOn = false; return; }
     clock.request(sparkLoop);
     if (t - cLast < 33) return;
     cLast = t;
@@ -278,15 +278,22 @@
 
   /* ───── СПОКІЙ ПЕРИФЕРІЇ (аудит п.50): декоративний цикл поза в'юпортом — на паузі (CSS [data-off]) ───── */
   if ('IntersectionObserver' in window) {
-    const loopIO = new IntersectionObserver(es => es.forEach(e => e.target.toggleAttribute('data-off', !e.isIntersecting)));
+    const loopIO = new IntersectionObserver(es => es.forEach(e => e.target.toggleAttribute('data-off', !e.isIntersecting)), { rootMargin: '-8% 0px' });   // смуга 8 % біля краю кадру — ще «поза»: край контейнера видно, а маяків у ньому ні
     $$('.hero, .wave, #geoMap, main > .on-deep, main > .on-light').forEach(n => loopIO.observe(n));
   }
+  /* спокій периферії: поки фокус у полі форми, декоративні цикли стоять. Атрибут замість :root:has(form …:focus) у CSS —
+     :has() з універсальним * праворуч перевірявся на кожному елементі при кожному перерахунку стилів (≈ 11 % часу селекторів) */
+  const typingField = t => t && t.matches && t.matches('form :is(input, select, textarea)');
+  const setTyping = on => { doc.toggleAttribute('data-typing', on); $$('.hero, .wave, #geoMap').forEach(n => n.toggleAttribute('data-calm', on)); };
+  document.addEventListener('focusin', e => { if (typingField(e.target)) setTyping(true); });
+  document.addEventListener('focusout', e => { if (typingField(e.target)) setTyping(false); });
 
   /* ───── ГЛИБИНОМІР, АКТИВНА СЕКЦІЯ, ПРОГРЕС ───── */
   const gauge = $('#gauge'), gFloat = $('.gauge__float'), gOut = $('.gauge__m'), gStops = $$('.gauge__stops a'), navLinks = $$('.nav__links a');
   const sections = $$('main section[id]');
-  let docMax = 1, secTops = [];
+  let docMax = 1, secTops = [], gaugeH = 0;
   function measure() {
+    gaugeH = gauge.clientHeight;                                           // кеш геометрії: кадр скролу лише пише стилі, не читає розкладку
     heroTop = sHero.offsetTop;
     const heroHeight = sHero.offsetHeight;
     heroBottom = heroTop + heroHeight;
@@ -298,6 +305,7 @@
     trackStations();
     doc.style.setProperty('--nav-h', nav.offsetHeight + 'px');
     sparkSize();
+    oilSize();
   }
   /* ───── ГУСЕНИЦЯ: прогрес сторінки як гусеничний ланцюг; траки й зірочка котяться за скролом з інерцією ───── */
   const track = $('#track'), trackStops = $('#trackStops');
@@ -342,7 +350,7 @@
   }
   function oilFeed(p) {
     if (!oilCtx || !motion() || doc.dataset.theme === 'precision') { oilLastY = scrollY; return; }   // без примусового перерахунку стилів на кадр
-    if (oil.clientWidth !== oilW) oilSize();                              // перший раз і після зміни ширини
+    if (!oilW) oilSize();                                                // перший раз; після зміни ширини — measure() на resize
     const v = scrollY - oilLastY; oilLastY = scrollY;
     oilAcc += Math.min(Math.abs(v), 160) / 130;                          // ≈ одна крапля на 130 px прокрутки
     while (oilAcc >= 1 && drops.length < 10) {
@@ -423,7 +431,7 @@
     const p = clamp(y / docMax, 0, 1);
     nav.style.setProperty('--sp', p.toFixed(4));
     trackRender(p);
-    gFloat.style.transform = `translate3d(0,${(p * gauge.clientHeight).toFixed(1)}px,0)`;
+    gFloat.style.transform = `translate3d(0,${(p * gaugeH).toFixed(1)}px,0)`;
     gOut.value = (p === 0 ? '0,0' : '−' + (p * 6).toFixed(1).replace('.', ',')) + ' м';
     gauge.classList.toggle('is-on', y > 80);
     if (p >= .985 && !gauge.classList.contains('is-falling')) {   // гак дійшов до низу — вантаж підчеплено й далі їде з гаком
@@ -722,8 +730,8 @@
   function renderMats() {
     fill($('#mats'), el('div', { class: 'tiles' }, D.materials.map((m, i) => el('article', { class: 'tile rv', style: { '--d': `${(i % 4) * 80}ms` } },
       el('figure', null, el('img', { src: m.img, srcset: x2(m.img), alt: m.name, width: 639, height: 396, loading: 'lazy', decoding: 'async' }), el('span', { class: 'tile__group' }, m.group)),
-      el('div', { class: 'tile__body' }, el('h3', null, m.name), el('p', { class: 'tile__price' }, 'Договірна ціна'),
-        el('p', { class: 'tile__doc' }, `У каталозі: ${m.doc}`), el('button', { class: 'btn btn--sm tile__order', type: 'button', 'data-req': 'material', 'data-subject': m.name }, 'У заявку'))))));
+      el('div', { class: 'tile__body' }, el('h3', null, m.name), el('p', { class: 'tile__price' }, 'Договірна'),
+        el('p', { class: 'tile__doc' }, `У каталозі: ${m.doc.replace(/(\d)–(\d)/g, '$1\u2060–\u2060$2')}`), el('button', { class: 'btn btn--sm tile__order', type: 'button', 'data-req': 'material', 'data-subject': m.name }, 'У заявку'))))));
   }
   function renderProof() {
     const standalone = window.PBT_BUNDLE && !D.mp4Only;

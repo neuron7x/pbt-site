@@ -14,13 +14,15 @@ def test_preload_covers_only_the_public_theme_first_screen_fonts():
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     faces = (ROOT / "web" / "css" / "fonts.css").read_text(encoding="utf-8")
     fonts = re.findall(r'<link rel="preload" href="fonts/([^"?]+)(?:\?v=[0-9a-f]{12})?" as="font"', html)
-    assert fonts == ["Onest-800-cyrillic.woff2", "Onest-400-cyrillic.woff2", "Onest-700-cyrillic.woff2", "Onest-800-latin.woff2"], fonts
+    # 09.12.2026 «Трафарет» (рішення власника): заголовки першого екрана — Tektur 900, Onest 800 там більше немає;
+    # без preload Tektur LCP (h1) перемальовувався після пізнього завантаження шрифту
+    assert fonts == ["Tektur-var-cyrillic.woff2", "Onest-400-cyrillic.woff2", "Onest-700-cyrillic.woff2", "Tektur-var-latin.woff2"], fonts
     for subset in fonts:
         assert html.index(f'href="fonts/{subset}') < html.index('rel="stylesheet"'), subset
         assert (ROOT / "web" / "fonts" / subset).is_file() and subset in faces, subset
     assert 'themeFontPreload' not in html and 'themeFontPreload' not in (ROOT / "web" / "js" / "site.js").read_text(encoding="utf-8")
     assert not re.search(r'<link[^>]*rel="preload"(?![^>]*href=)[^>]*>', html), 'preload без href'
-    for variant in ("IBMPlexSans-600-cyrillic.woff2", "IBMPlexSans-400-cyrillic.woff2", "Tektur-var-cyrillic.woff2"):
+    for variant in ("IBMPlexSans-600-cyrillic.woff2", "IBMPlexSans-400-cyrillic.woff2", "Onest-800-cyrillic.woff2"):
         assert variant in faces and (ROOT / "web" / "fonts" / variant).is_file()      # «Графіт» і лого живі, лише без preload
 
 
