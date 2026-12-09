@@ -276,7 +276,10 @@ def test_media_network_checkpoints_preserve_strict_csp(browser):
             body="document.documentElement.dataset.theme = localStorage.getItem('pbt-theme-preview')"))
         return ctx
 
-    result = perf_probe.sample_media_network(SimpleNamespace(new_context=new_context), base, "sky")
+    try:
+        result = perf_probe.sample_media_network(SimpleNamespace(new_context=new_context), base, "sky")
+    except RuntimeError as refusal:                      # fail-closed відмова проби (інша тема, не 200) — збій твердження
+        pytest.fail(f"мережева проба відмовила: {refusal}")
     assert result["hero_frame"]["status"] == "hero_video_missing"
     assert result["scroll"]["applied"]
     assert result["through_5_seconds"]["at_ms"] == 5000

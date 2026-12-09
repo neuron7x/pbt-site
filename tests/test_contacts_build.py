@@ -156,6 +156,7 @@ def test_without_a_domain_nothing_is_invented(tmp_path):
     text = _html(tree)
     assert 'rel="canonical"' not in text and 'og:url' not in text
     assert '<meta property="og:image" content="media/logo/og-plainbud.jpg">' in text
+    assert (tree / 'web/robots.txt').is_file()          # без robots.txt — збій твердження, а не FileNotFoundError
     robots = (tree / 'web/robots.txt').read_text(encoding='utf-8')
     assert robots == 'User-agent: *\nDisallow: /api/\n' and not (tree / 'web/sitemap.xml').exists()
     ld = _json_ld(text)
@@ -191,7 +192,11 @@ def test_a_malformed_domain_fails_closed(tmp_path, bad):
 
 def test_robots_is_served_and_sitemap_is_absent_without_a_domain(server):
     import urllib.error, urllib.request
-    with urllib.request.urlopen(server['base'] + '/robots.txt') as r:
+    try:
+        r = urllib.request.urlopen(server['base'] + '/robots.txt')
+    except urllib.error.HTTPError as refusal:            # 404 без robots.txt — збій твердження, а не HTTPError
+        pytest.fail(f'/robots.txt: HTTP {refusal.code}')
+    with r:
         assert r.status == 200 and r.headers['Content-Type'].startswith('text/plain')
         assert r.read().decode() == (ROOT / 'web/robots.txt').read_text(encoding='utf-8')
     with pytest.raises(urllib.error.HTTPError) as e:

@@ -28,6 +28,8 @@ def test_every_font_file_is_pinned_by_sha256_in_provenance():
 
 
 def test_every_family_ships_with_its_ofl_text():
+    missing = [name for name, _ in LICENSES.values() if not (FONTS / name).is_file()]
+    assert not missing, missing                          # відсутній текст OFL — збій твердження, а не FileNotFoundError
     onest = (FONTS / 'OFL-Onest.txt').read_text(encoding='utf-8').split('\n', 1)[1]
     families = {re.match(r'(Onest|Tektur|IBMPlex)', f.name)[1] for f in FONTS.glob('*.woff2')}
     assert families == set(LICENSES)
