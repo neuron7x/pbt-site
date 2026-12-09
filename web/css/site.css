@@ -78,7 +78,7 @@
   --t-logo-margin: 6px auto 0;
   --t-hero-lead-color: #E3ECF8;
   --t-hero-lead-glow: none;
-  --t-hero-lead-scrim: radial-gradient(closest-side,rgba(8,10,14,.88),rgba(8,10,14,.72) 60%,rgba(8,10,14,0));   /* нейтральна, не синя */
+  --t-hero-lead-scrim: radial-gradient(closest-side,rgba(4,5,7,.88),rgba(4,5,7,.72) 60%,rgba(4,5,7,0));   /* нейтральна, не синя */
   --t-hero-stats-justify: center;
   --t-hero-stats-gap: 0px;
   --t-hero-stats-color: #FFFFFF;
@@ -1209,7 +1209,7 @@ html:has(#passport[open]){overflow:hidden}
     inline-size:calc(100% + var(--gut) * 2);
     inset-inline-start:calc(0px - var(--gut));
     transform:none;
-    background:radial-gradient(ellipse at 26% 50%,rgba(8,10,14,.87),rgba(8,10,14,.52) 49%,transparent 75%);   /* нейтральна підкладка тексту: відео не синіє */
+    background:radial-gradient(ellipse at 26% 50%,rgba(4,5,7,.87),rgba(4,5,7,.52) 49%,transparent 75%);   /* нейтральна підкладка тексту: відео не синіє */
   }
   :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats li:first-child{padding-inline-start:0}
   :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .line:last-child,
