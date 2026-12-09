@@ -1,5 +1,7 @@
 """Клавіатурна й мобільна посадка в форму при переході з іншого розділу."""
 
+import re
+
 import pytest
 from playwright.sync_api import expect
 
@@ -62,7 +64,8 @@ def test_catalogue_choice_keeps_the_edited_subject_for_a_generic_request(page_fa
     expect(subject).to_have_value(card.locator("h3").text_content())
 
     page.evaluate('scrollTo({top: 0, behavior: "instant"})')
-    page.wait_for_function('!document.querySelector("#nav").classList.contains("is-hidden")')
+    # без рядкового предиката: wait_for_function з рядком опитує через eval, а CSP сайту eval забороняє
+    expect(page.locator("#nav")).not_to_have_class(re.compile(r"\bis-hidden\b"))
     page.locator('.nav__cta[data-req="rent"]').click()
 
     expect(subject).to_have_value("Потрібна порада щодо котловану")
