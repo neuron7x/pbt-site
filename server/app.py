@@ -1176,6 +1176,21 @@ class Handler(SimpleHTTPRequestHandler):
         own = {f'http://{host}', f'https://{host}'}
         return origin in own or origin in allowed
 
+    def reject_media_or_framing(self):
+        """Спільні бар'єри тіла POST /api/lead і /api/assist. True — відповідь уже надіслано, тіло не читати."""
+        # Parsed media type (case-insensitive, RFC 9110 §8.3.1), never a substring of the raw header.
+        if self.headers.get('Content-Type') is None or self.headers.get_content_type() != 'application/json':
+            self.send_json(415, {'ok': False, 'error': 'content_type'})
+            return True
+        # Ambiguous framing is rejected before any body byte or quota is consumed (RFC 9112 §6.3).
+        lengths = self.headers.get_all('Content-Length') or []
+        if self.headers.get('Transfer-Encoding') is not None or len(lengths) > 1 or (
+                lengths and not re.fullmatch(r'[0-9]{1,10}', lengths[0].strip())):
+            self.close_connection = True
+            self.send_json(400, {'ok': False, 'error': 'framing'})
+            return True
+        return False
+
     def assist(self):
         """POST /api/assist — один хід асистента. Стан розмови тримає браузер; сервер нічого не зберігає й заявку не
         створює (її надсилає браузер у /api/lead після «Надіслати»). Ті самі бар'єри, що й у заявки: власне походження,
@@ -1183,13 +1198,9 @@ class Handler(SimpleHTTPRequestHandler):
         ip = self.client_ip()
         if not self.origin_ok():
             return self.send_json(403, {'ok': False, 'error': 'origin'})
-        if self.headers.get('Content-Type') is None or self.headers.get_content_type() != 'application/json':
-            return self.send_json(415, {'ok': False, 'error': 'content_type'})
+        if self.reject_media_or_framing():
+            return None
         lengths = self.headers.get_all('Content-Length') or []
-        if self.headers.get('Transfer-Encoding') is not None or len(lengths) > 1 or (
-                lengths and not re.fullmatch(r'[0-9]{1,10}', lengths[0].strip())):
-            self.close_connection = True
-            return self.send_json(400, {'ok': False, 'error': 'framing'})
         n = int(lengths[0]) if lengths else 0
         if n <= 0 or n > ASSIST_MAX_BODY:
             return self.send_json(413, {'ok': False, 'error': 'size'})
@@ -1236,15 +1247,9 @@ class Handler(SimpleHTTPRequestHandler):
         if not self.origin_ok():
             log.warning('lead rejected: origin ip_hash=%s', _ip_hash(ip))
             return self.send_json(403, {'ok': False, 'error': 'origin'})
-        # Parsed media type (case-insensitive, RFC 9110 §8.3.1), never a substring of the raw header.
-        if self.headers.get('Content-Type') is None or self.headers.get_content_type() != 'application/json':
-            return self.send_json(415, {'ok': False, 'error': 'content_type'})
-        # Ambiguous framing is rejected before any body byte or quota is consumed (RFC 9112 §6.3).
+        if self.reject_media_or_framing():
+            return None
         lengths = self.headers.get_all('Content-Length') or []
-        if self.headers.get('Transfer-Encoding') is not None or len(lengths) > 1 or (
-                lengths and not re.fullmatch(r'[0-9]{1,10}', lengths[0].strip())):
-            self.close_connection = True
-            return self.send_json(400, {'ok': False, 'error': 'framing'})
         # A request has one idempotency identity. Choosing the first of
         # multiple header lines could give a retry a different durable key.
         if len(self.headers.get_all('Idempotency-Key') or []) > 1:
