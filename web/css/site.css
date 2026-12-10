@@ -916,7 +916,7 @@ main section[id]{scroll-margin-top:88px}
 .unit__pass:hover{background:var(--gold);color:#0B1017}.unit__pass:hover::before{filter:brightness(0)}
 .unit__pass:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
-/* паспорт машини: аркуш креслення в діалозі */
+/* схема класу машини: аркуш у діалозі */
 .pass{width:min(1120px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:0;border:0;background:#0B1017;color:#ECECE7;box-shadow:0 40px 120px rgba(0,0,0,.6);overflow:auto;overscroll-behavior:contain}
 .pass::backdrop{background:rgba(3,5,9,.78);backdrop-filter:blur(6px)}
 .pass[open]{animation:pass-in .45s cubic-bezier(.2,.8,.2,1) both}
@@ -1373,7 +1373,7 @@ html:has(#passport[open]){overflow:hidden}
 /* світіння й дуга праворуч */
 :is(:root[data-theme="sky"],:root:not([data-theme])) main > :is(.on-deep,.on-light){isolation:isolate}
 :is(:root[data-theme="sky"],:root:not([data-theme])) main > :is(.on-deep,.on-light)::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;transform-origin:100% 0;opacity:.85;
-  background:radial-gradient(circle min(36vw,520px) at calc(100% + 140px) -140px,transparent 96.2%,rgba(150,170,235,.55) 96.6%,rgba(15,70,206,.18) 98.4%,transparent 100%),
+  --rr:min(36vw,520px);background:url(../media/deco/reach.svg?v=e956b90f1ddb) right calc(-140px - var(--rr)) top calc(-140px - var(--rr))/calc(2*var(--rr)) no-repeat,
     radial-gradient(38% 44% at 100% 0%,rgba(15,70,206,.42),rgba(15,70,206,.1) 50%,transparent 76%)}
 @media (prefers-reduced-motion:no-preference){
   :is(:root[data-theme="sky"],:root:not([data-theme])):not([data-quality=static]) main > :is(.on-deep,.on-light)::after{animation:ref-breath 32s ease-in-out infinite alternate}
@@ -1435,7 +1435,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .reel i{background:#FFFFFF;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .reel i::after{border-left-color:var(--r-void)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .line:last-child,:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .line:last-child .w{color:var(--t-hero-line-accent)}
-/* док, паспорт, службове */
+/* док, схема, службове */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .dock__go{background-color:#FFFFFF;background-image:linear-gradient(180deg,var(--r-btn-top),var(--r-btn-bot));color:var(--r-void)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .dock a.dock__go:focus-visible{outline-color:var(--r-cobalt)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .dock__call::before{background:var(--r-accent-hi);border-radius:50%;box-shadow:0 0 0 3px rgba(100,141,255,.3),0 0 12px rgba(100,141,255,.8)}
@@ -1768,7 +1768,7 @@ html:has(#passport[open]){overflow:hidden}
 /* нейтральні підкладки на кадрах */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center::before{background:radial-gradient(ellipse closest-side,rgba(4,5,7,.82) 0%,rgba(4,5,7,.74) 64%,rgba(4,5,7,.4) 84%,transparent 100%)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__water .fill{background:linear-gradient(180deg,transparent,rgba(4,5,7,.94) clamp(44px,11vh,108px))}
-/* паспорт: зріз */
+/* схема: зріз */
 @media screen{:is(:root[data-theme="sky"],:root:not([data-theme])) .pass{border-radius:0;clip-path:polygon(var(--ch-l) 0,100% 0,100% calc(100% - var(--ch-l)),calc(100% - var(--ch-l)) 100%,0 100%,0 var(--ch-l));background:linear-gradient(135deg,transparent calc(50% - 1px),var(--v-edge) 0 calc(50% + 1px),transparent 0) 0 0/var(--ch-l) var(--ch-l) no-repeat local,linear-gradient(135deg,transparent calc(50% - 1px),var(--v-edge) 0 calc(50% + 1px),transparent 0) 100% 100%/var(--ch-l) var(--ch-l) no-repeat,var(--r-void)}}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.geo__pick span,.channels span){font-size:12px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.nav__phone,.brief__terms dd,.geo__base span,.calc__form .brief__flex span){font-size:13px}
@@ -1846,3 +1846,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .tile__body{padding-top:20px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit__body{padding-top:20px}
 @media (max-width:559px){:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__body{padding-top:18px}}
+/*§К11*/
+:is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head .eyebrow::after{display:inline;content:"арк. " counter(sec,decimal-leading-zero) / "";width:auto;height:auto;background:none;margin-left:6px;padding-left:12px;border-left:1px solid rgba(150,180,255,.3);color:var(--r-accent-hi);letter-spacing:.12em}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.s-act,.foot)::before{content:"";height:6px;background:repeating-linear-gradient(-45deg,rgba(64,140,255,.5) 0 6px,transparent 0 12px);-webkit-mask:linear-gradient(90deg,transparent,#000 25% 75%,transparent);mask:linear-gradient(90deg,transparent,#000 25% 75%,transparent)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .foot .foot__phone.num{font-size:clamp(34px,7.2vw,108px)}

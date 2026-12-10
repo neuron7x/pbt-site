@@ -530,7 +530,7 @@
         el('img', { src: u.img, alt: u.name, width: 800, height: 600, loading: 'lazy', decoding: 'async' }),
         el('span', { class: 'unit__bp', 'aria-hidden': 'true' }),
         el('span', { class: 'unit__cat' }, catName(u.cat)),
-        el('button', { class: 'unit__pass', type: 'button', 'data-pass': u.id, 'aria-haspopup': 'dialog', 'aria-label': `Паспорт: ${u.name}` }, 'Паспорт')),
+        el('button', { class: 'unit__pass', type: 'button', 'data-pass': u.id, 'aria-haspopup': 'dialog', 'aria-label': `Схема й характеристики: ${u.name}` }, 'Схема')),
       el('div', { class: 'unit__body' }, unitTitle(u.name),
         u.specs.length ? el('dl', { class: 'unit__specs' }, u.specs.map(sp => el('div', null, el('dt', null, sp.k), el('dd', null, sp.v))))
           : el('p', { class: 'unit__purpose' }, unitPurpose(u))),
@@ -562,8 +562,8 @@
     grid.addEventListener('pointerout', e => { const u = e.target.closest('.unit'); if (u && !u.contains(e.relatedTarget)) { u.style.removeProperty('--rx'); u.style.removeProperty('--ry'); } });
   }
 
-  /* ───── КРЕСЛЕННЯ І ПАСПОРТ МАШИНИ ───── */
-  /* креслення — лише на намір (наведення на парк, «Паспорт»): поза критичним бюджетом байтів; у бандлі вже вбудовано */
+  /* ───── СХЕМА КЛАСУ МАШИНИ ───── */
+  /* креслення — лише на намір (наведення на парк, «Схема»): поза критичним бюджетом байтів; у бандлі вже вбудовано */
   /* W3C Trusted Types: CSP require-trusted-types-for 'script' забороняє рядки в синках скриптів; єдиний дозволений URL —
      модуль креслень того ж походження. Браузер без Trusted Types отримує той самий рядок. */
   const ttPolicy = window.trustedTypes && window.trustedTypes.createPolicy
@@ -595,7 +595,7 @@
       const status = $('.unit__status', b.closest('.unit'));
       status.textContent = '';
       loadBP().then(BP => openPassport(BP, b.dataset.pass), () => {
-        status.textContent = 'Паспорт тимчасово недоступний. Спробуйте ще раз.';
+        status.textContent = 'Схема тимчасово недоступна. Спробуйте ще раз.';
       });
     });
   }
