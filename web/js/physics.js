@@ -10,7 +10,7 @@
      Сталі відкалібровано так, щоб на 60 Гц рух збігся з попередньою покадровою версією; dt обрізано до 50 мс (згорнута вкладка). */
   const PHYS = Object.freeze({ beltTau: 110, beltRatio: .55, gravity: 5.76e-4, vMax: .33, driftTau: 408, life: 4000,
     neckMs: 167, neckV0: .033, neckA: 1.8e-4, fallV0: .054, remRate: .006, dtMax: 50,
-    pitch: 16, smear0: .75, smear1: 2.25, smearMax: .92 });
+    pitch: 10, smear0: .75, smear1: 2.25, smearMax: .92 });
   /** Експоненційне наближення до цілі: k = 1 − e^(−dt/τ) — інваріантне до частоти кадрів. */
   const approach = (pos, target, dt, tau) => target + (pos - target) * Math.exp(-Math.min(dt, PHYS.dtMax) / tau);
   /** Видимий крок періодичної текстури траків за кадр (аудит п.47, «колесо диліжанса»).

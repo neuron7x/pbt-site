@@ -303,7 +303,8 @@
     docMax = Math.max(1, doc.scrollHeight - innerHeight);
     secTops = sections.map(s => ({ id: s.id, top: s.offsetTop }));
     const navH = nav.offsetHeight + 'px', ow = oil ? oil.clientWidth : 0, oh = oil ? oil.clientHeight : 0;
-    const tw = track ? track.clientWidth + 'px' : '';
+    trackW = track ? track.clientWidth : 0;
+    const tw = trackW + 'px';
     sparkSize();                                                           // усі читання розкладки — до першого запису нижче
     /* зупинки глибиноміра — за id секції, не за індексом: секцій 9 (з «Масштабом»), зупинок 8 (аудит п.14) */
     $$('.gauge__stops li').forEach(li => { const id = li.firstElementChild.getAttribute('href').slice(1), s = secTops.find(x => x.id === id); if (s) li.style.top = (clamp(s.top / docMax, 0, 1) * 100).toFixed(2) + '%'; });
@@ -315,30 +316,33 @@
   /* ───── ГУСЕНИЦЯ: прогрес сторінки як гусеничний ланцюг; траки й зірочка котяться за скролом з інерцією ───── */
   const track = $('#track'), trackStops = $('#trackStops');
   const { PHYS, approach, texStep, oilAdvance } = window.PBTPhysics;   // web/js/physics.js
-  /* beltPos — «маса» ланцюга, що наздоганяє сторінку; beltTx — фаза видимої текстури: росте насиченим кроком (п.47),
-     тож траки й зуби зірочки (9 зубів × 16 px = 144 px/оберт) завжди котяться вперед, а на кидку змазуються */
-  let beltPos = 0, beltRaf = 0, beltTx = 0, beltV = 0, beltT = 0, beltSmear = 0;
+  /* ланцюг з інерцією; зірочка котиться без ковзання: θ = −(beltTx + X)/R — docs/design/KINEMATICS.md */
+  const TURN = 9 * PHYS.pitch;
+  let beltPos = 0, beltRaf = 0, beltTx = 0, beltV = 0, beltT = 0, beltSmear = 0, trackP = 0, trackW = 0;
+  const roll = () => track.style.setProperty('--rot', `${(-((beltTx + trackP * trackW) % TURN) / TURN * 360).toFixed(2)}deg`);
   function beltStep(now) {
     const target = sy, dt = beltT ? now - beltT : 16.7; beltT = now;
     const prev = beltPos;
     beltPos = Math.abs(target - beltPos) < .5 ? target : approach(beltPos, target, dt, PHYS.beltTau);
     const { step, smear } = texStep((beltPos - prev) * PHYS.beltRatio);
     let sm = smear;
-    beltTx = (beltTx + step) % 144;                                     // 144 = НСК кроку траків і оберту зірочки
+    beltTx = (beltTx + step) % TURN;
     beltV = dt > 0 ? step / Math.min(dt, PHYS.dtMax) : 0;               // краплі їдуть з видимим ланцюгом, не зі справжнім
     track.style.setProperty('--tx', `${(-(beltTx % PHYS.pitch)).toFixed(2)}px`);
-    track.style.setProperty('--rot', `${(beltTx / 144 * 360 % 360).toFixed(1)}deg`);   // зуби входять у проміжки траків
+    roll();
     if (beltPos === target) { beltRaf = 0; beltV = 0; beltT = 0; sm = 0; }   // ланцюг став — краплі більше не їдуть, змаз зник
     else beltRaf = clock.request(beltStep);
     if (sm !== beltSmear && (sm === 0 || Math.abs(sm - beltSmear) > .005)) { beltSmear = sm; track.style.setProperty('--smear', sm.toFixed(3)); }
   }
   function trackRender(p) {
     if (!track) return;
+    trackP = p;
     track.style.setProperty('--tp', p.toFixed(4));
     if (!motion()) {
       clock.cancel(beltRaf);
       beltRaf = 0; beltT = 0; beltV = 0; beltPos = sy;
       if (beltSmear) { beltSmear = 0; track.style.setProperty('--smear', '0'); }
+      roll();
     } else if (!beltRaf && beltPos !== sy) {
       beltRaf = clock.request(beltStep);
     }
@@ -383,25 +387,31 @@
       if (!oilAdvance(d, dt, beltV)) { drops.splice(i, 1); continue; }
       const fade = d.phase === 2 ? Math.max(0, 1 - Math.max(0, d.y - oilH * .45) / (oilH * .55)) : 1;
       if (fade <= 0) { drops.splice(i, 1); continue; }
-      const r = d.r, h = r * (1 + Math.min(1.6, (d.phase === 2 ? d.vy * 16.7 : 0) * .32)), x = d.x, y = d.y;
+      const r = d.r, fall = d.phase === 2, h = r, x = d.x, y = d.y, blur = fall ? Math.min(r * 3, d.vy * 16.7) : 0;
+      const body = fall ? () => { c.beginPath(); c.ellipse(x, y, r, r * 1.04, 0, 0, Math.PI * 2); } : () => oilBody(c, x, y, r, h);
       c.globalAlpha = fade;
       if (d.phase === 1 || d.rem > 0) {                                  // в'язка шийка: звужується від ланцюга до краплі
         const top = 0, end = d.phase === 1 ? y - h : Math.min(y - h, top + 3 + (1 - d.rem) * 6), w = d.phase === 1 ? r * .55 : r * .4 * d.rem;
-        c.fillStyle = '#0B0805';
+        c.fillStyle = '#120C04';
         c.beginPath(); c.moveTo(x - w * 1.6, top); c.quadraticCurveTo(x - w * .35, (top + end) / 2, x - .35, end);
         c.lineTo(x + .35, end); c.quadraticCurveTo(x + w * .35, (top + end) / 2, x + w * 1.6, top); c.closePath(); c.fill();
       }
       if (d.phase === 2 || r > .4) {
-        const g = c.createRadialGradient(x - r * .35, y - h * .3, r * .1, x, y, h * 1.05);
-        g.addColorStop(0, '#4A3612'); g.addColorStop(.35, '#1A1206'); g.addColorStop(1, '#030201');
-        c.fillStyle = g; oilBody(c, x, y, r, h); c.fill();
-        const film = c.createLinearGradient(x - r, y - h, x + r, y + r);         // тонка плівка: фіолет → бірюза → золото
-        film.addColorStop(0, 'rgba(140,90,255,.55)'); film.addColorStop(.5, 'rgba(40,210,190,.45)'); film.addColorStop(1, 'rgba(253,197,1,.6)');
-        c.strokeStyle = film; c.lineWidth = .7; oilBody(c, x, y, r, h); c.stroke();
-        c.fillStyle = 'rgba(255,255,255,.85)';                                   // дзеркальний відблиск
-        c.beginPath(); c.ellipse(x - r * .38, y - h * .18, r * .2, r * .32, -.5, 0, Math.PI * 2); c.fill();
-        c.fillStyle = 'rgba(253,197,1,.28)';                                    // теплий рефлекс знизу
-        c.beginPath(); c.ellipse(x + r * .25, y + r * .45, r * .35, r * .14, 0, 0, Math.PI * 2); c.fill();
+        const g = c.createRadialGradient(x - r * .2, y - h * .25, r * .05, x, y + r * .1, h * 1.05);
+        g.addColorStop(0, '#3A260A'); g.addColorStop(.45, '#1C1205'); g.addColorStop(.85, '#0A0603'); g.addColorStop(1, '#050302');
+        if (blur > .5) {
+          const tr = c.createLinearGradient(x, y - blur - r, x, y);
+          tr.addColorStop(0, 'rgba(18,12,4,0)'); tr.addColorStop(1, 'rgba(18,12,4,.45)');
+          c.fillStyle = tr; c.beginPath(); c.ellipse(x, y - blur / 2, r * .8, blur / 2 + r * .5, 0, 0, Math.PI * 2); c.fill();
+        }
+        c.fillStyle = g; body(); c.fill();
+        const ca = c.createRadialGradient(x + r * .1, y + r * .5, 0, x + r * .1, y + r * .5, r * .75);
+        ca.addColorStop(0, "rgba(196,128,28,.55)"); ca.addColorStop(1, "rgba(196,128,28,0)");
+        c.fillStyle = ca; body(); c.fill();
+        c.fillStyle = 'rgba(255,248,232,.78)';
+        c.beginPath(); c.ellipse(x - r * .36, y - h * .2, r * .13, r * .22, -.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(255,248,232,.16)';
+        c.beginPath(); c.ellipse(x - r * .15, y - h * .05, r * .5, r * .55, -.4, 0, Math.PI * 2); c.fill();
       }
     }
     c.globalAlpha = 1;

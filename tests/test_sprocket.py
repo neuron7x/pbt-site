@@ -10,8 +10,14 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def test_tooth_count_follows_track_kinematics():
     pitch = float(re.search(r'pitch:\s*([0-9.]+)', (ROOT / 'web/js/physics.js').read_text(encoding='utf-8')).group(1))
-    turn = float(re.search(r'beltTx = \(beltTx \+ step\) % (\d+)', (ROOT / 'web/js/site.js').read_text(encoding='utf-8')).group(1))
-    assert sp.N == turn / pitch == 9                     # кожен зуб — у свій проміжок траків, без прослизання
+    turn = re.search(r'const TURN = (\d+) \* PHYS\.pitch', (ROOT / 'web/js/site.js').read_text(encoding='utf-8'))
+    assert turn, 'оберт зірочки мусить бути N кроків траку (const TURN = N * PHYS.pitch)'
+    assert sp.N == int(turn.group(1)) == 9               # кожен зуб — у свій проміжок траків
+    # Ділильне коло (де пальці ланцюга лежать у гніздах) мусить бути на самій зірочці — між дном гнізд і вершинами
+    # зубів. Інакше зуби котяться повільніше/швидше за ланцюг і око бачить ковзання («пливе»): так було з кроком 16 px.
+    size = float(re.search(r'\.track__sprocket\{[^}]*width:(\d+)px', (ROOT / 'web/css/site.css').read_text(encoding='utf-8')).group(1))
+    r_pitch = pitch / (2 * math.sin(math.pi / sp.N)) / size * 100
+    assert sp.R_ROOT < r_pitch < sp.R_TIP, (r_pitch, sp.R_ROOT, sp.R_TIP)
     assert sp.tooth_path().count('A') == sp.N            # N гнізд під пальці
 
 
@@ -87,19 +93,27 @@ def test_sprocket_is_steel_with_bronze_hub_and_no_blue():
 
 
 def test_teeth_mesh_with_the_track_and_rotation_is_a_compositor_transform(page_factory):
-    """Власник 10.12 (iPhone XR): «пливе, а не крутиться — має крутитись як шестерні в коробці передач». Кут зірочки
-    зачеплений із траками: 9 зубів × 16 px = 144 px шляху ланцюга на оберт, тож зсув траків --tx і кут --rot узгоджені
-    до частки зуба (40°); обертаються цілі зображення transform-ом (шар GPU), без SVG-масок і фільтрів, які Safari
-    перемальовує щокадру."""
+    """Власник 10.12 (iPhone XR, двічі): «пливе, а не крутиться — має крутитись як шестерні в коробці передач».
+    Кочення без ковзання: верхні зуби зірочки в ланцюгу, тож за будь-який відрізок прокрутки зміщення зуба на ділильному
+    колі (центр + R·Δθ) дорівнює зміщенню ланцюга. Перевіряється сумою покадрових зміщень за плавну прокрутку й інерційний
+    доїзд; R = 9·крок/2π. Обертаються цілі зображення transform-ом (шар GPU), без масок і фільтрів."""
     pg = page_factory(1440, 900)
-    pg.mouse.wheel(0, 2600)
-    got = pg.evaluate("""async () => { const t = document.getElementById('track'), f = () => new Promise(r => requestAnimationFrame(r));
-        for (let i = 0; i < 240 && t.style.getPropertyValue('--smear') !== '0'; i++) await f();
-        for (let i = 0; i < 90; i++) await f();
+    pg.evaluate("scrollTo(0, 1500)")
+    pg.wait_for_timeout(1500)
+    got = pg.evaluate("""async () => {
+        const t = document.getElementById('track'), f = () => new Promise(r => requestAnimationFrame(r)), P = window.PBTPhysics.PHYS.pitch;
+        const v = n => parseFloat(t.style.getPropertyValue(n)), tw = t.clientWidth, R = 9 * P / (2 * Math.PI);
+        const wrap = (d, m) => ((d % m) + 1.5 * m) % m - m / 2;
+        let tx = v('--tx'), rot = v('--rot'), tp = v('--tp'), chain = 0, centre = 0, turn = 0;
+        const sample = () => { const x = v('--tx'), r = v('--rot'), p = v('--tp');
+          chain += wrap(x - tx, P); turn += wrap(r - rot, 360); centre += (p - tp) * tw; tx = x; rot = r; tp = p; };
+        for (let i = 0; i < 90; i++) { scrollBy(0, 14); await f(); sample(); }
+        for (let i = 0; i < 300 && t.style.getPropertyValue('--smear') !== '0'; i++) { await f(); sample(); }
+        for (let i = 0; i < 60; i++) { await f(); sample(); }
         const sp = t.querySelector('.track__sprocket');
-        return { tx: parseFloat(t.style.getPropertyValue('--tx')), rot: parseFloat(t.style.getPropertyValue('--rot')),
+        return { chain, centre, tooth: centre + R * turn * Math.PI / 180, turn,
                  masks: sp.querySelectorAll('mask, svg, [mask], [filter]').length, filter: getComputedStyle(sp).filter,
                  tags: [...sp.querySelectorAll('.rot')].map(e => e.tagName) }; }""")
     assert got['masks'] == 0 and got['filter'] == 'none' and got['tags'] == ['IMG', 'IMG'], got
-    tooth = (-got['tx']) / 16 * 40                                        # частка кроку траку → частка кута між зубами
-    assert got['rot'] != 0 and abs(((got['rot'] - tooth) + 20) % 40 - 20) < .3, got
+    assert abs(got['chain']) > 60 and abs(got['turn']) > 90, got              # справді котилося
+    assert abs(got['tooth'] - got['chain']) <= .03 * abs(got['chain']), got    # без ковзання: ≤ 3 % шляху ланцюга

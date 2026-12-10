@@ -2,8 +2,8 @@
 
 Умови спростування:
 (1) трак не є зображенням-кроком із tools/track_tile.py (файли відстали або CSS їх не підвантажує для сталі й золота);
-(2) крок траку змінив фазу: палець не на 12,6…14,2 px кроку 16 px — тоді зачеплення з 9-зубою зірочкою (144 px на
-    оберт) зміститься;
+(2) крок траку не 10 px або палець не на 7,9…8,9 px кроку — тоді зачеплення з 9-зубою зірочкою (90 px на оберт,
+    ділильне коло ≈ 29 px — на самій зірочці) зміститься;
 (3) на золотому траку немає стертої до сталі фарби на робочій кромці гребеня (на сталевому — є);
 (4) зуби зірочки обведені чорним (#05070B) — у металу немає чорних контурів;
 (5) неактивні кнопки категорій — порожня рамка без скляної заливки й без світлої кромки згори.
@@ -24,7 +24,7 @@ def test_track_tiles_are_generated_and_keep_the_pitch_phase():
     assert r.returncode == 0, r.stdout + r.stderr                                          # (1)
     gold, steel = (TRACK / 'shoe-gold.svg').read_text(), (TRACK / 'shoe-steel.svg').read_text()
     for t in (gold, steel):
-        assert 'viewBox="0 0 16 12"' in t and '<rect x="12.6" y="1.2" width="1.6"' in t, t[:200]   # (2)
+        assert 'viewBox="0 0 10 12"' in t and '<rect x="7.9" y="1.2" width="1.0"' in t, t[:200]   # (2)
     assert '#B4BBC1' in gold and '#B4BBC1' not in steel                                   # (3)
     assert '#FDC501' in gold
     assert '#05070B' not in (TRACK / 'spr-teeth.svg').read_text()                          # (4)
@@ -39,6 +39,6 @@ def test_track_and_category_buttons_in_the_page(page_factory, width, height, mob
               gold: getComputedStyle(t.querySelector('.track__gold')).backgroundImage,
               size: getComputedStyle(t.querySelector('.track__shoes')).backgroundSize, chipBg: s.backgroundImage, chipSh: s.boxShadow}; }""")
     assert 'media/track/shoe-steel.svg?v=' in got['steel'] and 'media/track/shoe-gold.svg?v=' in got['gold'], got    # (1)
-    assert got['size'] == '16px 100%', got                                                 # (2) крок 16 px
+    assert got['size'] == '10px 100%', got                                                 # (2) крок 10 px
     assert got['chipBg'].startswith('linear-gradient'), got                                # (5) скляна заливка
     assert re.search(r'rgba\(214, 228, 255, [\d.]+\) 0px 1px 0px 0px inset', got['chipSh']), got   # світла кромка згори
