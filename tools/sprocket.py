@@ -11,10 +11,10 @@
 сталь (темна, з відполірованими контактом вершинами); кришка підшипникового вузла маточини — бронза, у центрі —
 латунна маслянка: так зроблено справжні бортові вузли, і тепла бронза в'яже зірочку з золотою гусеницею.
 Шари (10.12.2026, «ефектніше»): геометрія й матеріал — у файлах web/media/track/*.svg (зображення, не critical-бюджет
-сторінки); у web/index.html лишається тонкий каркас: нерухоме світло, маски й порядок шарів. Обертаються зуби й болти
-(<g class="rot">), нерухомі — обід, полотно з радіальною шліфовкою (анізотропні «метелики» відблиску стоять, поки
+сторінки); у web/index.html — лише чотири <img>. Обертаються зуби й болти (img.rot, transform на GPU), нерухомі — обід, полотно з радіальною шліфовкою (анізотропні «метелики» відблиску стоять, поки
 колесо крутиться, — так поводиться справжня точена сталь), маточина й бронзова кришка. Зліва на ободі — теплий рефлекс
-пройденої золотої гусениці. Вершини зубів — індукційне гартування: тонка солом'яна побіжалість (тепла, не синя).
+пройденої золотої гусениці. Вершини зубів — індукційне гартування: тонка солом'яна побіжалість (тепла, не синя). 10.12: білі обведення вершин і дуга
+відблиску на ободі прибрані (власник: «білі лінії — ляпи»), фаска й ключове світло м'якші — метал читається тоном, а не контуром.
 Вивід: python3 tools/sprocket.py --write → файли web/media/track/ і каркас між маркерами sprocket:begin/end у web/index.html;
 --check — вихід 1, якщо файли чи каркас відстали від генератора.
 """
@@ -82,15 +82,6 @@ def wear_path():
     return ''.join(d)
 
 
-def tips():
-    """Вершини зубів, відполіровані контактом із траками: світла фаска по колу, незалежна від світла сцени."""
-    out = []
-    for i in range(N):
-        a = i * 360 / N
-        out.append('M' + f(pol(R_TIP, a - TIP_HALF + 2.2)) + 'L' + f(pol(R_TIP, a + TIP_HALF - 2.2)))
-    return ''.join(out)
-
-
 def pol_at(x, y, r, a):
     a = radians(a)
     return x + r * cos(a), y + r * sin(a)
@@ -146,21 +137,18 @@ def teeth_svg():
                           (f'{R_TIP / 50:.2f}', '#E8CC94', '.6')])
             + _ring('o', [(f'{(R_ROOT - 2) / 50:.3f}', '#000000', '0'), (f'{(R_ROOT + 2.5) / 50:.3f}', '#1E1407', '.7'),
                           (f'{(R_ROOT + 8) / 50:.3f}', '#000000', '0')])
+            + _ring('b', [(f'{(R_ROOT + 1) / 50:.2f}', '#000000', '.35'), (f'{(R_ROOT + 9) / 50:.2f}', '#FFFFFF', '0'),
+                          (f'{(R_TIP - 1.6) / 50:.3f}', '#FFFFFF', '.22'), (f'{R_TIP / 50:.2f}', '#000000', '.25')])
             + '</defs><use href="#s" fill="#4F575F" stroke="#05070B" stroke-width=".9"/>'
             '<g clip-path="url(#c)"><rect width="100" height="100" fill="url(#t)"/><rect width="100" height="100" fill="url(#o)"/>'
-            f'<path d="{wear_path()}" fill="none" stroke="#CDD3D8" stroke-opacity=".9" stroke-width="2.6" stroke-linejoin="round"/></g>'
-            f'<path d="{tips()}" fill="none" stroke="#F2F4F5" stroke-width="1.5" stroke-linecap="round"/></svg>')
-
-
-def edge_svg():
-    """Смуга вздовж контуру зуба: маска фаски (альфа), обертається разом із зубами."""
-    return SVG + f'<path d="{tooth_path()}" fill="none" stroke="#FFFFFF" stroke-width="3.4"/></svg>'
+            '<rect width="100" height="100" fill="url(#b)"/>'
+            f'<path d="{wear_path()}" fill="none" stroke="#8F979E" stroke-opacity=".55" stroke-width="2.2" stroke-linejoin="round"/></g></svg>')
 
 
 def body_svg():
     """Обід і полотно (нерухомі): опуклий полірований обід, заглиблене шліфоване полотно, рефлекс золотої гусениці."""
     return (SVG + '<defs>'
-            + _env('r', [(0, '#F6F7F8', None), ('.3', '#B4BBC1', None), ('.47', '#5A6168', None), ('.5', '#1C2125', None),
+            + _env('r', [(0, '#C9CED3', None), ('.3', '#A3AAB0', None), ('.47', '#5A6168', None), ('.5', '#1C2125', None),
                          ('.62', '#454C53', None), ('.85', '#7E858C', None), (1, '#262B30', None)])
             + _env('w', [(0, '#121519', None), ('.5', '#2A3036', None), ('.54', '#434A51', None), (1, '#666D74', None)])
             + '</defs>'
@@ -169,9 +157,7 @@ def body_svg():
             f'<circle cx="{C}" cy="{C}" r="{R_ROOT - 2.2}" fill="none" stroke="#FDC501" stroke-opacity=".42" stroke-width="2.2" '
             f'pathLength="360" stroke-dasharray="70 290" transform="rotate(145 {C} {C})"/>'
             f'<circle cx="{C}" cy="{C}" r="29.5" fill="url(#w)" stroke="#0B0F13" stroke-width=".8"/>'
-            + brushed(15, 29.5, '#FFFFFF', '#000000') +
-            f'<circle cx="{C}" cy="{C}" r="{R_ROOT - 2.6}" fill="none" stroke="#FFFFFF" stroke-opacity=".62" stroke-width="1.6" '
-            f'stroke-linecap="round" pathLength="360" stroke-dasharray="90 270" transform="rotate(-158 {C} {C})"/></svg>')
+            + brushed(15, 29.5, '#FFFFFF', '#000000') + '</svg>')
 
 
 def bolts_svg():
@@ -206,7 +192,7 @@ def hub_svg():
             f'<circle cx="{C - .8}" cy="{C - .9}" r=".8" fill="#FFF6DA"/></svg>')
 
 
-FILES = {'spr-teeth.svg': teeth_svg, 'spr-edge.svg': edge_svg, 'spr-body.svg': body_svg,
+FILES = {'spr-teeth.svg': teeth_svg, 'spr-body.svg': body_svg,
          'spr-bolts.svg': bolts_svg, 'spr-hub.svg': hub_svg}
 
 
@@ -220,23 +206,14 @@ def href(name, content):
 
 
 def svg():
-    """Каркас у сторінці: нерухоме ключове світло й фаска поверх зубів — крізь маски з альфи зображення зубів, що
-    обертається; порядок шарів: зуби → світло → обід/полотно → болти → маточина."""
+    """Каркас у сторінці: чотири <img> одне над одним — зуби (обертаються) → обід/полотно → болти (обертаються) → маточина.
+    Обертання — CSS transform цілого зображення: шар компонується на GPU, без масок і перемальовування кадру
+    (10.12: маски з <image> у Safari на iPhone XR перемальовувались щокадру — зірочка «пливла»). Тому світло зубів —
+    лише радіальне (інваріантне до повороту), а спрямоване світло й відблиск — на нерухомих обіді й маточині."""
     h = {k: href(k, v) for k, v in files().items()}
-    img = lambda k, cls='': f'<image{f" class=\"{cls}\"" if cls else ""} href="{h[k]}" width="100" height="100"/>'
-    return (
-        '<svg class="track__sprocket" viewBox="0 0 100 100" aria-hidden="true"><defs>'
-        + _env('sprKey', [(0, '#FFFFFF', '.55'), ('.4', '#FFFFFF', '.06'), ('.5', '#000000', '.42'), ('.58', '#FFFFFF', '.05'),
-                          (1, '#000000', '.6')], x2='.8')
-        + _env('sprBev', [(0, '#FFFFFF', '1'), ('.45', '#FFFFFF', '0'), ('.55', '#000000', '0'), (1, '#000000', '.9')])
-        + '<mask id="sprMask" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">'
-        f'<g class="rot">{img("spr-teeth.svg")}</g></mask>'
-        '<mask id="sprEdge" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">'
-        f'<g class="rot">{img("spr-edge.svg")}</g></mask></defs>'
-        f'<g class="rot">{img("spr-teeth.svg", "spr-teeth")}</g>'
-        '<rect class="spr-light" width="100" height="100" fill="url(#sprKey)" mask="url(#sprMask)"/>'
-        '<g mask="url(#sprMask)"><rect class="spr-bev" width="100" height="100" fill="url(#sprBev)" mask="url(#sprEdge)"/></g>'
-        f'{img("spr-body.svg", "spr-body")}<g class="rot">{img("spr-bolts.svg")}</g>{img("spr-hub.svg", "spr-hub")}</svg>')
+    img = lambda k, cls: f'<img class="{cls}" src="{h[k]}" alt="" width="34" height="34" decoding="async">'
+    return ('<span class="track__sprocket" aria-hidden="true">' + img('spr-teeth.svg', 'rot') + img('spr-body.svg', 'spr-body')
+            + img('spr-bolts.svg', 'rot') + img('spr-hub.svg', 'spr-hub') + '</span>')
 
 
 def main():

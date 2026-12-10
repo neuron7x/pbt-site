@@ -61,16 +61,20 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const seg = (p, a, b) => clamp((p - a) / (b - a), 0, 1);
   const ease = t => (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-  const mobileLayout = () => innerWidth < 1024;
+  /* розміри вікна — MediaQueryList, не innerWidth (без примусової розкладки; tests/test_layout_thrash.py) */
+  const wideMQ = matchMedia('(min-width:1024px)'), portraitMQ = matchMedia('(orientation:portrait)');
+  const mobileLayout = () => !wideMQ.matches;
   const phoneHuman = p => (p || '').replace(/^\+38(0\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4');
   const V_BASE = D.video || 'media/video/';
   const vsrc = (name, ext) => (D.videoData && D.videoData[name + '.' + ext]) || (V_BASE + name + '.' + ext);
 
   /* ───── профіль за можливостями ───── */
   function profile() {
-    const m = q => matchMedia(q).matches, w = innerWidth, h = innerHeight;
+    const m = q => matchMedia(q).matches;
     const coarse = m('(pointer:coarse)') && !m('(any-pointer:fine)');
-    doc.dataset.profile = (!coarse && w >= 1024 && w / h >= 1.05) ? 'wide-fine' : ((coarse && (w < 760 || h > w)) || w < 600) ? 'compact-touch' : 'medium-hybrid';
+    const next = (!coarse && m('(min-width:1024px)') && m('(min-aspect-ratio:105/100)')) ? 'wide-fine'
+      : ((coarse && (!m('(min-width:760px)') || m('(max-aspect-ratio:9999/10000)'))) || !m('(min-width:600px)')) ? 'compact-touch' : 'medium-hybrid';
+    if (doc.dataset.profile !== next) doc.dataset.profile = next;      // той самий профіль — без інвалідації стилів кореня
   }
 
   /* ───── відео: джерела підставляються лише з JS, грають лише у кадрі ───── */
@@ -98,7 +102,7 @@
   function attachVideo(video, name, { tall } = {}) {
     if (!video) return false;
     if (!tall && video.dataset.ready) return true;
-    let n = tall && mobileLayout() && innerHeight > innerWidth ? name.replace('-wide', '-tall') : name;
+    let n = tall && mobileLayout() && portraitMQ.matches ? name.replace('-wide', '-tall') : name;
     if (n === 'hero-wide' && !heroHD()) n = 'hero-wide-720';          // 1920 — лише коли екран його покаже й мережа витягне
     if (video.dataset.rendition === n) return true;
     // Бандл без нового формату лишає доступний кліп або постер.
@@ -156,7 +160,8 @@
   const nav = $('#nav'), burger = $('.burger'), menu = $('#menu'), menuClose = $('#menuClose');
   const menuBackdrop = [nav, $('#main'), $('.foot'), $('#gauge'), motionToggle, $('#dock'), $('.skip')].filter(Boolean);
   const menuInertBefore = new Map();
-  let lastY = scrollY, navHidden = false, returnFocus = /** @type {HTMLElement|null} */ (null);
+  /* sy/vh — scrollY/innerHeight із обробника scroll і measure: кадри rAF геометрію не читають */
+  let lastY = 0, sy = 0, vh = 0, navHidden = false, returnFocus = /** @type {HTMLElement|null} */ (null);
   const THEME_KEY = 'pbt-theme-preview';   // службовий перегляд «Графіту»; старий публічний ключ 'pbt-theme' видаляє передмалювальний скрипт
   function applyTheme(value, persist) {
     const next = value === 'precision' ? 'precision' : 'sky';
@@ -227,7 +232,7 @@
   let heroWasVisible = false;
   const heroInView = () => {
     const visibleEnd = heroTravel > 0 ? heroTop + heroTravel : heroBottom;
-    return scrollY < visibleEnd && scrollY + innerHeight > heroTop;
+    return sy < visibleEnd && sy + vh > heroTop;
   };
   function heroRender(y) {
     if (motion() && heroTravel > 0) {
@@ -293,6 +298,7 @@
   const sections = $$('main section[id]');
   let docMax = 1, secTops = [], gaugeH = 0;
   function measure() {
+    sy = scrollY; vh = innerHeight; oilLastY = sy;                       // кеш вікна: innerHeight теж змушує розкладку
     gaugeH = gauge.clientHeight;                                           // кеш геометрії: кадр скролу лише пише стилі, не читає розкладку
     heroTop = sHero.offsetTop;
     const heroHeight = sHero.offsetHeight;
@@ -300,12 +306,15 @@
     heroTravel = getComputedStyle(hero).position === 'sticky' ? Math.max(0, heroHeight - innerHeight) : 0;
     docMax = Math.max(1, doc.scrollHeight - innerHeight);
     secTops = sections.map(s => ({ id: s.id, top: s.offsetTop }));
+    const navH = nav.offsetHeight + 'px', ow = oil ? oil.clientWidth : 0, oh = oil ? oil.clientHeight : 0;
+    const tw = track ? track.clientWidth + 'px' : '';
+    sparkSize();                                                           // усі читання розкладки — до першого запису нижче
     /* зупинки глибиноміра — за id секції, не за індексом: секцій 9 (з «Масштабом»), зупинок 8 (аудит п.14) */
     $$('.gauge__stops li').forEach(li => { const id = li.firstElementChild.getAttribute('href').slice(1), s = secTops.find(x => x.id === id); if (s) li.style.top = (clamp(s.top / docMax, 0, 1) * 100).toFixed(2) + '%'; });
     trackStations();
-    doc.style.setProperty('--nav-h', nav.offsetHeight + 'px');
-    sparkSize();
-    oilSize();
+    if (doc.style.getPropertyValue('--nav-h') !== navH) doc.style.setProperty('--nav-h', navH);   // лише за зміни: змінна кореня інвалідує документ
+    if (track && track.style.getPropertyValue('--tw') !== tw) track.style.setProperty('--tw', tw);   // зірочка їде transform, не left
+    oilSize(ow, oh);
   }
   /* ───── ГУСЕНИЦЯ: прогрес сторінки як гусеничний ланцюг; траки й зірочка котяться за скролом з інерцією ───── */
   const track = $('#track'), trackStops = $('#trackStops');
@@ -314,7 +323,7 @@
      тож траки й зуби зірочки (9 зубів × 16 px = 144 px/оберт) завжди котяться вперед, а на кидку змазуються */
   let beltPos = 0, beltRaf = 0, beltTx = 0, beltV = 0, beltT = 0, beltSmear = 0;
   function beltStep(now) {
-    const target = scrollY, dt = beltT ? now - beltT : 16.7; beltT = now;
+    const target = sy, dt = beltT ? now - beltT : 16.7; beltT = now;
     const prev = beltPos;
     beltPos = Math.abs(target - beltPos) < .5 ? target : approach(beltPos, target, dt, PHYS.beltTau);
     const { step, smear } = texStep((beltPos - prev) * PHYS.beltRatio);
@@ -332,9 +341,9 @@
     track.style.setProperty('--tp', p.toFixed(4));
     if (!motion()) {
       clock.cancel(beltRaf);
-      beltRaf = 0; beltT = 0; beltV = 0; beltPos = scrollY;
+      beltRaf = 0; beltT = 0; beltV = 0; beltPos = sy;
       if (beltSmear) { beltSmear = 0; track.style.setProperty('--smear', '0'); }
-    } else if (!beltRaf && beltPos !== scrollY) {
+    } else if (!beltRaf && beltPos !== sy) {
       beltRaf = clock.request(beltStep);
     }
     oilFeed(p);
@@ -342,16 +351,17 @@
   /* масло: крапля набрякає під ланцюгом і їде разом із ним, тягне в'язку шийку, відривається й падає;
      чорне тіло, дзеркальний відблиск, райдужна плівка по краю. Лише поки ланцюг котиться; rAF спить без крапель. */
   const oil = $('#trackOil'), oilCtx = oil && oil.getContext ? oil.getContext('2d') : null, drops = [];
-  let oilRaf = 0, oilLastY = scrollY, oilW = 0, oilH = 0, oilDpr = 1, oilAcc = 0;
-  function oilSize() {
+  let oilRaf = 0, oilLastY = 0, oilW = 0, oilH = 0, oilDpr = 1, oilAcc = 0;
+  /** @param {number} [w] @param {number} [h] */   // прочитані в measure до запису
+  function oilSize(w, h) {
     if (!oilCtx) return;
-    oilDpr = Math.min(2, devicePixelRatio || 1); oilW = oil.clientWidth; oilH = oil.clientHeight;
+    oilDpr = Math.min(2, devicePixelRatio || 1); oilW = w ?? oil.clientWidth; oilH = h ?? oil.clientHeight;
     oil.width = Math.round(oilW * oilDpr); oil.height = Math.round(oilH * oilDpr);
   }
   function oilFeed(p) {
-    if (!oilCtx || !motion() || doc.dataset.theme === 'precision') { oilLastY = scrollY; return; }   // без примусового перерахунку стилів на кадр
+    if (!oilCtx || !motion() || doc.dataset.theme === 'precision') { oilLastY = sy; return; }   // без примусового перерахунку стилів на кадр
     if (!oilW) oilSize();                                                // перший раз; після зміни ширини — measure() на resize
-    const v = scrollY - oilLastY; oilLastY = scrollY;
+    const v = sy - oilLastY; oilLastY = sy;
     oilAcc += Math.min(Math.abs(v), 160) / 130;                          // ≈ одна крапля на 130 px прокрутки
     while (oilAcc >= 1 && drops.length < 10) {
       oilAcc -= 1;
@@ -445,7 +455,7 @@
     }
     gaugeP = p;
     let active = secTops[0] ? secTops[0].id : '';
-    for (const s of secTops) if (s.top <= y + innerHeight * .42) active = s.id;
+    for (const s of secTops) if (s.top <= y + vh * .42) active = s.id;
     gStops.forEach(a => a.classList.toggle('is-on', a.getAttribute('href').slice(1) === active));
     navLinks.forEach(a => a.classList.toggle('is-on', a.getAttribute('href') === '#' + active));
   }
@@ -454,7 +464,7 @@
   let ticking = false;
   function render() {
     ticking = false;
-    const y = scrollY;
+    const y = sy;
     const heroVisible = heroInView();
     if (heroVisible !== heroWasVisible) {
       heroWasVisible = heroVisible;
@@ -471,7 +481,7 @@
     if (track) track.classList.toggle('is-up', navHidden);   // після рішення про шапку: ланцюг іде за нею
     lastY = y;
   }
-  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(render); } };
+  const onScroll = () => { sy = scrollY; if (!ticking) { ticking = true; requestAnimationFrame(render); } };
   addEventListener('scroll', onScroll, { passive: true });
   let rT, syncCineProfile = () => {};
   addEventListener('resize', () => {
@@ -1280,7 +1290,7 @@
       const bounds = sec.getBoundingClientRect();
       return bounds.bottom > 0 && bounds.top < innerHeight;
     };
-    const prof = () => (mobileLayout() && innerHeight > innerWidth ? 'm' : 'w');
+    const prof = () => (mobileLayout() && portraitMQ.matches ? 'm' : 'w');
     let activeProfile = prof();
     /** @type {WeakMap<HTMLVideoElement, {position: number}>} */
     const clipRequests = new WeakMap();
@@ -1385,8 +1395,9 @@
     profile();
     applyTheme(doc.dataset.theme, false);
     renderPark(); renderJobs(); renderBrief(); renderMats(); renderProof(); renderCine(); renderGeo(); loadBusiness();
+    doc.classList.add('reveal-ready');   // клас кореня — до виміру: його інвалідація зливається з єдиним перерахунком старту
     reveal();
-    measure(); render();
+    measure(); lastY = sy; beltPos = sy; render();
     /* відео героя — після load і першого простою: до того кадр тримає постер, а 3–5 МБ не конкурують зі шрифтами й скриптами */
     const afterLoad = fn => { const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 800 }) : setTimeout(fn, 1));
       document.readyState === 'complete' ? idle() : addEventListener('load', idle, { once: true }); };
@@ -1453,7 +1464,6 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) $$('video').forEach(v => v.pause()); else syncMotion(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); render(); });
     addEventListener('load', () => { measure(); render(); });
-    doc.classList.add('reveal-ready');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
