@@ -82,3 +82,36 @@ def test_sprocket_is_steel_with_bronze_hub_and_no_blue():
     assert other == [], other
     assert len(set(warm)) >= 5, colours                  # кришка-бронза, побіжалість, латунна маслянка, рефлекс золота
     assert chroma('#3A7BD5')[0] >= 0.03 and not 55 <= chroma('#3A7BD5')[1] <= 100   # контроль: синій справді впіймався б
+
+
+ROLL = """async () => { const t = document.getElementById('track'), f = () => new Promise(r => requestAnimationFrame(r));
+  const st = () => [parseFloat(t.style.getPropertyValue('--tp')), parseFloat(t.style.getPropertyValue('--rot'))];
+  const H = document.scrollingElement.scrollHeight - innerHeight, out = {};
+  scrollTo(0, H * .3); for (let i = 0; i < 150; i++) await f(); out.a = st();
+  scrollTo(0, H * .32); out.fwd = []; for (let i = 0; i < 150; i++) { await f(); out.fwd.push(st()); }
+  out.rest = []; for (let i = 0; i < 30; i++) { await f(); out.rest.push(st()); }
+  scrollTo(0, H * .30); out.back = []; for (let i = 0; i < 150; i++) { await f(); out.back.push(st()); }
+  out.W = t.clientWidth; out.R = t.querySelector('.track__sprocket').clientWidth * .43; return out; }"""
+
+
+def _unwrap(start, seq):
+    out = [start]
+    for _, r in seq:
+        out.append(out[-1] + (r - out[-1] + 180) % 360 - 180)
+    return out
+
+
+def test_sprocket_rolls_without_slip_stops_and_reverses(page_factory):
+    """Власник 10.12: «шестерня рухається нереалістично — наче ковзає сама, прокручується, бракована». Причина: центр
+    ставав на місце одразу, а поворот наздоганяв з інерцією текстури траків і завжди вперед (і при прокрутці назад).
+    Тепер зірочка котиться: центр і поворот — з тієї самої інерційної маси; кут = шлях центру / радіус ділильного кола
+    (без проковзування, допуск 2°); назад — у зворотний бік; маса стала — колесо стоїть (жодного «докручування»)."""
+    pg = page_factory(1440, 900)
+    o = pg.evaluate(ROLL)
+    fwd, back = _unwrap(o['a'][1], o['fwd']), _unwrap(o['fwd'][-1][1], o['back'])
+    exp = (o['fwd'][-1][0] - o['a'][0]) * o['W'] / o['R'] * 180 / math.pi
+    assert exp > 30 and abs((fwd[-1] - fwd[0]) - exp) < 2, (fwd[-1] - fwd[0], exp)              # без проковзування
+    for (tp0, _), (tp1, _), r0, r1 in zip(o['fwd'], o['fwd'][1:], fwd[1:], fwd[2:]):              # кожен кадр: поворот ∝ зсув
+        assert abs((r1 - r0) - (tp1 - tp0) * o['W'] / o['R'] * 180 / math.pi) < .6
+    assert all(b <= a + 1e-6 for a, b in zip(back, back[1:])) and back[-1] < back[0] - 30, back[::30]   # назад — назад
+    assert len({tuple(s) for s in o['rest']}) == 1, o['rest']                                   # стала маса — стоїть

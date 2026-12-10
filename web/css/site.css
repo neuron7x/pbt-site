@@ -994,16 +994,14 @@ html:has(#passport[open]){overflow:hidden}
   background:repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 12px,#040A16 12px 12.6px,var(--pin) 12.6px 14.2px,#040A16 14.2px 16px),
     linear-gradient(180deg,rgba(255,255,255,0) 44%,rgba(255,255,255,.22) 50%,rgba(255,255,255,0) 56%),
     linear-gradient(180deg,var(--s1) 0,var(--s2) 38%,var(--s3) 62%,var(--s4) 100%)}
-.track__shoes{--s1:#59626C;--s2:#2C343D;--s3:#161C23;--s4:#323A44;--pin:#4C5560}
 .track__shoes::before,.track__gold::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 3.5px 30%,var(--bolt) 0 .8px,rgba(0,0,0,0) 1.1px),radial-gradient(circle at 8.5px 70%,var(--bolt) 0 .8px,rgba(0,0,0,0) 1.1px);background-size:16px 100%}
-.track__shoes{--bolt:#78838E}.track__gold{--bolt:#FFFFFF}
 /* змаз на кидку */
 .track__shoes::after,.track__gold::after{content:"";position:absolute;inset:0;opacity:var(--smear,0);
   background:linear-gradient(180deg,rgba(0,0,0,0) 26%,color-mix(in srgb,var(--bolt) 22%,transparent) 30%,rgba(0,0,0,0) 34%,rgba(0,0,0,0) 66%,color-mix(in srgb,var(--bolt) 22%,transparent) 70%,rgba(0,0,0,0) 74%),
     linear-gradient(color-mix(in srgb,var(--pin) 10%,rgba(4,10,22,.15)),color-mix(in srgb,var(--pin) 10%,rgba(4,10,22,.15))),
     linear-gradient(180deg,rgba(255,255,255,0) 44%,rgba(255,255,255,.22) 50%,rgba(255,255,255,0) 56%),
     linear-gradient(180deg,var(--s1) 0,var(--s2) 38%,var(--s3) 62%,var(--s4) 100%)}
-.track__gold{--s1:#E4EAF0;--s2:#9AA5B1;--s3:#4E5864;--s4:#AEB8C3;--pin:#FDC501;clip-path:inset(0 calc((1 - var(--tp,0)) * (100% - 32px) + 16px + var(--tx,0px)) 0 0)}
+.track__gold{clip-path:inset(0 calc((1 - var(--tp,0)) * (100% - 32px) + 16px + var(--tx,0px)) 0 0)}
 .track__belt::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,#FDC501 calc(var(--tp,0) * 100%),rgba(0,0,0,0) 0)}
 /* Зірочка: tools/sprocket.py, обертається лише .rot */
 .track__sprocket{position:absolute;top:-1px;left:calc(var(--tp,0) * 100%);width:34px;height:34px;margin-left:-17px;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7)) drop-shadow(0 4px 6px rgba(0,0,0,.35))}
@@ -1550,7 +1548,6 @@ html:has(#passport[open]){overflow:hidden}
 @media (hover:hover){:is(:root[data-theme="sky"],:root:not([data-theme])) .obl:not(.served):hover{fill:rgba(23,54,132,.95)}}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served{fill:var(--r-cobalt);stroke:rgba(150,170,235,.75)}
 @media (hover:hover){:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served:hover{fill:var(--r-icon-a)}}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.home{fill:var(--r-accent-hi);stroke:rgba(255,255,255,.85);filter:drop-shadow(0 0 12px rgba(100,141,255,.85))}
 /* прапорець: справжній input, вигляд теми */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .brief__flex{align-items:center;gap:12px;color:var(--r-sub);font-size:15px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .brief__flex input[type=checkbox]{-webkit-appearance:none;appearance:none;display:grid;place-items:center;width:20px;height:20px;margin:0;flex:none;cursor:pointer;
@@ -1784,7 +1781,6 @@ html:has(#passport[open]){overflow:hidden}
 .geo__cap{margin:0 0 10px;font:500 12px/1.4 var(--f-m);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__cap{color:var(--r-sub)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl.served.is-sel{fill:var(--r-icon-a);stroke:#FFFFFF;stroke-width:2.4;paint-order:stroke}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl.home.is-sel{fill:var(--r-accent-hi)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li>.geo__info{background:rgba(5,12,36,.62);clip-path:none;box-shadow:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li>.geo__info::after{display:none}
 .dest circle{fill:#FFFFFF;stroke:var(--r-accent-hi,#0A57C2);stroke-width:3}

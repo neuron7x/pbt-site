@@ -14,7 +14,8 @@
 сторінки); у web/index.html лишається тонкий каркас: нерухоме світло, маски й порядок шарів. Обертаються зуби й болти
 (<g class="rot">), нерухомі — обід, полотно з радіальною шліфовкою (анізотропні «метелики» відблиску стоять, поки
 колесо крутиться, — так поводиться справжня точена сталь), маточина й бронзова кришка. Зліва на ободі — теплий рефлекс
-пройденої золотої гусениці. Вершини зубів — індукційне гартування: тонка солом'яна побіжалість (тепла, не синя).
+пройденої золотої гусениці. Вершини зубів — індукційне гартування: тонка солом'яна побіжалість (тепла, не синя). 10.12: білі обведення вершин і дуга
+відблиску на ободі прибрані (власник: «білі лінії — ляпи»), фаска й ключове світло м'якші — метал читається тоном, а не контуром.
 Вивід: python3 tools/sprocket.py --write → файли web/media/track/ і каркас між маркерами sprocket:begin/end у web/index.html;
 --check — вихід 1, якщо файли чи каркас відстали від генератора.
 """
@@ -82,15 +83,6 @@ def wear_path():
     return ''.join(d)
 
 
-def tips():
-    """Вершини зубів, відполіровані контактом із траками: світла фаска по колу, незалежна від світла сцени."""
-    out = []
-    for i in range(N):
-        a = i * 360 / N
-        out.append('M' + f(pol(R_TIP, a - TIP_HALF + 2.2)) + 'L' + f(pol(R_TIP, a + TIP_HALF - 2.2)))
-    return ''.join(out)
-
-
 def pol_at(x, y, r, a):
     a = radians(a)
     return x + r * cos(a), y + r * sin(a)
@@ -148,8 +140,7 @@ def teeth_svg():
                           (f'{(R_ROOT + 8) / 50:.3f}', '#000000', '0')])
             + '</defs><use href="#s" fill="#4F575F" stroke="#05070B" stroke-width=".9"/>'
             '<g clip-path="url(#c)"><rect width="100" height="100" fill="url(#t)"/><rect width="100" height="100" fill="url(#o)"/>'
-            f'<path d="{wear_path()}" fill="none" stroke="#CDD3D8" stroke-opacity=".9" stroke-width="2.6" stroke-linejoin="round"/></g>'
-            f'<path d="{tips()}" fill="none" stroke="#F2F4F5" stroke-width="1.5" stroke-linecap="round"/></svg>')
+            f'<path d="{wear_path()}" fill="none" stroke="#8F979E" stroke-opacity=".55" stroke-width="2.2" stroke-linejoin="round"/></g></svg>')
 
 
 def edge_svg():
@@ -160,7 +151,7 @@ def edge_svg():
 def body_svg():
     """Обід і полотно (нерухомі): опуклий полірований обід, заглиблене шліфоване полотно, рефлекс золотої гусениці."""
     return (SVG + '<defs>'
-            + _env('r', [(0, '#F6F7F8', None), ('.3', '#B4BBC1', None), ('.47', '#5A6168', None), ('.5', '#1C2125', None),
+            + _env('r', [(0, '#C9CED3', None), ('.3', '#A3AAB0', None), ('.47', '#5A6168', None), ('.5', '#1C2125', None),
                          ('.62', '#454C53', None), ('.85', '#7E858C', None), (1, '#262B30', None)])
             + _env('w', [(0, '#121519', None), ('.5', '#2A3036', None), ('.54', '#434A51', None), (1, '#666D74', None)])
             + '</defs>'
@@ -169,9 +160,7 @@ def body_svg():
             f'<circle cx="{C}" cy="{C}" r="{R_ROOT - 2.2}" fill="none" stroke="#FDC501" stroke-opacity=".42" stroke-width="2.2" '
             f'pathLength="360" stroke-dasharray="70 290" transform="rotate(145 {C} {C})"/>'
             f'<circle cx="{C}" cy="{C}" r="29.5" fill="url(#w)" stroke="#0B0F13" stroke-width=".8"/>'
-            + brushed(15, 29.5, '#FFFFFF', '#000000') +
-            f'<circle cx="{C}" cy="{C}" r="{R_ROOT - 2.6}" fill="none" stroke="#FFFFFF" stroke-opacity=".62" stroke-width="1.6" '
-            f'stroke-linecap="round" pathLength="360" stroke-dasharray="90 270" transform="rotate(-158 {C} {C})"/></svg>')
+            + brushed(15, 29.5, '#FFFFFF', '#000000') + '</svg>')
 
 
 def bolts_svg():
@@ -226,9 +215,9 @@ def svg():
     img = lambda k, cls='': f'<image{f" class=\"{cls}\"" if cls else ""} href="{h[k]}" width="100" height="100"/>'
     return (
         '<svg class="track__sprocket" viewBox="0 0 100 100" aria-hidden="true"><defs>'
-        + _env('sprKey', [(0, '#FFFFFF', '.55'), ('.4', '#FFFFFF', '.06'), ('.5', '#000000', '.42'), ('.58', '#FFFFFF', '.05'),
+        + _env('sprKey', [(0, '#FFFFFF', '.35'), ('.4', '#FFFFFF', '.05'), ('.5', '#000000', '.42'), ('.58', '#FFFFFF', '.05'),
                           (1, '#000000', '.6')], x2='.8')
-        + _env('sprBev', [(0, '#FFFFFF', '1'), ('.45', '#FFFFFF', '0'), ('.55', '#000000', '0'), (1, '#000000', '.9')])
+        + _env('sprBev', [(0, '#DDE2E6', '.45'), ('.45', '#FFFFFF', '0'), ('.55', '#000000', '0'), (1, '#000000', '.7')])
         + '<mask id="sprMask" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">'
         f'<g class="rot">{img("spr-teeth.svg")}</g></mask>'
         '<mask id="sprEdge" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">'
