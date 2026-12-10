@@ -162,8 +162,7 @@
   const menuInertBefore = new Map();
   /* sy/vh — scrollY/innerHeight із обробника scroll і measure: кадри rAF геометрію не читають */
   let lastY = 0, sy = 0, vh = 0, navHidden = false, returnFocus = /** @type {HTMLElement|null} */ (null);
-  const THEME_KEY = 'pbt-theme-preview';   // службовий перегляд «Графіту»; старий публічний ключ 'pbt-theme' видаляє передмалювальний скрипт
-  function applyTheme(value, persist) {
+  function applyTheme(value) {   // тему читає лише передмалювальний скрипт із 'pbt-theme-preview'; сторінка її не записує
     const next = value === 'precision' ? 'precision' : 'sky';
     if (doc.dataset.theme !== next) {
       doc.dataset.theme = next;
@@ -172,9 +171,6 @@
     }
     const meta = $('meta[name="theme-color"]');
     if (meta) meta.content = next === 'precision' ? '#101820' : '#040A16';
-    if (persist) {
-      try { localStorage.setItem(THEME_KEY, next); } catch { /* приватний режим / заблоковане сховище */ }
-    }
     // Обидві теми спільно використовують DOM і медіа. Після зміни стилю
     // перераховуємо геометрію й не підтримуємо прихований Canvas-цикл.
     requestAnimationFrame(() => { measure(); render(); sparkWake(); });
@@ -644,8 +640,7 @@
     });
   }
 
-  /* ───── КАЛЬКУЛЯТОР ЗМІНИ ───── */
-  // Єдина чиста модель: UI читає результат, але не обчислює тариф.
+  /* ───── БРИФ КОШТОРИСУ: збирає текст запиту (ціну не рахує — її погоджує власник) ───── */
   const briefTasks = {
     rent: ['Що треба зробити', 'Наприклад, викопати траншею', 'Обсяг і доступ до об’єкта', 'Наприклад, 60 м траншеї, вузький заїзд'],
     material: ['Який матеріал потрібен', 'Наприклад, гранітний щебінь 5–20 мм', 'Обсяг і умови розвантаження', 'Наприклад, 20 т, самоскид має заїхати у двір'],
@@ -917,7 +912,8 @@
       if (node.tagName !== 'A') { a = document.createElement('a'); a.className = node.className; a.dataset.phone2 = ''; a.textContent = node.textContent; node.replaceWith(a); }
       a.href = tel(c.phone2);
     });
-    const email = typeof c.email === 'string' && /^[^\s@"<>]+@[^\s@"<>]+$/.test(c.email) ? c.email : '';
+    // аудит 10.12: без ?&=%# — інакше «a@b?bcc=x» дописав би заголовки листа в mailto:
+    const email = typeof c.email === 'string' && /^[^\s@"<>?&=%#]+@[^\s@"<>?&=%#]+\.[^\s@"<>?&=%#]+$/.test(c.email) ? c.email : '';
     $$('[data-email]').forEach(a => {
       a.hidden = !email; a.textContent = email;
       if (a.tagName === 'A') { if (email) a.href = `mailto:${email}`; else a.removeAttribute('href'); }
@@ -1393,7 +1389,7 @@
   /* ───── СТАРТ ───── */
   function start() {
     profile();
-    applyTheme(doc.dataset.theme, false);
+    applyTheme(doc.dataset.theme);
     renderPark(); renderJobs(); renderBrief(); renderMats(); renderProof(); renderCine(); renderGeo(); loadBusiness();
     doc.classList.add('reveal-ready');   // клас кореня — до виміру: його інвалідація зливається з єдиним перерахунком старту
     reveal();
