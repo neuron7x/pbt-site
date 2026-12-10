@@ -18,8 +18,8 @@ def test_tooth_count_follows_track_kinematics():
 def test_markup_is_exactly_the_generator_output():
     html = (ROOT / 'web/index.html').read_text(encoding='utf-8')
     block = re.search(r'<!-- sprocket:begin[^>]*-->(.*?)<!-- sprocket:end -->', html, re.S).group(1)
-    layers = re.findall(r'<image[^>]*href="media/track/([a-z-]+\.svg)\?v=[0-9a-f]{12}"', block)
-    assert len(set(layers)) == 5, layers                    # геометрія й матеріал — у шарах-зображеннях, не в critical
+    layers = re.findall(r'<img[^>]*src="media/track/([a-z-]+\.svg)\?v=[0-9a-f]{12}"', block)
+    assert len(set(layers)) == 4 and '<mask' not in block, layers                    # геометрія й матеріал — у шарах-зображеннях, не в critical
     assert block == sp.svg()
     for name, content in sp.files().items():                # шари на диску — саме те, що пише генератор
         assert (ROOT / 'web' / sp.DIR / name).read_text(encoding='utf-8') == content, name
@@ -30,10 +30,10 @@ def test_every_layer_is_served_as_svg_and_painted(page_factory):
     """Каркас посилається на шари-зображення: кожен має віддаватися 200 як image/svg+xml, інакше зірочка зникне мовчки."""
     page = page_factory(reduced=True)
     got = page.evaluate("""(async () => {
-        const hrefs = [...new Set([...document.querySelectorAll('.track__sprocket image')].map(i => i.getAttribute('href')))];
+        const hrefs = [...new Set([...document.querySelectorAll('.track__sprocket img')].map(i => i.getAttribute('src')))];
         return Promise.all(hrefs.map(async h => { const r = await fetch(h); return [h, r.status, r.headers.get('content-type')]; }));
     })()""")
-    assert len(got) == 5, got
+    assert len(got) == 4, got
     assert all(st == 200 and ct.startswith('image/svg+xml') for _, st, ct in got), got
 
 
@@ -43,9 +43,10 @@ def test_only_teeth_rotate_light_and_round_parts_stay_still(page_factory):
         document.getElementById('track').style.setProperty('--rot', '33deg');
         const sp = document.querySelector('.track__sprocket'), tr = e => getComputedStyle(e).transform;
         return { svg: tr(sp), rot: [...sp.querySelectorAll('.rot')].map(tr),
-                 still: [...sp.querySelectorAll('.spr-light, .spr-bev, .spr-body, .spr-hub')].map(tr) };
+                 still: [...sp.querySelectorAll('.spr-body, .spr-hub')].map(tr) };
     })()""")
-    assert got['svg'] == 'none' and got['rot'] and all(t != 'none' for t in got['rot']), got
+    assert re.fullmatch(r'matrix\(1, 0, 0, 1, [-\d.]+, [-\d.]+\)', got['svg']), got                 # каркас лише їде (без повороту)
+    assert len(got['rot']) == 2 and all(t != 'none' for t in got['rot']) and len(got['still']) == 2, got
     assert all(t == 'none' for t in got['still']), got
 
 
@@ -60,7 +61,7 @@ def test_sprocket_is_steel_with_bronze_hub_and_no_blue():
     Кожен колір зірочки (каркас у сторінці й усі шари-зображення) — або сіра сталь (хрома OKLab < 0,03), або тепла
     бронза/латунь/золото гусениці (хрома ≥ 0,03, тон 55…100°). Синій сектор (215…295°) — ніде. Бронза справді присутня."""
     layers = sorted((ROOT / 'web/media/track').glob('spr-*.svg'))
-    assert len(layers) == 5, layers                          # перевіряємо те, що віддається, а не лише генератор
+    assert len(layers) == 4, layers                          # перевіряємо те, що віддається, а не лише генератор
     html = (ROOT / 'web/index.html').read_text(encoding='utf-8')
     block = re.search(r'<!-- sprocket:begin[^>]*-->(.*?)<!-- sprocket:end -->', html, re.S).group(1)
     colours = re.findall(r'#[0-9A-Fa-f]{6}\b', block + ''.join(p.read_text(encoding='utf-8') for p in layers))
@@ -82,3 +83,23 @@ def test_sprocket_is_steel_with_bronze_hub_and_no_blue():
     assert other == [], other
     assert len(set(warm)) >= 5, colours                  # кришка-бронза, побіжалість, латунна маслянка, рефлекс золота
     assert chroma('#3A7BD5')[0] >= 0.03 and not 55 <= chroma('#3A7BD5')[1] <= 100   # контроль: синій справді впіймався б
+
+
+
+def test_teeth_mesh_with_the_track_and_rotation_is_a_compositor_transform(page_factory):
+    """Власник 10.12 (iPhone XR): «пливе, а не крутиться — має крутитись як шестерні в коробці передач». Кут зірочки
+    зачеплений із траками: 9 зубів × 16 px = 144 px шляху ланцюга на оберт, тож зсув траків --tx і кут --rot узгоджені
+    до частки зуба (40°); обертаються цілі зображення transform-ом (шар GPU), без SVG-масок і фільтрів, які Safari
+    перемальовує щокадру."""
+    pg = page_factory(1440, 900)
+    pg.mouse.wheel(0, 2600)
+    got = pg.evaluate("""async () => { const t = document.getElementById('track'), f = () => new Promise(r => requestAnimationFrame(r));
+        for (let i = 0; i < 240 && t.style.getPropertyValue('--smear') !== '0'; i++) await f();
+        for (let i = 0; i < 90; i++) await f();
+        const sp = t.querySelector('.track__sprocket');
+        return { tx: parseFloat(t.style.getPropertyValue('--tx')), rot: parseFloat(t.style.getPropertyValue('--rot')),
+                 masks: sp.querySelectorAll('mask, svg, [mask], [filter]').length, filter: getComputedStyle(sp).filter,
+                 tags: [...sp.querySelectorAll('.rot')].map(e => e.tagName) }; }""")
+    assert got['masks'] == 0 and got['filter'] == 'none' and got['tags'] == ['IMG', 'IMG'], got
+    tooth = (-got['tx']) / 16 * 40                                        # частка кроку траку → частка кута між зубами
+    assert got['rot'] != 0 and abs(((got['rot'] - tooth) + 20) % 40 - 20) < .3, got

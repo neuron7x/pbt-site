@@ -204,7 +204,11 @@ def test_page_and_headings_use_the_reference_roles_and_onest(page_factory):
     assert page.evaluate("getComputedStyle(document.body).backgroundColor") == rgb(r['void'])
     span = page.evaluate("""(() => { const s = getComputedStyle(document.querySelector('#roboty h2 span'));
         return [s.webkitTextStrokeColor, s.webkitTextFillColor, parseFloat(s.webkitTextStrokeWidth)] })()""")
-    assert span[0] == rgb(r['accent-hi']) and span[1] == 'rgba(0, 0, 0, 0)' and span[2] >= 1.5, span
+    # 10.12.2026 власник: «фіолетовий взагалі ні» — роль accent-hi зсунуто з 264° у синій (шар §К9 після ref:end, та сама
+    # світлість, контраст на найсвітлішій поверхні 4,5 → 4,7); контур бере саме чинну роль, а не сирий зразок
+    hi = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--r-accent-hi').trim()")
+    assert hi.upper() == '#6DACF9' and ref.contrast(hi, max((r[k] for k in ref.SURFACES), key=lambda h: ref.contrast('#000000', h))) >= 4.5
+    assert span[0] == rgb(hi) and span[1] == 'rgba(0, 0, 0, 0)' and span[2] >= 1.5, span
     assert page.evaluate("getComputedStyle(document.querySelector('#roboty h2')).fontFamily").startswith('Tektur')
     assert page.evaluate("getComputedStyle(document.body).fontFamily").startswith('Onest')
     assert page.evaluate("document.fonts.check('900 40px Tektur') && document.fonts.check('400 16px Onest')")

@@ -6,6 +6,7 @@
 виїзду мовчить; (6) мітка призначення не каже «місто · км» з даних маршрутів.
 """
 import math
+import re
 
 import pytest
 
@@ -85,8 +86,9 @@ def _oklch(hexc):
 def test_distance_bands_colour_map_list_and_legend_consistently(page_factory):
     """Власник 10.12.2026: «кольори різні, не тільки синій; карта професійніша; вкладки естетичніші, кольори
     асоціативно й логічно вписані». Колір = пояс дорожньої відстані від бази (до 200 / 200–250 / 250–350 / понад 350 км):
-    послідовна шкала OKLCH — світлість спадає з відстанню, тон зсувається 165° → 298° (зелений → бірюзовий → синій →
-    фіолетовий); база — найсвітліша. Той самий колір у області на карті, у рядку списку й у легенді; золото — ні."""
+    послідовна шкала OKLCH — світлість спадає з відстанню, тон зсувається 178° → 260° (аквамарин → бірюза → блакить →
+    синій); база — найсвітліша. Той самий колір у області на карті, у рядку списку й у легенді; золото — ні.
+    Того ж дня ввечері: «фіолетовий взагалі ні» — тон жодного поясу не виходить за синій (≤ 262°)."""
     pg = _open(page_factory, 1440, 900, False)
     got = pg.evaluate("""(() => { const v = e => getComputedStyle(e).getPropertyValue('--band').trim(), g = document.querySelector('.geo');
         return {reg: [...document.querySelectorAll('#geoMap .obl.served[data-band]')].map(p => [p.dataset.ua, p.dataset.band, v(p)]),
@@ -105,3 +107,26 @@ def test_distance_bands_colour_map_list_and_legend_consistently(page_factory):
     hues = [x[2] for x in lch[1:]]
     assert all(hues[i + 1] - hues[i] >= 25 for i in range(3)), hues           # пояси розрізняються тоном, не лише світлістю
     assert not any(c > .1 and 70 <= h <= 105 for _, c, h in lch), lch         # золото логотипа — не для карти
+    assert max(hues) <= 262, hues                                             # без фіолетового (власник 10.12)
+
+
+def test_kilometres_are_one_ice_blue_that_reads_at_aaa_on_every_row(page_factory):
+    """Власник 10.12: «цифри кілометражу — колір, що асоціюється з сайтом як одне середовище й чітко читається».
+    Кілометраж — один крижано-блакитний тон сайту (не колір поясу: пояс кодують смуга рядка, карта й легенда — колір не
+    єдиний носій ознаки, WCAG 1.4.1), контраст із тлом рядка ≥ 7:1 (AAA) на кожному рядку; у вибраному — білий."""
+    pg = _open(page_factory, 1440, 900, False)
+    got = pg.evaluate("""(() => [...document.querySelectorAll('#geoList li:not(.home)')].map(li => ({
+        km: getComputedStyle(li.querySelector('.geo__pick em')).color, bg: getComputedStyle(li).backgroundImage,
+        stripe: getComputedStyle(li).boxShadow})))()""")
+    assert len(got) >= 8, got
+    rgb = lambda s: [tuple(int(v) for v in m) for m in re.findall(r'rgba?\((\d+), (\d+), (\d+)', s)]
+    lum = lambda c: sum(w * ((v / 255) / 12.92 if v / 255 <= .04045 else ((v / 255 + .055) / 1.055) ** 2.4) for w, v in zip((.2126, .7152, .0722), c))
+    ratio = lambda a, b: (max(lum(a), lum(b)) + .05) / (min(lum(a), lum(b)) + .05)
+    assert len({r['km'] for r in got}) == 1, {r['km'] for r in got}              # один тон для всіх поясів
+    km = rgb(got[0]['km'])[0]
+    L, C, h = _oklch('#%02X%02X%02X' % km)
+    assert 215 <= h <= 262 and C >= .03, (km, L, C, h)                           # блакитний сайту, не фіолетовий
+    for r in got:
+        stops = rgb(r['bg'])
+        assert stops and min(ratio(km, s) for s in stops) >= 7, r                # AAA на кожній зупинці тла рядка
+        assert rgb(r['stripe']), r                                               # пояс і далі видно смугою

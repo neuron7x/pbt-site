@@ -148,10 +148,10 @@ const functions = ['heroHD', 'attachVideo'].map(name => {
   if (!found) throw new Error('Missing hero function: ' + name);
   return found[0];
 });
-const helpers = ['vsrc', 'mobileLayout'].map(name => {
+const helpers = ['vsrc', 'wideMQ', 'mobileLayout'].map(name => {   // wideMQ/portraitMQ — розміри вікна через MediaQueryList
   const found = source.split('\n').find(line => line.trimStart().startsWith('const ' + name + ' ='));
-  if (!found) throw new Error('Missing hero helper: ' + name);
-  return found;
+  if (!found && name !== 'wideMQ') throw new Error('Missing hero helper: ' + name);
+  return found || '';
 });
 const go = source.match(/      const go = \(\) => \{\n[\s\S]*?\n      \};/);   // \n після {: однорядковий go() з afterLcp — не той
 if (!go) throw new Error('Missing actual hero playback closure');
@@ -171,6 +171,7 @@ const media = {
 };
 let allowed = true, inView = true;
 const context = {D, V_BASE: 'media/video/', hVideo: media, innerWidth: width, innerHeight: 844,
+  matchMedia: q => ({matches: /min-width:1024px/.test(q) ? width >= 1024 : /orientation:portrait/.test(q) ? 844 >= width : false}),
   devicePixelRatio: dpr, scrollY: 0, navigator: {connection: {}}, videoAllowed: () => allowed,
   heroInView: () => inView, clearTimeout: () => {},
   document: {createElement: tag => tag === 'video' ? {canPlayType: () => 'probably'} : {}},
