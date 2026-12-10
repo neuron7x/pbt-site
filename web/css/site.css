@@ -1356,7 +1356,7 @@ html:has(#passport[open]){overflow:hidden}
   --gold:var(--r-accent-hi);--gold-2:var(--r-accent);--amber:var(--r-cobalt);--grad-gold:linear-gradient(135deg,var(--r-icon-a),var(--r-cobalt));--sh-gold:0 10px 28px -10px rgba(64,93,255,.7);
   --ink:var(--r-text);--ink-2:var(--r-sub);--ink-3:var(--r-sub);--line:rgba(90,111,169,.32);--line-w:rgba(90,111,169,.4);--t-lead:var(--r-sub);--t-eyebrow-color:var(--r-sub);--t-deep-lead:var(--r-sub);
   --temper:linear-gradient(90deg,var(--r-rim),var(--r-accent) 50%,var(--r-rim));
-  --v-glass:linear-gradient(180deg,rgba(9,36,113,.62) 0%,rgba(1,20,74,.5) 100%)}
+  --v-glass:radial-gradient(120% 60% at 0 0,rgba(96,128,255,.2),rgba(96,128,255,0) 62%),linear-gradient(180deg,rgba(9,36,113,.62) 0%,rgba(1,20,74,.5) 100%)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) body{background:var(--r-void)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .brand b{font-family:'Tektur','Arial Black',system-ui,sans-serif}
 /* тло секцій: одна ніч для всіх, ритм — світінням */
@@ -1812,3 +1812,15 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.is-sel span{color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li>.geo__info{border-top-color:var(--band)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li>.geo__info .geo__leg{color:var(--band)}
+/*§К7 якість кольору 10.12 (шарів аврори рівно 2 — інакше background-size зсуне сітку): світло фіксованого масштабу, скляний шильд, глянець дій і міток, неон контурів*/
+:is(:root[data-theme="sky"],:root:not([data-theme])) main>:is(.on-light,.on-deep){--a-night:linear-gradient(172deg,#08112B 0%,#0A1C4A 46%,#091A45 82%,#0C2564 100%);--a-aurora:radial-gradient(14% 560px at 101% 38%,rgba(15,70,206,.9),rgba(15,70,206,.3) 45%,rgba(15,70,206,0) 78%),radial-gradient(54% 300px at 50% 103%,rgba(15,70,206,.7),rgba(13,43,115,0) 80%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) main>:is(.on-light,.on-deep):nth-of-type(even){--a-aurora:radial-gradient(14% 560px at -1% 38%,rgba(15,70,206,.9),rgba(15,70,206,.3) 45%,rgba(15,70,206,0) 78%),radial-gradient(54% 300px at 50% 103%,rgba(15,70,206,.7),rgba(13,43,115,0) 80%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile)::before{background:radial-gradient(120% 50% at 0 0,rgba(120,150,255,.3),rgba(120,150,255,0) 64%),linear-gradient(180deg,#1A3C96 0%,#132F7C 46%,#0F2A72 100%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile){--fr-a:#D6E3FF;--fr-b:rgba(150,180,255,.22)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go),:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go):is(:hover,:focus-visible){
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 44%),linear-gradient(180deg,#4F6BFF 0%,#3550F0 52%,#2238C6 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -2px 0 rgba(6,16,72,.4)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__cat,.job__n,.tile__group),:is(:root[data-theme="sky"],:root:not([data-theme])) .chip[aria-pressed=true]{
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 52%),linear-gradient(135deg,var(--r-icon-a),var(--r-cobalt));box-shadow:inset 0 1px 0 rgba(255,255,255,.38);color:#FFFFFF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.sec-head h2,#cineTitle) span{filter:drop-shadow(0 0 12px rgba(64,93,255,.62)) drop-shadow(0 2px 6px rgba(2,8,30,.5))}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .fact b{background:linear-gradient(180deg,#FFFFFF 30%,#A9C0FF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-steps .num{background:linear-gradient(180deg,#C2D3FF,#6A8BFF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
