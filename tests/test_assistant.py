@@ -215,3 +215,43 @@ def test_browser_conversation_ends_with_an_accepted_lead(page_factory):         
     ok = dlg.locator('.ai__ok')
     ok.wait_for(state='visible')
     assert 'прийнято' in ok.text_content() and 'PBT-' in ok.text_content()
+
+
+# ─── ітерації 10.12 (вечір): аудиторія — українські замовники спецтехніки ────────────────────────────────────────
+@pytest.mark.parametrize('text,expect', [
+    ('мій номер +380 67 555 11 22', {'contact': '+380675551122'}),                     # міжнародний формат без нуля
+    ('380675551122', {'contact': '+380675551122'}),
+    ('нужен экскаватор в Полтаве на сегодня', {'type': 'rent', 'place': 'Полтава', 'date': '2026-12-10'}),   # суржик/рос.
+    ('песок 10 кубов в Кременчуг послезавтра', {'type': 'material', 'hours': 10, 'place': 'Кременчук', 'date': '2026-12-12'}),
+    ('погрузчик на пятницу', {'type': 'rent', 'subject': 'Навантажувач', 'date': '2026-12-11'}),
+])
+def test_ukrainian_audience_inputs_are_understood(text, expect):
+    d = A.turn({'message': text}, today=TODAY, use_llm=False)['draft']
+    for k, v in expect.items():
+        assert d.get(k) == v, (k, d)
+
+
+def test_replies_stay_ukrainian_for_russian_input():
+    r = A.turn({'message': 'сколько стоит кран?'}, today=TODAY, use_llm=False)
+    assert A.policy_ok(r['reply']) and 'диспетчер' in r['reply'], r['reply']
+
+
+def test_urgency_is_acknowledged_and_flagged_for_the_dispatcher():
+    r = talk(['Терміново потрібен екскаватор', 'Полтава', 'сьогодні', '0675551122', 'Іван'])
+    assert r['ready'] and '(термінова)' in r['reply'], r['reply']
+    assert r['lead']['comment'].startswith('ТЕРМІНОВО. Заявка через асистента 24/7.'), r['lead']['comment']
+    first = A.turn({'message': 'Терміново потрібен екскаватор'}, today=TODAY, use_llm=False)
+    assert first['reply'].startswith('Позначаю заявку як термінову.'), first['reply']
+    calm = talk(['потрібен екскаватор', 'Полтава', 'завтра', '0675551122', 'Іван'])
+    assert not calm['lead']['comment'].startswith('ТЕРМІНОВО')                        # контроль
+
+
+def test_human_request_gives_the_dispatcher_number_and_greeting_is_answered():
+    r = A.turn({'message': 'можна з живою людиною?'}, today=TODAY, use_llm=False)
+    assert '067 555 03 17' in r['reply'], r['reply']
+    g = A.turn({'message': 'Добрий день'}, today=TODAY, use_llm=False)
+    assert g['reply'].startswith('Добрий день!') and A.policy_ok(g['reply']), g['reply']
+
+
+def test_default_model_is_the_owner_choice():
+    assert A.MODEL == 'claude-sonnet-5-5' or A.os.environ.get('ASSIST_MODEL')
