@@ -990,10 +990,8 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .nav__bar{display:none}
 .track__belt{position:absolute;inset:1px 0;overflow:hidden}
 .track__shoes,.track__gold{position:absolute;top:0;bottom:0;left:-16px;right:-16px;transform:translateX(var(--tx,0px));will-change:transform;
-  background:repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 12px,#040A16 12px 12.6px,var(--pin) 12.6px 14.2px,#040A16 14.2px 16px),
-    linear-gradient(180deg,rgba(255,255,255,0) 44%,rgba(255,255,255,.22) 50%,rgba(255,255,255,0) 56%),
-    linear-gradient(180deg,var(--s1) 0,var(--s2) 38%,var(--s3) 62%,var(--s4) 100%)}
-.track__shoes::before,.track__gold::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 3.5px 30%,var(--bolt) 0 .8px,rgba(0,0,0,0) 1.1px),radial-gradient(circle at 8.5px 70%,var(--bolt) 0 .8px,rgba(0,0,0,0) 1.1px);background-size:16px 100%}
+  background:url(../media/track/shoe-steel.svg?v=3b30df9c07fd) 0 0/16px 100% repeat-x}
+.track__gold{background-image:url(../media/track/shoe-gold.svg?v=2be923120d11)}
 /* змаз на кидку */
 .track__shoes::after,.track__gold::after{content:"";position:absolute;inset:0;opacity:var(--smear,0);
   background:linear-gradient(180deg,rgba(0,0,0,0) 26%,color-mix(in srgb,var(--bolt) 22%,transparent) 30%,rgba(0,0,0,0) 34%,rgba(0,0,0,0) 66%,color-mix(in srgb,var(--bolt) 22%,transparent) 70%,rgba(0,0,0,0) 74%),
@@ -1848,3 +1846,9 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head .eyebrow::after{display:inline;content:"арк. " counter(sec,decimal-leading-zero) / "";width:auto;height:auto;background:none;margin-left:6px;padding-left:12px;border-left:1px solid rgba(150,180,255,.3);color:var(--r-accent-hi);letter-spacing:.12em}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.s-act,.foot)::before{content:"";height:6px;background:repeating-linear-gradient(-45deg,rgba(64,140,255,.5) 0 6px,transparent 0 12px);-webkit-mask:linear-gradient(90deg,transparent,#000 25% 75%,transparent);mask:linear-gradient(90deg,transparent,#000 25% 75%,transparent)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .foot .foot__phone.num{font-size:clamp(34px,7.2vw,108px)}
+/*§К12*/
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile){background:linear-gradient(180deg,rgba(214,227,255,.5),rgba(214,227,255,0) 14%,rgba(60,120,240,0) 86%,rgba(60,120,240,.42)),linear-gradient(140deg,var(--fr-a) 0%,var(--fr-b) 26%,var(--fr-b) 70%,var(--fr-c) 100%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .chip:not([aria-pressed=true]){background:linear-gradient(180deg,rgba(120,170,255,.2),rgba(120,170,255,.05));box-shadow:inset 0 0 0 1px rgba(120,142,214,.7),inset 0 1px 0 rgba(214,228,255,.28)}
+@media (pointer:fine){:is(:root[data-theme="sky"],:root:not([data-theme])) .chip:not([aria-pressed=true]):hover{background:linear-gradient(180deg,rgba(120,170,255,.26),rgba(120,170,255,.08));box-shadow:inset 0 0 0 1px rgba(150,190,255,.95),inset 0 1px 0 rgba(214,228,255,.4)}}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__cat,.job__n,.tile__group),:is(:root[data-theme="sky"],:root:not([data-theme])) .chip[aria-pressed=true]{box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(6,16,72,.5)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__pass{box-shadow:inset 0 0 0 1px rgba(120,142,214,.7),inset 0 1px 0 rgba(214,228,255,.3)}
