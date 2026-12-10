@@ -22,7 +22,7 @@ import hashlib
 import re
 import sys
 from pathlib import Path
-from math import cos, sin, pi, radians
+from math import cos, sin, radians
 
 N = 9                     # 144 / PITCH(16)
 C = 50                    # центр у viewBox 0 0 100 100
