@@ -350,7 +350,7 @@
      чорне тіло, дзеркальний відблиск, райдужна плівка по краю. Лише поки ланцюг котиться; rAF спить без крапель. */
   const oil = $('#trackOil'), oilCtx = oil && oil.getContext ? oil.getContext('2d') : null, drops = [];
   let oilRaf = 0, oilLastY = 0, oilW = 0, oilH = 0, oilDpr = 1, oilAcc = 0;
-  /** @param {number} [w] @param {number} [h] — прочитані в measure до запису */
+  /** @param {number} [w] @param {number} [h] */   // прочитані в measure до запису
   function oilSize(w, h) {
     if (!oilCtx) return;
     oilDpr = Math.min(2, devicePixelRatio || 1); oilW = w ?? oil.clientWidth; oilH = h ?? oil.clientHeight;
