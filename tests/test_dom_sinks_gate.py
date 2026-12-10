@@ -1,22 +1,14 @@
 """Інвентар DOM-стоків (tools/dom_sinks.py) ловить і навігацію, і URL-атрибути з літеральним ім'ям (аудит 10.12).
 
 Умови спростування: підкинуті у web/js рядки setAttribute('href', x), el.poster = x, location.href = x, window.open(x),
-new DOMParser() проходять інвентар непоміченими; або справжній інвентар не збігається з config/dom-sinks.json.
+new DOMParser() проходять інвентар непоміченими. (Актуальність config/dom-sinks.json перевіряє сам CI: tools/dom_sinks.py.)
 """
-import json
 import shutil
-import subprocess
-import sys
 from pathlib import Path
 
 import tools.dom_sinks as ds
 
 ROOT = Path(__file__).resolve().parent.parent
-
-
-def test_inventory_is_current():
-    r = subprocess.run([sys.executable, 'tools/dom_sinks.py'], cwd=ROOT, capture_output=True, text=True)
-    assert r.returncode == 0 and json.loads(r.stdout)['status'] == 'PASS', r.stdout
 
 
 def test_new_url_and_navigation_sinks_are_caught(tmp_path):
