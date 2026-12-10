@@ -96,11 +96,11 @@ FLING = """async () => {
   const t = document.getElementById('track'), tx = () => parseFloat(t.style.getPropertyValue('--tx') || '0'),
         sm = () => parseFloat(t.style.getPropertyValue('--smear') || '0'), frame = () => new Promise(r => requestAnimationFrame(r));
   await frame(); await frame();
-  let last = tx(), steps = [], smear = 0;
+  let last = tx(), steps = [], smear = 0; const P = window.PBTPhysics.PHYS.pitch;
   scrollTo({top: scrollY + 6000, behavior: 'instant'});                    // кидок: 6000 px за кадр
-  for (let i = 0; i < 90; i++) { await frame(); const x = tx(); steps.push(((x - last + 24) % 16) - 8); last = x; smear = Math.max(smear, sm()); }
+  for (let i = 0; i < 90; i++) { await frame(); const x = tx(); steps.push(((x - last + 1.5 * P) % P) - P / 2); last = x; smear = Math.max(smear, sm()); }
   for (let i = 0; i < 200 && t.style.getPropertyValue('--smear') !== '0'; i++) await frame();
-  return {maxStep: Math.max(...steps.map(Math.abs)), smear, rest: sm()}; }"""
+  return {maxStep: Math.max(...steps.map(Math.abs)), smear, rest: sm(), pitch: P}; }"""
 
 
 def test_fling_never_strobes_the_chain(page_factory):
@@ -110,7 +110,7 @@ def test_fling_never_strobes_the_chain(page_factory):
     pg.evaluate("scrollTo(0, 2000)")
     pg.wait_for_timeout(1200)
     r = pg.evaluate(FLING)
-    assert r['maxStep'] < 4, r
+    assert r['maxStep'] < r['pitch'] / 4, r
     assert r['smear'] > .5, r
     assert r['rest'] == 0, r
 

@@ -62,7 +62,7 @@ test('falling speed is capped (viscous drag), life is bounded in wall time', () 
 });
 
 /* ── аліасинг текстури траків (аудит п.47) ──
-   Стрічка їде 0,55 × прокрутки, крок траків 16 px. Без насичення: > 873 px/с @60 Гц візерунок за кадр зсувається
+   Стрічка їде 0,55 × прокрутки, крок траків — PHYS.pitch (10 px з 10.12). Без насичення: > 873 px/с @60 Гц візерунок за кадр зсувається
    більше ніж на пів кроку — ланцюг стоїть або їде назад. Інваріант: за будь-якої швидкості прокрутки 0…10 000 px/с
    і частоти 30/60/120/144 Гц видимий крок за кадр < p/4 і того ж знака; де справжній крок ≥ p/2 — різкий шар
    переважно змазаний (smear ≥ 0,75). */
@@ -84,7 +84,8 @@ test('texture step per frame stays below p/4, never reverses, smears where it wo
 });
 
 test('slow scroll is untouched: texture follows the belt within 2 %, no smear', () => {
-  for (const raw of [.05, .3, .8, 1, 1.4]) {                              // до ≈ 150 px/с прокрутки @60 Гц
+  const q = PHYS.pitch / 4;                                               // межа відносна до кроку траку (p/4 — поріг стробування)
+  for (const raw of [.0125, .075, .2, .25, .35].map(f => f * q)) {        // до ≈ 0,35·p/4 за кадр (при p = 16 — 1,4 px, ≈ 150 px/с @60 Гц)
     const { step, smear } = texStep(raw);
     assert.ok(Math.abs(step - raw) <= .02 * raw + 1e-12, `${raw}: ${step}`);
     assert.equal(smear, 0);

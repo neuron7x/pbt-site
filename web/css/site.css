@@ -990,8 +990,8 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .nav__bar{display:none}
 .track__belt{position:absolute;inset:1px 0;overflow:hidden}
 .track__shoes,.track__gold{position:absolute;top:0;bottom:0;left:-16px;right:-16px;transform:translateX(var(--tx,0px));will-change:transform;
-  background:url(../media/track/shoe-steel.svg?v=3b30df9c07fd) 0 0/16px 100% repeat-x}
-.track__gold{background-image:url(../media/track/shoe-gold.svg?v=2be923120d11)}
+  background:url(../media/track/shoe-steel.svg?v=fec2a4f91cf6) 0 0/10px 100% repeat-x}
+.track__gold{background-image:url(../media/track/shoe-gold.svg?v=920a5da78bb6)}
 /* змаз на кидку */
 .track__shoes::after,.track__gold::after{content:"";position:absolute;inset:0;opacity:var(--smear,0);
   background:linear-gradient(180deg,rgba(0,0,0,0) 26%,color-mix(in srgb,var(--bolt) 22%,transparent) 30%,rgba(0,0,0,0) 34%,rgba(0,0,0,0) 66%,color-mix(in srgb,var(--bolt) 22%,transparent) 70%,rgba(0,0,0,0) 74%),
