@@ -71,7 +71,7 @@ only light: «light» не вимикає Auto Dark Android Chrome / Samsung Int
 
 маршрути доставки: вибір області → відстань і ціна подачі
 
-## §12
+## §12 (лишився й у CSS: якір tests/test_steel_a11y.py)
 
 Перед правилом: `:is(:root[data-theme="sky"],:root:not([data-theme])){`
 
