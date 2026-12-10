@@ -103,6 +103,9 @@ def test_caddyfile_renders_domain_and_duplicates_no_application_header():
     for name in names:
         assert not re.search(rf'header(_down)?\s+[+]?{re.escape(name)}\b', body, re.I), name
     assert re.search(r'^\s*header -Server$', body, re.M) and 'header_down -Server' in body
+    # аудит 10.12 (M3): відповіді самого Caddy (502/504/413) теж із базовими заголовками — лише «?», без перезапису застосунку
+    for name in ('X-Content-Type-Options', 'X-Frame-Options', 'Referrer-Policy', 'Content-Security-Policy'):
+        assert re.search(rf'^\s*header \?{name} ', body, re.M), name
     assert re.search(r'^\s*reverse_proxy 127\.0\.0\.1:4180 \{$', body, re.M)
     assert 'PORT=4180' in (ROOT / 'config/env.template').read_text(encoding='utf-8')
     assert re.search(r'^\s*protocols tls1\.2 tls1\.3$', body, re.M)
