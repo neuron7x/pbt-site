@@ -1006,19 +1006,8 @@ html:has(#passport[open]){overflow:hidden}
 .track__gold{--s1:#E4EAF0;--s2:#9AA5B1;--s3:#4E5864;--s4:#AEB8C3;--pin:#FDC501;clip-path:inset(0 calc((1 - var(--tp,0)) * (100% - 32px) + 16px + var(--tx,0px)) 0 0)}
 .track__belt::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,#FDC501 calc(var(--tp,0) * 100%),rgba(0,0,0,0) 0)}
 /* Зірочка: tools/sprocket.py, обертається лише .rot */
-.track__sprocket{position:absolute;top:-1px;left:calc(var(--tp,0) * 100%);width:30px;height:30px;margin-left:-15px;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7)) drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+.track__sprocket{position:absolute;top:-1px;left:calc(var(--tp,0) * 100%);width:34px;height:34px;margin-left:-17px;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7)) drop-shadow(0 4px 6px rgba(0,0,0,.35))}
 .track__sprocket .rot{transform:rotate(var(--rot,0deg));transform-box:view-box;transform-origin:50% 50%}
-.spr-teeth{fill:#586068;stroke:#05070B;stroke-width:1px;stroke-linejoin:miter}
-.spr-tips{fill:none;stroke:#E4E8EB;stroke-width:1.2px}
-.spr-wear{fill:none;stroke:#C3CAD0;stroke-opacity:.85;stroke-width:2.6;stroke-linejoin:round}
-.spr-rim,.spr-web,.spr-hub{stroke:#0B0F13;stroke-width:.8px}
-.spr-cap{stroke:#2A1C0C;stroke-width:.6px}
-.spr-lathe{fill:none;stroke:#000000;stroke-opacity:.38;stroke-width:.7}
-.spr-spec{fill:none;stroke:#FFFFFF;stroke-opacity:.5;stroke-width:1.6;stroke-linecap:round}
-.spr-nip{fill:#D9B266;stroke:#3A2810;stroke-width:.5}
-.spr-joint{fill:none;stroke:#07090C;stroke-width:.7px}
-.spr-bolt{fill:#9AA3AC;stroke:#0B0F13;stroke-width:.4}
-.spr-socket{fill:#161B21}
 .track__oil{position:absolute;left:0;top:100%;width:100%;height:120px;pointer-events:none}
 .track__stops{position:absolute;inset:0;margin:0;padding:0;list-style:none}
 .track__stops li{position:absolute;top:0;bottom:0;width:0}

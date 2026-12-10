@@ -37,7 +37,7 @@ clock = (WEB / 'js' / 'clock.js').read_text(encoding='utf-8')
 site = (WEB / 'js' / 'site.js').read_text(encoding='utf-8')
 cine = (WEB / 'js' / 'cine.js').read_text(encoding='utf-8')
 CINE_IDS = re.findall(r'"id": "([a-z]+)"', cine)
-html = re.sub(r'((?:src|href|poster)=")(media/[^"?]+\.(?:webp|png))(?:\?v=[0-9a-f]+)?(")', lambda m: m.group(1) + data_uri(m.group(2)) + m.group(3), html)
+html = re.sub(r'((?:src|href|poster)=")(media/[^"?]+\.(?:webp|png|svg))(?:\?v=[0-9a-f]+)?(")', lambda m: m.group(1) + data_uri(m.group(2)) + m.group(3), html)
 html = re.sub(r' srcset="[^"]*"', '', html)
 html = re.sub(r'<link rel="preload"[^>]*>\n?', '', html)
 

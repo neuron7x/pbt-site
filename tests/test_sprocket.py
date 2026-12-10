@@ -1,4 +1,4 @@
-"""Зірочка гусениці (tools/sprocket.py): кінематика, відтворюваність, нерухоме світло, видимість."""
+"""Зірочка гусениці (tools/sprocket.py): кінематика, відтворюваність, нерухоме світло, видимість, шари-зображення."""
 import math
 import re
 from pathlib import Path
@@ -19,6 +19,20 @@ def test_markup_is_exactly_the_generator_output():
     html = (ROOT / 'web/index.html').read_text(encoding='utf-8')
     block = re.search(r'<!-- sprocket:begin[^>]*-->(.*?)<!-- sprocket:end -->', html, re.S).group(1)
     assert block == sp.svg()
+    for name, content in sp.files().items():                # шари на диску — саме те, що пише генератор
+        assert (ROOT / 'web' / sp.DIR / name).read_text(encoding='utf-8') == content, name
+        assert sp.href(name, content) in block or name not in block, name
+
+
+def test_every_layer_is_served_as_svg_and_painted(page_factory):
+    """Каркас посилається на шари-зображення: кожен має віддаватися 200 як image/svg+xml, інакше зірочка зникне мовчки."""
+    page = page_factory(reduced=True)
+    got = page.evaluate("""(async () => {
+        const hrefs = [...new Set([...document.querySelectorAll('.track__sprocket image')].map(i => i.getAttribute('href')))];
+        return Promise.all(hrefs.map(async h => { const r = await fetch(h); return [h, r.status, r.headers.get('content-type')]; }));
+    })()""")
+    assert len(got) == len(sp.FILES), got
+    assert all(st == 200 and ct.startswith('image/svg+xml') for _, st, ct in got), got
 
 
 def test_only_teeth_rotate_light_and_round_parts_stay_still(page_factory):
@@ -27,7 +41,7 @@ def test_only_teeth_rotate_light_and_round_parts_stay_still(page_factory):
         document.getElementById('track').style.setProperty('--rot', '33deg');
         const sp = document.querySelector('.track__sprocket'), tr = e => getComputedStyle(e).transform;
         return { svg: tr(sp), rot: [...sp.querySelectorAll('.rot')].map(tr),
-                 still: [...sp.querySelectorAll('.spr-light, .spr-bev, .spr-ao, .spr-rim, .spr-web, .spr-hub, .spr-cap, .spr-nip')].map(tr) };
+                 still: [...sp.querySelectorAll('.spr-light, .spr-bev, .spr-body, .spr-hub')].map(tr) };
     })()""")
     assert got['svg'] == 'none' and got['rot'] and all(t != 'none' for t in got['rot']), got
     assert all(t == 'none' for t in got['still']), got
@@ -39,23 +53,15 @@ def test_sprocket_is_whole_inside_the_viewport_at_the_top(page_factory):
     assert box[0] >= 0 and box[1] >= 28, box
 
 
-def test_sprocket_is_steel_with_bronze_hub_and_no_blue(page_factory):
+def test_sprocket_is_steel_with_bronze_hub_and_no_blue():
     """Рішення власника 09.12.2026: без синього світіння; увечері того ж дня — «сталева, бронзова, реалістична».
-    Кожен колір зірочки (заливки, обведення, зупинки градієнтів, тінь) — або сіра сталь (хрома OKLab < 0,03),
-    або тепла бронза/латунь (хрома ≥ 0,03, тон 55…100°). Синій сектор (215…295°) — ніде. Бронза справді присутня."""
-    page = page_factory(reduced=True)
-    colours = page.evaluate("""(() => {
-        const sp = document.querySelector('.track__sprocket'), out = [];
-        for (const el of [sp, ...sp.querySelectorAll('*')]) {
-            const s = getComputedStyle(el);
-            for (const v of [s.fill, s.stroke, s.stopColor, s.filter]) for (const m of (v || '').matchAll(/rgba?\\([^)]*\\)/g)) out.push(m[0]);
-        }
-        return out;
-    })()""")
-    assert len(colours) > 10, colours
+    Кожен колір зірочки (каркас у сторінці й усі шари-зображення) — або сіра сталь (хрома OKLab < 0,03), або тепла
+    бронза/латунь/золото гусениці (хрома ≥ 0,03, тон 55…100°). Синій сектор (215…295°) — ніде. Бронза справді присутня."""
+    colours = re.findall(r'#[0-9A-Fa-f]{6}\b', sp.svg() + ''.join(sp.files().values()))
+    assert len(colours) > 20, colours
 
     def chroma(c):
-        r, g, b = (float(x) for x in re.findall(r'[\d.]+', c)[:3])
+        r, g, b = (int(c[i:i + 2], 16) for i in (1, 3, 5))
         lin = lambda v: (v / 255) / 12.92 if v / 255 <= 0.04045 else ((v / 255 + 0.055) / 1.055) ** 2.4
         r, g, b = lin(r), lin(g), lin(b)
         l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
@@ -68,4 +74,5 @@ def test_sprocket_is_steel_with_bronze_hub_and_no_blue(page_factory):
     warm = [c for c in colours if chroma(c)[0] >= 0.03 and 55 <= chroma(c)[1] <= 100]
     other = [c for c in colours if chroma(c)[0] >= 0.03 and not 55 <= chroma(c)[1] <= 100]
     assert other == [], other
-    assert len(warm) >= 3, colours                       # кришка-бронза (3 зупинки) і латунна маслянка
+    assert len(set(warm)) >= 5, colours                  # кришка-бронза, побіжалість, латунна маслянка, рефлекс золота
+    assert chroma('#3A7BD5')[0] >= 0.03 and not 55 <= chroma('#3A7BD5')[1] <= 100   # контроль: синій справді впіймався б
