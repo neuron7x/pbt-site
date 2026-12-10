@@ -2,7 +2,8 @@
 
 Умови спростування: (1) фон будь-якої секції зник (недійсний градієнт — background-image: none); (2) кількість шарів
 фону секції не збігається з кількістю розмірів — тоді базовий градієнт тайлиться клітинкою 72 px («плед»);
-(3) шильд техніки темніший за тло секції під ним (картка має підніматися над тлом світлом, а не провалюватися);
+(3) тло секції не є переходом темне → світліше синє, сусідні секції стикуються різними тонами (шов) або світлий
+кант шильда губиться на найсвітлішій зупинці;
 (4) світіння краю секції росте з її висотою (на телефоні високий каталог заливався синім) — розмір не фіксований.
 """
 import re
@@ -41,16 +42,25 @@ def test_section_backgrounds_are_valid_untiled_and_edge_glow_is_fixed_size(page_
     assert bad['last'] != '100% 100%', bad['sizes']
 
 
-def test_machine_card_rises_above_the_section_floor(page_factory):
+def test_section_floor_is_a_dark_to_light_blue_transition_and_cards_stay_outlined(page_factory):
+    """Слово власника 10.12: тло — перехід від темного до світлішого синього, багатотоновий; відео й кадри не фарбуються (це стереже test_reference_palette, умова 4).
+    Зупинки базового градієнта монотонно світлішають, тон рухається в синьому секторі (індиго → лазур), а на
+    найсвітлішій білий текст тримає ≥ 7:1 і другорядний #C6CEE8 ≥ 4,5:1. Світлий кант шильда світліший за будь-яку
+    зупинку тла — контур картки читається на всьому переході."""
     page = page_factory(reduced=True)
-    page.locator('#tekhnika .unit').first.scroll_into_view_if_needed()
-    got = page.evaluate("""() => {
-      const card = getComputedStyle(document.querySelector('#tekhnika .unit'), '::before').backgroundImage;
-      const floor = getComputedStyle(document.getElementById('tekhnika')).getPropertyValue('--a-night');
-      return {card, floor};
-    }""")
-    rgb = lambda s: [tuple(int(v) for v in m) for m in re.findall(r'rgb\((\d+), (\d+), (\d+)\)', s)]
+    got = page.evaluate("""() => ({
+      floor: getComputedStyle(document.getElementById('tekhnika')).getPropertyValue('--a-night'),
+      rim: getComputedStyle(document.querySelector('#tekhnika .unit')).getPropertyValue('--fr-a').trim()})""")
     hexes = lambda s: [tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for h in re.findall(r'#([0-9A-Fa-f]{6})', s)]
-    card, floor = rgb(got['card']), hexes(got['floor'])
-    assert len(card) >= 3 and len(floor) >= 3, got
-    assert min(lum(c) for c in card) > max(lum(f) for f in floor), got   # (3) найтемніше картки світліше за найсвітліше тло
+    floor, rim = hexes(got['floor']), hexes(got['rim'])
+    assert len(floor) >= 4 and len(rim) == 1, got
+    ls = [lum(c) for c in floor]
+    assert ls == sorted(ls) and ls[-1] / ls[0] > 8, ls                   # темне → світле, справжній перехід
+    contrast = lambda a, b: (max(lum(a), lum(b)) + .05) / (min(lum(a), lum(b)) + .05)
+    assert contrast((255, 255, 255), floor[-1]) >= 7 and contrast((198, 206, 232), floor[-1]) >= 4.5, floor[-1]
+    assert lum(rim[0]) > max(ls), got
+    # хвиля без швів: сусідні секції йдуть у протилежних напрямках (172° ↔ 352°), тож світле сходиться зі світлим
+    seq = page.evaluate("""() => [...document.querySelectorAll('main > section')].map(s => s.matches('.on-light,.on-deep') ?
+      (getComputedStyle(s).getPropertyValue('--a-night').match(/(\\d+)deg/) || [])[1] : null)""")
+    pairs = [(a, b) for a, b in zip(seq, seq[1:]) if a and b]
+    assert len(pairs) >= 4 and all({a, b} == {'172', '352'} for a, b in pairs), seq
