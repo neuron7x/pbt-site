@@ -916,7 +916,7 @@ main section[id]{scroll-margin-top:88px}
 .unit__pass:hover{background:var(--gold);color:#0B1017}.unit__pass:hover::before{filter:brightness(0)}
 .unit__pass:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
-/* паспорт машини: аркуш креслення в діалозі */
+/* схема класу машини: аркуш у діалозі */
 .pass{width:min(1120px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:0;border:0;background:#0B1017;color:#ECECE7;box-shadow:0 40px 120px rgba(0,0,0,.6);overflow:auto;overscroll-behavior:contain}
 .pass::backdrop{background:rgba(3,5,9,.78);backdrop-filter:blur(6px)}
 .pass[open]{animation:pass-in .45s cubic-bezier(.2,.8,.2,1) both}
@@ -1435,7 +1435,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .reel i{background:#FFFFFF;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .reel i::after{border-left-color:var(--r-void)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .line:last-child,:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .line:last-child .w{color:var(--t-hero-line-accent)}
-/* док, паспорт, службове */
+/* док, схема, службове */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .dock__go{background-color:#FFFFFF;background-image:linear-gradient(180deg,var(--r-btn-top),var(--r-btn-bot));color:var(--r-void)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .dock a.dock__go:focus-visible{outline-color:var(--r-cobalt)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .dock__call::before{background:var(--r-accent-hi);border-radius:50%;box-shadow:0 0 0 3px rgba(100,141,255,.3),0 0 12px rgba(100,141,255,.8)}
@@ -1768,7 +1768,7 @@ html:has(#passport[open]){overflow:hidden}
 /* нейтральні підкладки на кадрах */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center::before{background:radial-gradient(ellipse closest-side,rgba(4,5,7,.82) 0%,rgba(4,5,7,.74) 64%,rgba(4,5,7,.4) 84%,transparent 100%)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__water .fill{background:linear-gradient(180deg,transparent,rgba(4,5,7,.94) clamp(44px,11vh,108px))}
-/* паспорт: зріз */
+/* схема: зріз */
 @media screen{:is(:root[data-theme="sky"],:root:not([data-theme])) .pass{border-radius:0;clip-path:polygon(var(--ch-l) 0,100% 0,100% calc(100% - var(--ch-l)),calc(100% - var(--ch-l)) 100%,0 100%,0 var(--ch-l));background:linear-gradient(135deg,transparent calc(50% - 1px),var(--v-edge) 0 calc(50% + 1px),transparent 0) 0 0/var(--ch-l) var(--ch-l) no-repeat local,linear-gradient(135deg,transparent calc(50% - 1px),var(--v-edge) 0 calc(50% + 1px),transparent 0) 100% 100%/var(--ch-l) var(--ch-l) no-repeat,var(--r-void)}}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.geo__pick span,.channels span){font-size:12px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.nav__phone,.brief__terms dd,.geo__base span,.calc__form .brief__flex span){font-size:13px}

@@ -71,3 +71,13 @@ def test_sheet_numbers_run_in_order(page_factory):
               inside: hs.every(h => m.contains(h) && !h.parentElement.closest('.sec-head'))}; }""")
     assert got['reset'] == 'sec 0' and got['inside'], got
     assert len(got['inc']) >= 7 and set(got['inc']) == {'sec 1'}, got
+
+
+def test_fleet_ui_promises_no_machine_passport():
+    """Рішення власника 10.12: паспорта машини на сайті немає. Кнопка картки й діалог — «Схема» класу
+    машини (контур класу, масштаб умовний); слово «паспорт» лишається тільки в «паспорті якості» матеріалів.
+    Спростування: «паспорт» у розмітці сторінки чи в тексті, який будує site.js, поза «паспортом якості»."""
+    for rel in ('web/index.html', 'web/js/site.js'):
+        text = (ROOT / rel).read_text(encoding='utf-8')
+        left = [m.group(0) for m in re.finditer(r'[Пп]аспорт\w*(?! якості)', text)]
+        assert not left, (rel, left)
