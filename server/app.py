@@ -25,6 +25,23 @@ else:
     _domain = module_from_spec(_domain_spec)
     _domain_spec.loader.exec_module(_domain)
 
+# Асистент заявок 24/7 (server/assistant.py): та сама схема завантаження, що й домен. Каталог — web/js/data.js; без нього
+# асистент вимкнений (503), а сайт і форма працюють як раніше.
+if __package__:
+    from . import assistant as _assist
+else:
+    _assist_spec = spec_from_file_location('_pbt_assistant', ROOT / 'server' / 'assistant.py')
+    if _assist_spec is None or _assist_spec.loader is None:
+        raise ImportError('Cannot load the installed assistant')
+    _assist = module_from_spec(_assist_spec)
+    _assist_spec.loader.exec_module(_assist)
+try:
+    _assist.bind(_domain, _assist.load_catalog(ROOT / 'web' / 'js' / 'data.js'))
+    ASSIST_READY = True
+except (OSError, ValueError):
+    ASSIST_READY = False
+ASSIST_MAX_BODY = 24 * 1024     # історія до 20 реплік по ≤ 800 символів кирилицею
+
 CTRL = _domain.CTRL
 KYIV = _domain.KYIV
 METHODS = _domain.METHODS
@@ -1095,7 +1112,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def allowed_methods(self):
         p = self.path.split('?')[0]
-        return 'POST' if p == '/api/lead' else 'GET, HEAD'
+        return 'POST' if p in ('/api/lead', '/api/assist') else 'GET, HEAD'
 
     def method_not_allowed(self):
         """RFC 9110 §15.5.6: метод відомий серверу, але не для цього ресурсу — 405 з Allow (раніше 501 або HTML-404).
@@ -1106,7 +1123,7 @@ class Handler(SimpleHTTPRequestHandler):
     do_PUT = do_DELETE = do_PATCH = do_OPTIONS = method_not_allowed
 
     def do_GET(self):
-        if self.path.split('?')[0] == '/api/lead':
+        if self.path.split('?')[0] in ('/api/lead', '/api/assist'):
             return self.method_not_allowed()
         if self.path.split('?')[0] == '/api/config':
             return self.send_json(200, public_config())
@@ -1117,7 +1134,7 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_HEAD(self):
-        if self.path.split('?')[0] == '/api/lead':
+        if self.path.split('?')[0] in ('/api/lead', '/api/assist'):
             return self.method_not_allowed()
         if self.path.split('?')[0] in ('/api/config', '/api/health'):
             return self.do_GET()
@@ -1159,7 +1176,60 @@ class Handler(SimpleHTTPRequestHandler):
         own = {f'http://{host}', f'https://{host}'}
         return origin in own or origin in allowed
 
+    def assist(self):
+        """POST /api/assist — один хід асистента. Стан розмови тримає браузер; сервер нічого не зберігає й заявку не
+        створює (її надсилає браузер у /api/lead після «Надіслати»). Ті самі бар'єри, що й у заявки: власне походження,
+        JSON, однозначне кадрування, межа тіла, абсолютний час читання, квота 'any' на IP."""
+        ip = self.client_ip()
+        if not self.origin_ok():
+            return self.send_json(403, {'ok': False, 'error': 'origin'})
+        if self.headers.get('Content-Type') is None or self.headers.get_content_type() != 'application/json':
+            return self.send_json(415, {'ok': False, 'error': 'content_type'})
+        lengths = self.headers.get_all('Content-Length') or []
+        if self.headers.get('Transfer-Encoding') is not None or len(lengths) > 1 or (
+                lengths and not re.fullmatch(r'[0-9]{1,10}', lengths[0].strip())):
+            self.close_connection = True
+            return self.send_json(400, {'ok': False, 'error': 'framing'})
+        n = int(lengths[0]) if lengths else 0
+        if n <= 0 or n > ASSIST_MAX_BODY:
+            return self.send_json(413, {'ok': False, 'error': 'size'})
+        if not ASSIST_READY:
+            return self.send_json(503, {'ok': False, 'error': 'assistant'})
+        if not rate_ok(ip, 'any'):
+            return self.rate_limited(ip)
+        self._body_deadline = time.monotonic() + self.body_timeout
+        try:
+            raw = self.rfile.read(n)
+        except TimeoutError:
+            self.close_connection = True
+            return self.send_json(408, {'ok': False, 'error': 'request_timeout'})
+        except Exception:  # noqa: BLE001
+            self.close_connection = True
+            return self.send_json(400, {'ok': False, 'error': 'json'})
+        finally:
+            self._body_deadline = None
+            try:
+                self.connection.settimeout(self.timeout)
+            except OSError:
+                pass
+        if len(raw) != n:
+            self.close_connection = True
+            return self.send_json(400, {'ok': False, 'error': 'json'})
+        try:
+            req = json.loads(raw.decode('utf-8'))
+            if not isinstance(req, dict) or not isinstance(req.get('message'), str) or not req['message'].strip():
+                raise ValueError('message')
+            out = _assist.turn(req)
+        except (UnicodeDecodeError, ValueError, TypeError, AttributeError):
+            return self.send_json(400, {'ok': False, 'error': 'json'})
+        except Exception as e:  # noqa: BLE001 — запобіжник: жоден вхід не валить обробник
+            log.error('assist crashed ip_hash=%s err=%s', _ip_hash(ip), type(e).__name__)
+            return self.send_json(500, {'ok': False, 'error': 'assistant'})
+        return self.send_json(200, {'ok': True, **out})
+
     def do_POST(self):
+        if self.path.split('?')[0] == '/api/assist':
+            return self.assist()
         if self.path.split('?')[0] != '/api/lead':
             return self.send_json(404, {'ok': False, 'error': 'not_found'})
         ip = self.client_ip()

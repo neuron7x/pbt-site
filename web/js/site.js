@@ -567,7 +567,7 @@
   /* W3C Trusted Types: CSP require-trusted-types-for 'script' забороняє рядки в синках скриптів; єдиний дозволений URL —
      модуль креслень того ж походження. Браузер без Trusted Types отримує той самий рядок. */
   const ttPolicy = window.trustedTypes && window.trustedTypes.createPolicy
-    ? window.trustedTypes.createPolicy('pbt', { createScriptURL: u => { if (u !== 'js/blueprint.js') throw new TypeError('script URL'); return u; } }) : null;
+    ? window.trustedTypes.createPolicy('pbt', { createScriptURL: u => { if (u !== 'js/blueprint.js' && u !== 'js/assistant.js') throw new TypeError('script URL'); return u; } }) : null;
   let bpLoad = /** @type {Promise<any>|null} */ (null);
   const loadBP = () => window.PBTBlueprint ? Promise.resolve(window.PBTBlueprint) : (bpLoad = bpLoad || new Promise((ok, fail) => {
     const s = document.createElement('script'); s.src = /** @type {any} */ (ttPolicy ? ttPolicy.createScriptURL('js/blueprint.js') : 'js/blueprint.js');
@@ -631,6 +631,19 @@
       else if (e.target.closest('#passPrint')) window.print();
     });
   }
+
+  /* ───── АСИСТЕНТ 24/7: модуль і стилі — лише на намір, поза critical-бюджетом ───── */
+  let aiLoad = /** @type {Promise<any>|null} */ (null);
+  document.addEventListener('click', e => {
+    const b = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-assist]')); if (!b) return;
+    aiLoad = aiLoad || new Promise((ok, fail) => {
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/assistant.css'; document.head.appendChild(l);
+      const s = document.createElement('script'); s.src = /** @type {any} */ (ttPolicy ? ttPolicy.createScriptURL('js/assistant.js') : 'js/assistant.js');
+      s.onload = () => window.PBTAssist ? ok(window.PBTAssist) : fail(); s.onerror = () => { aiLoad = null; s.remove(); fail(); };
+      document.head.appendChild(s);
+    });
+    aiLoad.then(A => A.open(b), () => { location.href = 'tel:+380675550317'; });
+  });
 
   /* ───── РОБОТИ: відео на картках ───── */
   function renderJobs() {

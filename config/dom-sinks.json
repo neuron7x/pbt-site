@@ -1,19 +1,34 @@
 {
  "schema": "pbt-dom-sinks-v1",
  "sinks": {
+  "071669d8bc3a23b0df18c2c6": {
+   "file": "site.js",
+   "line": 641,
+   "sink": ".src ="
+  },
+  "097c4005302bc3abe544361a": {
+   "file": "assistant.js",
+   "line": 17,
+   "sink": "srcdoc"
+  },
+  "182ba002a621833cf361d535": {
+   "file": "assistant.js",
+   "line": 18,
+   "sink": ".setAttribute("
+  },
   "1e2ff5bd7c57bce70a9ae963": {
    "file": "site.js",
-   "line": 1352,
+   "line": 1361,
    "sink": ".poster ="
   },
   "36066084db06d1d62f1c5122": {
    "file": "site.js",
-   "line": 923,
+   "line": 932,
    "sink": ".href ="
   },
   "370f003016dab63345e7d680": {
    "file": "site.js",
-   "line": 908,
+   "line": 916,
    "sink": ".href ="
   },
   "4859db1ff2156849f5dfb286": {
@@ -23,7 +38,7 @@
   },
   "52a2d08bde0aa36488ade5bd": {
    "file": "site.js",
-   "line": 1325,
+   "line": 1334,
    "sink": ".src ="
   },
   "6092052d4fe0b73ff44acba4": {
@@ -36,29 +51,39 @@
    "line": 29,
    "sink": ".srcset ="
   },
+  "6bd81de8aecb637dd4a0fe9c": {
+   "file": "site.js",
+   "line": 640,
+   "sink": ".href ="
+  },
   "7bbc20ce1e4a7363a1bbd501": {
    "file": "site.js",
-   "line": 1326,
+   "line": 1335,
    "sink": ".src ="
   },
   "8174cdfe3f6058c047189315": {
    "file": "site.js",
-   "line": 577,
+   "line": 573,
    "sink": ".src ="
   },
   "86af0d43de463c0c0f466a6a": {
    "file": "site.js",
-   "line": 905,
+   "line": 913,
    "sink": ".href ="
   },
   "a4c1ac2385e7246c283017b4": {
    "file": "site.js",
-   "line": 918,
+   "line": 926,
    "sink": ".href ="
+  },
+  "a4dc2295771c923e7c6636ee": {
+   "file": "site.js",
+   "line": 645,
+   "sink": "location.href ="
   },
   "b02c8d26665d74e58c10fc25": {
    "file": "site.js",
-   "line": 420,
+   "line": 416,
    "sink": ".href ="
   },
   "b11678a66a786e603381d7bd": {
@@ -73,7 +98,7 @@
   },
   "c8d126937f634c989e231ff2": {
    "file": "site.js",
-   "line": 1425,
+   "line": 1434,
    "sink": ".src ="
   },
   "e192185711b5cd8f3ea86483": {
@@ -93,7 +118,7 @@
   },
   "ef975486f92dc94e0dd5dfbd": {
    "file": "site.js",
-   "line": 1320,
+   "line": 1329,
    "sink": ".poster ="
   }
  }

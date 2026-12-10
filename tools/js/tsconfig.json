@@ -18,6 +18,7 @@
     "globals.d.ts",
     "../../web/js/quote.js",
     "../../web/js/blueprint.js",
+    "../../web/js/assistant.js",
     "../../web/js/dom.js",
     "../../web/js/physics.js",
     "../../web/js/clock.js",

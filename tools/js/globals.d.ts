@@ -5,6 +5,7 @@ interface Window {
   PBT_BUNDLE?: boolean;
   PBTQuote?: any;
   PBTBlueprint?: any;
+  PBTAssist?: any;
   PBTDom: any;
   PBTPhysics: any;
   PBTClock: any;
