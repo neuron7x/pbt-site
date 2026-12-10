@@ -61,7 +61,7 @@ print(json.dumps({'attempted_distinct_identities': 25000,
 
 
 def test_bounded_overflow_recovers_only_after_the_whole_quota_window(tmp_path):
-    """No lost history at saturation; identity capacity recovers after expiry."""
+    """No lost history at saturation; a new identity folds into its network quota; capacity recovers after expiry."""
     script = r'''
 import importlib.util
 from pathlib import Path
@@ -75,12 +75,13 @@ assert app.rate_ok('a', 'any')
 assert app.rate_ok('a', 'lead_day')
 assert app.rate_ok('b', 'any')
 assert app.rate_ok('c', 'any')
-assert not app.rate_ok('d', 'any')  # 1 hot + 2 overflow identities
-assert len(app._active_ips) == 1 and len(app._overflow) == 2
+assert app.rate_ok('d', 'any')  # 1 hot + 2 overflow are full: d folds into its network quota, not a refusal (audit 10.12 H2)
+assert 'agg:d' in app._agg and len(app._active_ips) == 1 and len(app._overflow) == 2
 assert not app.rate_ok('a', 'lead_day')
 clock[0] += 601
-assert app.rate_ok('d', 'any')  # b/c expired, but a's daily limit did not
-assert not app.rate_ok('a', 'lead_day')
+assert app.rate_ok('e', 'any') and 'e' in app._active_ips  # b/c expired: a new client gets its own identity again
+assert 'agg:d' not in app._agg  # the aggregate expired with its window
+assert not app.rate_ok('a', 'lead_day')  # but a's daily limit did not
 clock[0] += 86400
 assert app.rate_ok('a', 'lead_day')
 assert len(app._active_ips) <= app.RATE_IP_CAP
@@ -109,12 +110,13 @@ assert app.rate_ok('a', 'any')
 assert app.rate_ok('a', 'lead_day')
 assert app.rate_ok('b', 'any')
 wall[0] += 86401
-assert not app.rate_ok('c', 'any'), 'forward wall-clock step prematurely freed capacity'
+assert app.rate_ok('c', 'any') and 'agg:c' in app._agg and 'c' not in app._active_ips, \
+    'forward wall-clock step prematurely freed capacity'   # повні яруси: c — у мережевій квоті, не власна ідентичність
 assert not app.rate_ok('a', 'lead_day'), 'forward wall-clock step reset quota'
 wall[0] -= 86401
 assert not app.rate_ok('a', 'lead_day'), 'backward wall-clock step reset quota'
 elapsed[0] += 86400
-assert app.rate_ok('c', 'any'), 'elapsed quota window did not expire'
+assert app.rate_ok('c', 'any') and 'c' in app._active_ips, 'elapsed quota window did not expire'
 assert app.rate_ok('a', 'lead_day'), 'elapsed daily quota did not expire'
 '''
     env = {**os.environ, 'LEAD_DB': str(tmp_path / 'wall-clock.db'),

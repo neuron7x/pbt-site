@@ -244,18 +244,24 @@ def test_quota_survives_identity_rotation_past_the_cache_capacity(srv):
     assert s.rows('SELECT count(*) FROM leads') == [(3,)]
 
 
-def test_identity_storage_saturation_rejects_new_clients_without_forgetting_old_quotas(srv):
+def test_identity_storage_saturation_folds_new_clients_into_network_quota_without_forgetting_old_quotas(srv):
+    """Аудит 10.12 (H2): повні яруси більше не відмовляють усім новим — нова ідентичність отримує агрегатну квоту своєї
+    мережі (/24 IPv4, /48 IPv6). Ротація адрес однієї мережі ділить одну квоту; інша мережа — власну; старі квоти живі."""
     s = srv(TRUST_PROXY='1', RATE_IP_CAP='2', RATE_OVERFLOW_CAP='2', RATE_ANY_10MIN='100',
             RATE_LEAD_10MIN='1', RATE_LEAD_DAY='1')
     for i in range(4):
         assert _lead(s, f'k-saturated-{i:04d}', xff=f'198.51.100.{i + 1}')[0] == 201
-    assert _lead(s, 'k-saturated-new1', xff='192.0.2.1')[0] == 429
+    assert _lead(s, 'k-saturated-new1', xff='192.0.2.1')[0] == 201                  # новий клієнт не відкинутий
+    assert _lead(s, 'k-saturated-new2', xff='192.0.2.77')[0] == 429                 # та сама /24 — та сама квота
+    assert _lead(s, 'k-saturated-v6a1', xff='2001:db8:aa:1::1')[0] == 201
+    assert _lead(s, 'k-saturated-v6a2', xff='2001:db8:aa:ffff::1')[0] == 429        # інша /64 тієї ж /48 — спільна
+    assert _lead(s, 'k-saturated-v6b1', xff='2001:db8:bb:1::1')[0] == 201           # інша /48 — власна
     for i in range(4):
         assert _lead(s, f'k-saturated-retry-{i:04d}', xff=f'198.51.100.{i + 1}')[0] == 429
     # Existing idempotent requests still work when their lead quota is full.
     code, body = _lead(s, 'k-saturated-0000', xff='198.51.100.1')
     assert code == 201 and body['replayed'] is True
-    assert s.rows('SELECT count(*) FROM leads') == [(4,)]
+    assert s.rows('SELECT count(*) FROM leads') == [(7,)]
 
 
 def test_ipv6_addresses_of_one_slash64_share_one_quota(srv):

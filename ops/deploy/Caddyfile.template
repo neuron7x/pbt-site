@@ -4,7 +4,9 @@
 #
 # Header ownership (no duplicates): server/app.py sets CSP, X-Content-Type-Options, Referrer-Policy,
 # X-Frame-Options, Permissions-Policy, COOP, CORP and HSTS (HSTS only for X-Forwarded-Proto: https from
-# loopback with TRUST_PROXY=1). Caddy sets none of them; it only removes the Server banner.
+# loopback with TRUST_PROXY=1). Caddy never overrides them; it removes the Server banner and, only for responses
+# Caddy generates itself (502/504 while the app restarts, 413 from request_body), fills the missing ones with "?"
+# (set-if-absent) — audit 10.12, M3.
 # TLS: Mozilla Server Side TLS "intermediate" — TLS 1.2 + 1.3, ECDHE AEAD suites (Go has no DHE suites).
 # Certificates: Caddy automatic ACME (HTTP-01/TLS-ALPN-01 need ports 80 and 443 reachable), OCSP stapling.
 # Access log is off: a client IP log is personal data and needs the owner's retention decision (B7).
@@ -18,6 +20,10 @@
 		max_size 64KB
 	}
 	header -Server
+	header ?X-Content-Type-Options nosniff
+	header ?X-Frame-Options DENY
+	header ?Referrer-Policy strict-origin-when-cross-origin
+	header ?Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
 	reverse_proxy 127.0.0.1:4180 {
 		header_down -Server
 	}

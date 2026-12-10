@@ -6,7 +6,7 @@
 Безпека (OWASP Input Validation / CSRF): JSON-only, ліміт тіла, allowlist для
 скінченних полів, нормалізація, довжини, honeypot, rate limit, перевірка Origin.
 """
-import base64, email.utils, fcntl, functools, hashlib, hmac, io, ipaddress, json, logging, math, os, posixpath, re, sqlite3, subprocess, sys, threading, time, urllib.parse, urllib.request
+import base64, email.utils, fcntl, functools, gzip, hashlib, hmac, io, ipaddress, json, logging, math, os, posixpath, re, sqlite3, subprocess, sys, threading, time, urllib.parse, urllib.request
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 from datetime import datetime, timezone
 from http import HTTPStatus
@@ -224,6 +224,13 @@ RATE_OVERFLOW_CAP = int(ENV('RATE_OVERFLOW_CAP') or 32768)
 if RATE_OVERFLOW_CAP < 1:
     raise ValueError('RATE_OVERFLOW_CAP must be positive')
 _overflow = {}
+# Аудит 10.12 (H2): коли обидва яруси повні, нову ідентичність раніше відкидали (429 усім новим відвідувачам — 65 536 /64
+# з однієї /48 вистачало, щоб зупинити прийом заявок). Тепер вона потрапляє в агрегатну квоту своєї мережі (/24 IPv4,
+# /48 IPv6): ротація адрес однієї мережі зливається в ОДНУ квоту, а клієнти інших мереж і далі отримують власні.
+RATE_AGG_CAP = int(ENV('RATE_AGG_CAP') or 4096)
+if RATE_AGG_CAP < 1:
+    raise ValueError('RATE_AGG_CAP must be positive')
+_agg = {}
 LIMITS = {'any': (int(ENV('RATE_ANY_10MIN') or 60), 600), 'lead': (int(ENV('RATE_LEAD_10MIN') or 5), 600),
           'lead_day': (int(ENV('RATE_LEAD_DAY') or 30), 86400)}
 _BUCKETS = tuple(LIMITS)
@@ -243,6 +250,8 @@ def _prune(now, force=False):
     live = {ip for ip, _ in _hits}
     for ip in [ip for ip in _active_ips if ip not in live]:
         del _active_ips[ip]
+    for key in [k for k in _agg if k not in live]:
+        del _agg[key]
     for ip, values in list(_overflow.items()):
         kept = tuple(ts if ts and now - ts[-1] < LIMITS[b][1] else None
                      for b, ts in zip(_BUCKETS, values))
@@ -299,6 +308,35 @@ def _touch(ip, now):
     return True
 
 
+def _aggregate(ip):
+    try:
+        addr = ipaddress.ip_address(ip.split('/', 1)[0])
+    except ValueError:
+        return 'agg:' + ip
+    return 'agg:' + str(ipaddress.ip_network(f'{addr}/{48 if addr.version == 6 else 24}', strict=False))
+
+
+def _touch_agg(key):
+    _agg.pop(key, None)
+    if len(_agg) >= RATE_AGG_CAP:                       # найдавніша агрегатна квота поступається місцем
+        old = next(iter(_agg))
+        del _agg[old]
+        for b in _BUCKETS:
+            _hits.pop((old, b), None)
+    _agg[key] = None
+
+
+def _quota_key(ip, now):
+    """Ключ квоти: власна ідентичність, якщо вона вже в ярусах або для неї є місце; інакше — агрегат мережі."""
+    if ip in _active_ips or ip in _overflow:
+        return ip
+    agg = _aggregate(ip)
+    if agg in _agg or not _touch(ip, now):
+        _touch_agg(agg)
+        return agg
+    return ip
+
+
 def rate_ok(ip, *buckets, commit=True):
     ip = rate_identity(ip)
     with _hits_lock:
@@ -306,16 +344,14 @@ def rate_ok(ip, *buckets, commit=True):
         # Read after acquiring the lock to preserve timestamp ordering.
         now = time.monotonic()
         _prune(now)
+        key = _quota_key(ip, now)
         for b in buckets:
             lim, win = LIMITS[b]
-            if len([t for t in _history(ip, b) if now - t < win]) >= lim:
+            if len([t for t in _history(key, b) if now - t < win]) >= lim:
                 return False
-        if commit or (ip not in _active_ips and ip not in _overflow):
-            if not _touch(ip, now):
-                return False
-        elif ip in _overflow:
-            if not _touch(ip, now):
-                return False
+        if key == ip and not _touch(ip, now):
+            return False
+        ip = key
         if commit:
             for b in buckets:
                 _hits[(ip, b)] = [t for t in _hits.get((ip, b), []) if now - t < LIMITS[b][1]] + [now]
@@ -327,7 +363,10 @@ def rate_commit(ip, *buckets):
     ip = rate_identity(ip)
     with _hits_lock:
         now = time.monotonic()
-        if not _touch(ip, now):
+        if ip not in _active_ips and ip not in _overflow and _aggregate(ip) in _agg:
+            ip = _aggregate(ip)
+            _touch_agg(ip)
+        elif not _touch(ip, now):
             raise RuntimeError('quota identity was not reserved before durable write')
         for b in buckets:
             _hits[(ip, b)] = [t for t in _hits.get((ip, b), []) if now - t < LIMITS[b][1]] + [now]
@@ -624,7 +663,6 @@ def public_brand_name():
 # ─── HTTP ────────────────────────────────────────────────
 def _inline_script_hashes():
     """S5: CSP без 'unsafe-inline' для скриптів — дозволено лише точні вбудовані скрипти сторінок (sha256)."""
-    import base64
     out = set()
     for f in WEB.glob('*.html'):
         for m in re.finditer(r'<script>(.*?)</script>', f.read_text(encoding='utf-8'), re.S):
@@ -686,10 +724,40 @@ class _HeaderDeadlineReader(io.RawIOBase):
         return n
 
 
+# Аудит 10.12 (H1): тайм-аут сокета обмежує лише бездіяльність — клієнт, що читає по 64 КБ раз на 19 с, тримав потік
+# годинами, і 128 таких запитів займали всі слоти. Відповідь медіа тепер має абсолютний дедлайн (база + обсяг / мінімальна
+# швидкість), а один клієнт — не більше MEDIA_PER_CLIENT одночасних відповідей медіа.
+MEDIA_BASE_S = float(ENV('MEDIA_BASE_S') or 30)
+MEDIA_MIN_RATE = float(ENV('MEDIA_MIN_RATE') or 16384)          # байт/с: 2G-клієнт ≈ 30 КБ/с ще встигає
+MEDIA_PER_CLIENT = int(ENV('MEDIA_PER_CLIENT') or 12)
+if not (math.isfinite(MEDIA_BASE_S) and MEDIA_BASE_S > 0 and math.isfinite(MEDIA_MIN_RATE) and MEDIA_MIN_RATE > 0
+        and 1 <= MEDIA_PER_CLIENT <= 200):
+    raise ValueError('MEDIA_BASE_S, MEDIA_MIN_RATE must be positive; MEDIA_PER_CLIENT 1..200')
+_media_open, _media_lock = {}, threading.Lock()
+
+
+def media_acquire(who):
+    with _media_lock:
+        if _media_open.get(who, 0) >= MEDIA_PER_CLIENT:
+            return False
+        _media_open[who] = _media_open.get(who, 0) + 1
+        return True
+
+
+def media_release(who):
+    with _media_lock:
+        n = _media_open.get(who, 0) - 1
+        if n > 0:
+            _media_open[who] = n
+        else:
+            _media_open.pop(who, None)
+
+
 class _Slice(io.RawIOBase):
-    """Читає не більше n байтів із відкритого файлу — тіло 206 для copyfile()."""
-    def __init__(self, f, n):
-        self.f, self.left = f, n
+    """Читає не більше n байтів із відкритого файлу — тіло 206 для copyfile(); після дедлайну — TimeoutError (з'єднання
+    закривається, слот повертається); close() один раз викликає on_close (звільнення квоти клієнта)."""
+    def __init__(self, f, n, deadline=None, on_close=None):
+        self.f, self.left, self.deadline, self.on_close = f, n, deadline, on_close
 
     def readable(self):
         return True
@@ -697,12 +765,19 @@ class _Slice(io.RawIOBase):
     def read(self, size=-1):
         if self.left <= 0:
             return b''
+        if self.deadline is not None and time.monotonic() > self.deadline:
+            raise TimeoutError('media response deadline exceeded')
         size = self.left if size is None or size < 0 else min(size, self.left)
         b = self.f.read(size); self.left -= len(b)
         return b
 
     def close(self):
-        self.f.close(); super().close()
+        if not self.closed:
+            self.f.close()
+            cb, self.on_close = self.on_close, None
+            if cb:
+                cb()
+        super().close()
 
 
 @functools.lru_cache(maxsize=512)
@@ -783,7 +858,20 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(404)
             return None
         if self.url_path().startswith('/media/'):
-            return self.send_media()
+            who = rate_identity(self.client_ip())
+            if not media_acquire(who):
+                log.warning('media rejected: %s concurrent responses ip_hash=%s', MEDIA_PER_CLIENT, _ip_hash(who))
+                self.send_response(429); self.send_header('Retry-After', '2'); self.send_header('Content-Length', '0')
+                self.end_headers(); self.close_connection = True
+                return None
+            try:
+                body = self.send_media(lambda: media_release(who))
+            except BaseException:
+                media_release(who)
+                raise
+            if body is None:
+                media_release(who)
+            return body
         return super().send_head()
 
     RANGE = re.compile(r'bytes=([0-9]*)-([0-9]*)$', re.I)      # одиниця діапазону нечутлива до регістру (RFC 9110 §14.1)
@@ -809,7 +897,14 @@ class Handler(SimpleHTTPRequestHandler):
         except (TypeError, ValueError, IndexError, OverflowError):
             return False
 
-    def send_media(self):
+    def copyfile(self, source, outputfile):
+        try:
+            super().copyfile(source, outputfile)
+        except TimeoutError:                                   # дедлайн медіа (H1): обриваємо мовчки, без трасування в журнал
+            self.close_connection = True
+            log.warning('media response cut at deadline ip_hash=%s', _ip_hash(rate_identity(self.client_ip())))
+
+    def send_media(self, on_close=None):
         """P14: медіа з HTTP Range (RFC 9110 §14). Safari/iOS не відтворює mp4 без 206; Chromium без нього не перемотує
         (кліп після seek скидається на 0). Один діапазон; кілька, зламаний або If-Range від іншої версії → увесь файл 200;
         за межами файлу → 416. Тіло — зріз файлу без читання в пам'ять."""
@@ -853,7 +948,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header('Accept-Ranges', 'bytes')
             self.send_header('Last-Modified', lm)
             self.end_headers()
-            return _Slice(f, length)
+            return _Slice(f, length, time.monotonic() + MEDIA_BASE_S + length / MEDIA_MIN_RATE, on_close)
         except Exception:
             f.close()
             raise
@@ -982,7 +1077,6 @@ class Handler(SimpleHTTPRequestHandler):
         st = os.stat(path); key = (path, st.st_mtime_ns, st.st_size)
         body = self._gz_cache.get(key)
         if body is None:
-            import gzip
             with open(path, 'rb') as f:
                 body = gzip.compress(f.read(), 6, mtime=0)
             self._gz_cache.clear() if len(self._gz_cache) > 256 else None
