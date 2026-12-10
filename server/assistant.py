@@ -15,12 +15,13 @@ CRM, що й у форми; контракт із CRM не змінюється.
 виклик Claude — HTTP-запит до Messages API за документованою формою (x-api-key, anthropic-version), з тайм-аутом,
 обмеженням паралельності й денною межею викликів.
 """
+import ipaddress
 import json
 import os
 import re
 import threading
-import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import date, timedelta
 
@@ -431,6 +432,24 @@ def system_prompt():
     )
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None                                  # ключ API не йде за переадресацією
+
+
+def _safe_api_url(url):
+    """Лише HTTPS (або HTTP на loopback — для підставного сервера в тестах); без облікових даних в URL, без file:// тощо."""
+    try:
+        u = urllib.parse.urlsplit(url)
+        if u.username is not None or u.password is not None or not u.hostname:
+            return False
+        if u.scheme == 'https':
+            return True
+        return u.scheme == 'http' and (u.hostname == 'localhost' or ipaddress.ip_address(u.hostname).is_loopback)
+    except ValueError:
+        return False
+
+
 def _budget_ok(today):
     with _day_lock:
         if _day['d'] != today:
@@ -465,10 +484,13 @@ def llm_turn(history, draft, today):
             'output_config': {'effort': 'low', 'format': {'type': 'json_schema', 'schema': SCHEMA}},
             'fallbacks': 'default',
         }, ensure_ascii=False).encode('utf-8')
+        if not _safe_api_url(API):
+            return None
         req = urllib.request.Request(API, data=body, method='POST', headers={
             'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2026-10-21',
             'anthropic-beta': 'server-side-fallback-2026-07-01'})
-        with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:
+        opener = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler, urllib.request.HTTPHandler)
+        with opener.open(req, timeout=TIMEOUT_S) as r:
             resp = json.loads(r.read(256 * 1024).decode('utf-8'))
         if resp.get('stop_reason') not in ('end_turn', None):
             return None

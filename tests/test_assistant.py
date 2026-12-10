@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from server import assistant as A
+import server.assistant as A
 from server import domain
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -163,6 +163,13 @@ def test_no_key_means_no_network(monkeypatch):
     monkeypatch.delenv('ANTHROPIC_API_KEY', raising=False)
     monkeypatch.setattr(A, 'API', 'http://127.0.0.1:9/never')
     assert A.llm_turn([{'role': 'user', 'text': 'привіт'}], {}, TODAY) is None
+
+
+@pytest.mark.parametrize('url,ok', [('https://api.anthropic.com/v1/messages', True), ('http://127.0.0.1:8080/v1/messages', True),
+                                    ('http://api.anthropic.com/v1/messages', False), ('file:///etc/passwd', False),
+                                    ('https://user:pw@api.anthropic.com/v1/messages', False), ('ftp://x/y', False)])
+def test_model_endpoint_must_be_https_or_loopback(url, ok):
+    assert A._safe_api_url(url) is ok
 
 
 # ─── HTTP ────────────────────────────────────────────────────────────────────────────────────────────────────────
