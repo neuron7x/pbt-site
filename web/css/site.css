@@ -727,7 +727,6 @@ h3{font-weight:var(--t-h3-weight);font-size:clamp(20px,1.5vw,24px);line-height:1
 .cine__head{position:relative;display:grid;gap:18px;justify-items:center;text-align:center;padding:var(--sec) var(--gut) clamp(40px,6vw,80px);max-width:900px;margin:0 auto}
 .cine__head h2 span{background:var(--grad-gold);-webkit-background-clip:text;background-clip:text;color:transparent}
 .s-cine .eyebrow{color:var(--white)}
-.cine__note{font:500 13px/1.5 var(--f-m);color:#CFE6FF;max-width:52ch}
 .cine__chs{display:grid;gap:clamp(18px,3vw,28px);padding:0 var(--gut) var(--sec);max-width:var(--wrap);margin:0 auto}
 .cine__ch{display:grid;gap:10px;justify-items:center;text-align:center}
 .cine__ch figure{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--sky-900)}
@@ -1104,7 +1103,6 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle{border-radius:0;border-color:rgba(255,255,255,.3);letter-spacing:.06em}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle:hover{background:#27517D}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .cine__ch figure{border-radius:0}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .cine__note{color:#C6D2E2}
 
 /* вирівнювання за лівою віссю заголовків */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .chips{justify-content:flex-start;margin:0 0 30px}
@@ -1686,7 +1684,7 @@ html:has(#passport[open]){overflow:hidden}
 @media (max-width:559px){:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .row{display:grid;grid-template-columns:minmax(0,1fr);width:100%}:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .row .btn{width:100%}}
 /* токени */
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.hero__lead,.cine__l,.reel figcaption span,.act__note,.request-steps p,.request-faq p){color:#FFFFFF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.hero__stats span,.cine__note,.unit__purpose,.unit__specs,.foot__credits,.foot__credits :is(a,summary,li),.foot__legal,.foot__legal :is(a,span)){color:var(--r-sub)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.hero__stats span,.unit__purpose,.unit__specs,.foot__credits,.foot__credits :is(a,summary,li),.foot__legal,.foot__legal :is(a,span)){color:var(--r-sub)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn--ghost,.on-light .btn--ghost,.hero .btn--ghost,.chip,.unit__pass){box-shadow:inset 0 0 0 1px var(--v-edge)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field :is(input,select,textarea),.calc__out){box-shadow:inset 0 1px 0 rgba(214,228,255,.14)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .form{box-shadow:0 0 0 1px var(--v-edge),0 40px 80px -36px rgba(2,7,22,.85)}
