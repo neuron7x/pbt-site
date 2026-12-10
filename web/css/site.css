@@ -1006,19 +1006,8 @@ html:has(#passport[open]){overflow:hidden}
 .track__gold{--s1:#E4EAF0;--s2:#9AA5B1;--s3:#4E5864;--s4:#AEB8C3;--pin:#FDC501;clip-path:inset(0 calc((1 - var(--tp,0)) * (100% - 32px) + 16px + var(--tx,0px)) 0 0)}
 .track__belt::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,#FDC501 calc(var(--tp,0) * 100%),rgba(0,0,0,0) 0)}
 /* Зірочка: tools/sprocket.py, обертається лише .rot */
-.track__sprocket{position:absolute;top:-1px;left:calc(var(--tp,0) * 100%);width:30px;height:30px;margin-left:-15px;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7)) drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+.track__sprocket{position:absolute;top:-1px;left:calc(var(--tp,0) * 100%);width:34px;height:34px;margin-left:-17px;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7)) drop-shadow(0 4px 6px rgba(0,0,0,.35))}
 .track__sprocket .rot{transform:rotate(var(--rot,0deg));transform-box:view-box;transform-origin:50% 50%}
-.spr-teeth{fill:#586068;stroke:#05070B;stroke-width:1px;stroke-linejoin:miter}
-.spr-tips{fill:none;stroke:#E4E8EB;stroke-width:1.2px}
-.spr-wear{fill:none;stroke:#C3CAD0;stroke-opacity:.85;stroke-width:2.6;stroke-linejoin:round}
-.spr-rim,.spr-web,.spr-hub{stroke:#0B0F13;stroke-width:.8px}
-.spr-cap{stroke:#2A1C0C;stroke-width:.6px}
-.spr-lathe{fill:none;stroke:#000000;stroke-opacity:.38;stroke-width:.7}
-.spr-spec{fill:none;stroke:#FFFFFF;stroke-opacity:.5;stroke-width:1.6;stroke-linecap:round}
-.spr-nip{fill:#D9B266;stroke:#3A2810;stroke-width:.5}
-.spr-joint{fill:none;stroke:#07090C;stroke-width:.7px}
-.spr-bolt{fill:#9AA3AC;stroke:#0B0F13;stroke-width:.4}
-.spr-socket{fill:#161B21}
 .track__oil{position:absolute;left:0;top:100%;width:100%;height:120px;pointer-events:none}
 .track__stops{position:absolute;inset:0;margin:0;padding:0;list-style:none}
 .track__stops li{position:absolute;top:0;bottom:0;width:0}
@@ -1367,7 +1356,7 @@ html:has(#passport[open]){overflow:hidden}
   --gold:var(--r-accent-hi);--gold-2:var(--r-accent);--amber:var(--r-cobalt);--grad-gold:linear-gradient(135deg,var(--r-icon-a),var(--r-cobalt));--sh-gold:0 10px 28px -10px rgba(64,93,255,.7);
   --ink:var(--r-text);--ink-2:var(--r-sub);--ink-3:var(--r-sub);--line:rgba(90,111,169,.32);--line-w:rgba(90,111,169,.4);--t-lead:var(--r-sub);--t-eyebrow-color:var(--r-sub);--t-deep-lead:var(--r-sub);
   --temper:linear-gradient(90deg,var(--r-rim),var(--r-accent) 50%,var(--r-rim));
-  --v-glass:linear-gradient(180deg,rgba(9,36,113,.62) 0%,rgba(1,20,74,.5) 100%)}
+  --v-glass:radial-gradient(120% 60% at 0 0,rgba(96,128,255,.2),rgba(96,128,255,0) 62%),linear-gradient(180deg,rgba(9,36,113,.62) 0%,rgba(1,20,74,.5) 100%)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) body{background:var(--r-void)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .brand b{font-family:'Tektur','Arial Black',system-ui,sans-serif}
 /* тло секцій: одна ніч для всіх, ритм — світінням */
@@ -1823,3 +1812,15 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.is-sel span{color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li>.geo__info{border-top-color:var(--band)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li>.geo__info .geo__leg{color:var(--band)}
+/*§К7 якість кольору 10.12; тло — перехід синіх OKLab (індиго 274° → лазур 256°, L .19→.445; парні секції темне→світле, непарні навпаки — шви сходяться тоном; білий ≥7:1, другорядний ≥4,5:1 на кожній зупинці) (шарів аврори рівно 2 — інакше background-size зсуне сітку): світло фіксованого масштабу, скляний шильд, глянець дій і міток, неон контурів*/
+:is(:root[data-theme="sky"],:root:not([data-theme])) main>:is(.on-light,.on-deep){--a-night:linear-gradient(352deg,#0C0F30 0%,#121A4E 24%,#172A71 50%,#163F8E 78%,#0A51A2 100%);--a-aurora:radial-gradient(14% 560px at 101% 38%,rgba(15,70,206,.9),rgba(15,70,206,.3) 45%,rgba(15,70,206,0) 78%),radial-gradient(54% 300px at 50% 103%,rgba(15,70,206,.7),rgba(13,43,115,0) 80%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) main>:is(.on-light,.on-deep):nth-of-type(even){--a-night:linear-gradient(172deg,#0C0F30 0%,#121A4E 24%,#172A71 50%,#163F8E 78%,#0A51A2 100%);--a-aurora:radial-gradient(14% 560px at -1% 38%,rgba(15,70,206,.9),rgba(15,70,206,.3) 45%,rgba(15,70,206,0) 78%),radial-gradient(54% 300px at 50% 103%,rgba(15,70,206,.7),rgba(13,43,115,0) 80%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile)::before{background:radial-gradient(120% 50% at 0 0,rgba(120,150,255,.3),rgba(120,150,255,0) 64%),linear-gradient(180deg,#1A3C96 0%,#132F7C 46%,#0F2A72 100%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile){--fr-a:#D6E3FF;--fr-b:rgba(150,180,255,.22)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go),:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go):is(:hover,:focus-visible){
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 44%),linear-gradient(180deg,#4F6BFF 0%,#3550F0 52%,#2238C6 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -2px 0 rgba(6,16,72,.4)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__cat,.job__n,.tile__group),:is(:root[data-theme="sky"],:root:not([data-theme])) .chip[aria-pressed=true]{
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 52%),linear-gradient(135deg,var(--r-icon-a),var(--r-cobalt));box-shadow:inset 0 1px 0 rgba(255,255,255,.38);color:#FFFFFF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.sec-head h2,#cineTitle) span{filter:drop-shadow(0 0 12px rgba(64,93,255,.62)) drop-shadow(0 2px 6px rgba(2,8,30,.5))}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .fact b{background:linear-gradient(180deg,#FFFFFF 30%,#A9C0FF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-steps .num{color:#C2D3FF;background:linear-gradient(180deg,#C2D3FF,#6A8BFF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
