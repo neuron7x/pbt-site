@@ -1,0 +1,217 @@
+"""Асистент заявок 24/7 (server/assistant.py, POST /api/assist, web/js/assistant.js).
+
+Інваріанти й умови спростування:
+(1) розмова звичайними словами доходить до заявки, яку приймає ТА САМА перевірка, що й форма (domain.validate без
+    помилок), а коментар каже диспетчеру, що заявка з асистента;
+(2) асистент ніколи не називає суми й не торкається тем, закритих власником (ASSIST_PRIVATE_TOPICS), — ні власним
+    текстом, ні пропущеним текстом моделі;
+(3) номер телефону й Telegram-нік не йдуть до мовної моделі;
+(4) мовна модель — лише пропозиція: її невалідні поля відкидаються, її відповідь із ціною замінюється відповіддю
+    правил, будь-який збій (5xx, тайм-аут, сміття) → відповідь правил, а не помилка клієнтові;
+(5) /api/assist має ті самі бар'єри, що й /api/lead (походження, JSON, розмір, метод), і нічого не зберігає;
+(6) у браузері розмова відкривається кнопкою, завершується кнопкою «Надіслати заявку» й дає номер заявки.
+"""
+import json
+import threading
+import urllib.error
+import urllib.request
+from datetime import date
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+import server.assistant as A
+from server import domain
+
+ROOT = Path(__file__).resolve().parent.parent
+TODAY = date(2026, 12, 10)          # четвер
+A.bind(domain, A.load_catalog(ROOT / 'web' / 'js' / 'data.js'))
+
+
+def talk(lines, use_llm=False):
+    st, r = {'history': [], 'draft': {}, 'skipped': [], 'ask': None}, None
+    for m in lines:
+        r = A.turn({**st, 'message': m}, today=TODAY, use_llm=use_llm)
+        st = {'history': st['history'] + [{'role': 'user', 'text': m}, {'role': 'assistant', 'text': r['reply']}],
+              'draft': r['draft'], 'skipped': r['skipped'], 'ask': r['ask']}
+    return r
+
+
+@pytest.mark.parametrize('text,expect', [
+    ('потрібен екскаватор JCB на 2 зміни у Полтаві, вул. Зіньківська 12',
+     {'type': 'rent', 'subject': 'Екскаватор JCB', 'hours': 16, 'place': 'Полтава, вул. Зіньківська 12'}),
+    ('Потрібно 20 кубів щебеню 20-40 в Кременчук', {'type': 'material', 'hours': 20, 'place': 'Кременчук'}),
+    ('Автокран 25 тонн на п\'ятницю', {'type': 'rent', 'subject': 'Автокран 25 т КрАЗ / МАЗ / КамАЗ', 'date': '2026-12-11'}),
+    ('Треба перевезти екскаватор тралом з Лубен', {'type': 'transport'}),
+    ('завтра, мій номер 067 555 11 22', {'date': '2026-12-11', 'contact': '+380675551122', 'method': 'phone'}),
+    ('пишіть у телеграм @olegbud_pl', {'contact': '@olegbud_pl', 'method': 'telegram'}),
+])
+def test_fields_are_recognised_from_plain_words(text, expect):
+    d = A.turn({'message': text}, today=TODAY, use_llm=False)['draft']
+    for k, v in expect.items():
+        assert d.get(k) == v, (k, d)
+
+
+def test_dialogue_reaches_a_lead_that_the_form_validator_accepts():                              # (1)
+    r = talk(['Добрий день, потрібен екскаватор на 2 зміни', 'у Полтаві, вул. Зіньківська 12', 'завтра',
+              '067 555 11 22', 'Олег'])
+    assert r['ready'] and r['lead'] and 'Надіслати' in r['reply'], r
+    data, err = domain.validate(r['lead'])
+    assert err == {}, err
+    assert data['type'] == 'rent' and data['contact'] == '+380675551122' and data['date'] == '2026-12-11'
+    assert data['comment'].startswith('Заявка через асистента 24/7.')
+
+
+def test_optional_fields_can_be_skipped_and_required_cannot():
+    r = talk(['потрібен бульдозер', 'Миргород', 'не знаю', '0671234567', 'не скажу'])
+    assert r['ready'] and 'date' in r['skipped'] and 'name' in r['skipped'], r
+    r = talk(['потрібен бульдозер', 'Миргород', 'не знаю', 'не скажу'])
+    assert not r['ready'] and r['ask'] == 'contact', r
+
+
+@pytest.mark.parametrize('q', ['скільки коштує оренда крана?', 'яка ціна за годину', 'почім пісок'])
+def test_price_questions_get_policy_not_a_number(q):                                             # (2)
+    r = A.turn({'message': q}, today=TODAY, use_llm=False)
+    assert 'диспетчер' in r['reply'] and A.policy_ok(r['reply']), r['reply']
+
+
+@pytest.mark.parametrize('bad', ['Оренда коштує 1500 грн за годину.', 'Ціна від 900 за зміну', 'Це закрита-тема, тому так.',
+                                 'Деталі тут: https://example.com', 'Хорошо, на какую дату?', 'OK, which date do you need?'])
+def test_policy_rejects_prices_private_topics_links_and_wrong_language(bad, monkeypatch):         # (2)
+    monkeypatch.setenv('ASSIST_PRIVATE_TOPICS', 'закрита-тем, інша тема')
+    assert not A.policy_ok(bad)
+    monkeypatch.delenv('ASSIST_PRIVATE_TOPICS')
+    assert A.policy_ok('Це закрита-тема, тому так.')                          # контроль: без налаштування тема не відсікається
+
+
+def test_policy_accepts_plain_ukrainian():
+    assert A.policy_ok('Добре. На яку дату потрібна техніка?')
+
+
+def test_contacts_are_masked_before_the_model():                                                  # (3)
+    m = A.mask('мій номер 067 555 11 22, ще +38 (050) 123-45-67 або @olegbud_pl')
+    assert '555' not in m and '123' not in m and 'olegbud' not in m and m.count('[телефон]') == 2, m
+
+
+# ─── мовна модель: локальний підставний сервер замість api.anthropic.com ─────────────────────────────────────────
+class _Fake(BaseHTTPRequestHandler):
+    reply, status, seen = None, 200, []
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers['Content-Length']))
+        _Fake.seen.append((dict(self.headers), body.decode('utf-8')))
+        out = json.dumps(_Fake.reply).encode() if isinstance(_Fake.reply, dict) else (_Fake.reply or b'not json')
+        self.send_response(_Fake.status)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(out)))
+        self.end_headers()
+        self.wfile.write(out)
+
+    def log_message(self, *a):
+        pass
+
+
+@pytest.fixture
+def fake_llm(monkeypatch):
+    srv = ThreadingHTTPServer(('127.0.0.1', 0), _Fake)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    monkeypatch.setattr(A, 'API', f'http://127.0.0.1:{srv.server_port}/v1/messages')
+    monkeypatch.setenv('ANTHROPIC_API_KEY', 'test-key')
+    monkeypatch.setenv('ASSIST_LLM', '1')
+    monkeypatch.setattr(A, '_day', {'d': None, 'n': 0})
+    _Fake.seen, _Fake.status = [], 200
+
+    def answer(fields=None, reply='Добре. Де об’єкт?', status=200, raw=None):
+        prop = {k: '' for k in A.SCHEMA['required']}
+        prop.update(fields or {}, reply=reply)
+        _Fake.status = status
+        _Fake.reply = raw if raw is not None else {'stop_reason': 'end_turn',
+                                                    'content': [{'type': 'text', 'text': json.dumps(prop, ensure_ascii=False)}]}
+    yield answer
+    srv.shutdown()
+
+
+def test_model_proposal_is_validated_and_its_reply_used(fake_llm):                                # (4)
+    fake_llm({'type': 'rent', 'subject': 'Мініекскаватор для траншеї', 'date': '2020-01-01', 'hours': 'багато'},
+             reply='Зрозумів, мініекскаватор для траншеї. Де об’єкт?')
+    r = A.turn({'message': 'треба невеликий копач для траншеї під воду, мій номер 067 555 11 22'}, today=TODAY)
+    assert r['source'] == 'llm' and r['reply'].startswith('Зрозумів'), r
+    assert r['draft']['subject'] == 'Мініекскаватор для траншеї' and 'date' not in r['draft'] and 'hours' not in r['draft']
+    assert r['draft']['contact'] == '+380675551122'                         # контакт — від правил, не від моделі
+    headers, body = _Fake.seen[-1]
+    hl = {k.lower(): v for k, v in headers.items()}
+    assert '555' not in body and '11 22' not in body                         # (3) номер не пішов до моделі
+    assert hl.get('x-api-key') == 'test-key' and hl.get('anthropic-version') == '2026-10-21', hl
+    assert json.loads(body)['output_config']['format']['type'] == 'json_schema'
+
+
+def test_model_reply_with_a_price_is_replaced_by_rules(fake_llm):                                 # (2)(4)
+    fake_llm({'type': 'rent', 'subject': 'Автокран'}, reply='Автокран коштує 2000 грн за годину. Де об’єкт?')
+    r = A.turn({'message': 'потрібен автокран'}, today=TODAY)
+    assert r['source'] == 'rules' and 'грн' not in r['reply'] and A.policy_ok(r['reply']), r
+
+
+@pytest.mark.parametrize('status,raw', [(500, b'{}'), (200, b'not json'), (200, json.dumps({'stop_reason': 'refusal', 'content': []}).encode())])
+def test_model_failures_fall_back_to_rules(fake_llm, status, raw):                               # (4)
+    fake_llm(status=status, raw=raw)
+    r = A.turn({'message': 'потрібен бульдозер у Миргороді'}, today=TODAY)
+    assert r['source'] == 'rules' and r['draft']['type'] == 'rent' and r['draft']['place'] == 'Миргород', r
+
+
+def test_no_key_means_no_network(monkeypatch):
+    monkeypatch.delenv('ANTHROPIC_API_KEY', raising=False)
+    monkeypatch.setattr(A, 'API', 'http://127.0.0.1:9/never')
+    assert A.llm_turn([{'role': 'user', 'text': 'привіт'}], {}, TODAY) is None
+
+
+@pytest.mark.parametrize('url,ok', [('https://api.anthropic.com/v1/messages', True), ('http://127.0.0.1:8080/v1/messages', True),
+                                    ('http://api.anthropic.com/v1/messages', False), ('file:///etc/passwd', False),
+                                    ('https://user:pw@api.anthropic.com/v1/messages', False), ('ftp://x/y', False)])
+def test_model_endpoint_must_be_https_or_loopback(url, ok):
+    assert A._safe_api_url(url) is ok
+
+
+# ─── HTTP ────────────────────────────────────────────────────────────────────────────────────────────────────────
+def assist(base, data, origin=True, ctype='application/json', raw=None, method='POST'):
+    body = raw if raw is not None else json.dumps(data).encode()
+    h = {'Content-Type': ctype}
+    if origin:
+        h['Origin'] = base if origin is True else origin
+    req = urllib.request.Request(base + '/api/assist', body if method == 'POST' else None, h, method=method)
+    try:
+        with urllib.request.urlopen(req) as r:
+            return r.status, json.loads(r.read() or b'{}')
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read() or b'{}')
+
+
+def test_endpoint_answers_and_keeps_the_lead_barriers(server):                                    # (5)
+    code, j = assist(server['base'], {'message': 'потрібен екскаватор у Полтаві'})
+    assert code == 200 and j['ok'] and j['draft']['type'] == 'rent' and j['source'] == 'rules', j
+    assert assist(server['base'], {'message': 'x'}, origin=None)[0] == 403
+    assert assist(server['base'], {'message': 'x'}, origin='https://evil.example')[0] == 403
+    assert assist(server['base'], {'message': 'x'}, ctype='text/plain')[0] == 415
+    assert assist(server['base'], None, raw=b'x' * 30000)[0] == 413
+    assert assist(server['base'], None, raw=b'{bad')[0] == 400
+    assert assist(server['base'], {'message': ''})[0] == 400
+    assert assist(server['base'], None, method='GET')[0] == 405
+
+
+def test_browser_conversation_ends_with_an_accepted_lead(page_factory):                           # (6)
+    page = page_factory(1440, 900, reduced=True)
+    page.locator('[data-assist]').first.click()
+    dlg = page.locator('dialog.ai')
+    dlg.wait_for(state='visible')
+    box = dlg.locator('.ai__in')
+    for line in ['Потрібен екскаватор на 2 зміни', 'Полтава, вул. Зіньківська 12', 'завтра', '067 555 11 22', 'Олег']:
+        box.fill(line)
+        box.press('Enter')
+        page.wait_for_function('n => document.querySelectorAll("dialog.ai .ai__msg--bot:not(.ai__msg--wait)").length >= n',
+                               arg=dlg.locator('.ai__msg--me').count() + 1)
+    send = dlg.locator('[data-ai="send"]')
+    send.wait_for(state='visible')
+    send.click()
+    ok = dlg.locator('.ai__ok')
+    ok.wait_for(state='visible')
+    assert 'прийнято' in ok.text_content() and 'PBT-' in ok.text_content()
