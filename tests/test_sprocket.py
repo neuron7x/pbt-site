@@ -18,6 +18,8 @@ def test_tooth_count_follows_track_kinematics():
 def test_markup_is_exactly_the_generator_output():
     html = (ROOT / 'web/index.html').read_text(encoding='utf-8')
     block = re.search(r'<!-- sprocket:begin[^>]*-->(.*?)<!-- sprocket:end -->', html, re.S).group(1)
+    layers = re.findall(r'<image[^>]*href="media/track/([a-z-]+\.svg)\?v=[0-9a-f]{12}"', block)
+    assert len(set(layers)) == 5, layers                    # геометрія й матеріал — у шарах-зображеннях, не в critical
     assert block == sp.svg()
     for name, content in sp.files().items():                # шари на диску — саме те, що пише генератор
         assert (ROOT / 'web' / sp.DIR / name).read_text(encoding='utf-8') == content, name
@@ -31,7 +33,7 @@ def test_every_layer_is_served_as_svg_and_painted(page_factory):
         const hrefs = [...new Set([...document.querySelectorAll('.track__sprocket image')].map(i => i.getAttribute('href')))];
         return Promise.all(hrefs.map(async h => { const r = await fetch(h); return [h, r.status, r.headers.get('content-type')]; }));
     })()""")
-    assert len(got) == len(sp.FILES), got
+    assert len(got) == 5, got
     assert all(st == 200 and ct.startswith('image/svg+xml') for _, st, ct in got), got
 
 
@@ -57,7 +59,11 @@ def test_sprocket_is_steel_with_bronze_hub_and_no_blue():
     """Рішення власника 09.12.2026: без синього світіння; увечері того ж дня — «сталева, бронзова, реалістична».
     Кожен колір зірочки (каркас у сторінці й усі шари-зображення) — або сіра сталь (хрома OKLab < 0,03), або тепла
     бронза/латунь/золото гусениці (хрома ≥ 0,03, тон 55…100°). Синій сектор (215…295°) — ніде. Бронза справді присутня."""
-    colours = re.findall(r'#[0-9A-Fa-f]{6}\b', sp.svg() + ''.join(sp.files().values()))
+    layers = sorted((ROOT / 'web/media/track').glob('spr-*.svg'))
+    assert len(layers) == 5, layers                          # перевіряємо те, що віддається, а не лише генератор
+    html = (ROOT / 'web/index.html').read_text(encoding='utf-8')
+    block = re.search(r'<!-- sprocket:begin[^>]*-->(.*?)<!-- sprocket:end -->', html, re.S).group(1)
+    colours = re.findall(r'#[0-9A-Fa-f]{6}\b', block + ''.join(p.read_text(encoding='utf-8') for p in layers))
     assert len(colours) > 20, colours
 
     def chroma(c):
