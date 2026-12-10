@@ -307,12 +307,13 @@
     docMax = Math.max(1, doc.scrollHeight - innerHeight);
     secTops = sections.map(s => ({ id: s.id, top: s.offsetTop }));
     const navH = nav.offsetHeight + 'px', ow = oil ? oil.clientWidth : 0, oh = oil ? oil.clientHeight : 0;
-    if (track) { trackW = track.clientWidth; sprR = (sprEl ? sprEl.clientWidth : 34) * .43; }
+    const tw = track ? track.clientWidth + 'px' : '';
     sparkSize();                                                           // усі читання розкладки — до першого запису нижче
     /* зупинки глибиноміра — за id секції, не за індексом: секцій 9 (з «Масштабом»), зупинок 8 (аудит п.14) */
     $$('.gauge__stops li').forEach(li => { const id = li.firstElementChild.getAttribute('href').slice(1), s = secTops.find(x => x.id === id); if (s) li.style.top = (clamp(s.top / docMax, 0, 1) * 100).toFixed(2) + '%'; });
     trackStations();
     if (doc.style.getPropertyValue('--nav-h') !== navH) doc.style.setProperty('--nav-h', navH);   // лише за зміни: змінна кореня інвалідує документ
+    if (track && track.style.getPropertyValue('--tw') !== tw) track.style.setProperty('--tw', tw);   // зірочка їде transform, не left
     oilSize(ow, oh);
   }
   /* ───── ГУСЕНИЦЯ: прогрес сторінки як гусеничний ланцюг; траки й зірочка котяться за скролом з інерцією ───── */
@@ -320,10 +321,7 @@
   const { PHYS, approach, texStep, oilAdvance } = window.PBTPhysics;   // web/js/physics.js
   /* beltPos — «маса» ланцюга, що наздоганяє сторінку; beltTx — фаза видимої текстури: росте насиченим кроком (п.47),
      тож траки й зуби зірочки (9 зубів × 16 px = 144 px/оберт) завжди котяться вперед, а на кидку змазуються */
-  let beltPos = 0, beltRaf = 0, beltTx = 0, beltV = 0, beltT = 0, beltSmear = 0, trackW = 0, sprR = 14.6;
-  const sprEl = track && track.querySelector('.track__sprocket');
-  /* зірочка котиться: центр і кут — з маси beltPos, кут = шлях / радіус (tests/test_sprocket.py) */
-  const roll = pos => { const p = clamp(pos / docMax, 0, 1); track.style.setProperty('--tp', p.toFixed(4)); track.style.setProperty('--rot', `${(p * trackW / sprR * 57.29578 % 360).toFixed(2)}deg`); };
+  let beltPos = 0, beltRaf = 0, beltTx = 0, beltV = 0, beltT = 0, beltSmear = 0;
   function beltStep(now) {
     const target = sy, dt = beltT ? now - beltT : 16.7; beltT = now;
     const prev = beltPos;
@@ -333,20 +331,20 @@
     beltTx = (beltTx + step) % 144;                                     // 144 = НСК кроку траків і оберту зірочки
     beltV = dt > 0 ? step / Math.min(dt, PHYS.dtMax) : 0;               // краплі їдуть з видимим ланцюгом, не зі справжнім
     track.style.setProperty('--tx', `${(-(beltTx % PHYS.pitch)).toFixed(2)}px`);
-    roll(beltPos);
+    track.style.setProperty('--rot', `${(beltTx / 144 * 360 % 360).toFixed(1)}deg`);   // зуби входять у проміжки траків
     if (beltPos === target) { beltRaf = 0; beltV = 0; beltT = 0; sm = 0; }   // ланцюг став — краплі більше не їдуть, змаз зник
     else beltRaf = clock.request(beltStep);
     if (sm !== beltSmear && (sm === 0 || Math.abs(sm - beltSmear) > .005)) { beltSmear = sm; track.style.setProperty('--smear', sm.toFixed(3)); }
   }
   function trackRender(p) {
     if (!track) return;
+    track.style.setProperty('--tp', p.toFixed(4));
     if (!motion()) {
-      roll(sy);
       clock.cancel(beltRaf);
       beltRaf = 0; beltT = 0; beltV = 0; beltPos = sy;
       if (beltSmear) { beltSmear = 0; track.style.setProperty('--smear', '0'); }
-    } else if (!beltRaf) {
-      if (beltPos !== sy) beltRaf = clock.request(beltStep); else roll(beltPos);
+    } else if (!beltRaf && beltPos !== sy) {
+      beltRaf = clock.request(beltStep);
     }
     oilFeed(p);
   }
