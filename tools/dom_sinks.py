@@ -12,7 +12,11 @@ from pathlib import Path
 import re
 import sys
 
-SINK = re.compile(r"""\.innerHTML\s*=(?!=)|\.outerHTML\s*=(?!=)|insertAdjacentHTML\s*\(|document\.write|\beval\s*\(|new\s+Function\s*\(|\.setAttribute\s*\(\s*['"]on|\.(?:href|src)\s*=(?!=)|srcdoc|\.setAttribute\s*\(\s*(?!['"])""")
+# Аудит 10.12: до цього не ловились setAttribute з літеральними URL-атрибутами, .poster/.srcset/.action, навігація
+# (location, window.open) і розбір розмітки (DOMParser, createContextualFragment).
+SINK = re.compile(r"""\.innerHTML\s*=(?!=)|\.outerHTML\s*=(?!=)|insertAdjacentHTML\s*\(|document\.write|\beval\s*\(|new\s+Function\s*\(|\.setAttribute\s*\(\s*['"]on|\.(?:href|src|srcset|poster|action|formAction)\s*=(?!=)|srcdoc|\.setAttribute\s*\(\s*(?!['"])"""
+                  r"""|\.setAttribute\s*\(\s*['"](?:href|src|srcset|poster|action|formaction|xlink:href)['"]|\blocation(?:\.href)?\s*=(?!=)"""
+                  r"""|\blocation\.(?:assign|replace)\s*\(|\bwindow\.open\s*\(|\bDOMParser\b|createContextualFragment""")
 
 
 def inventory(root):
