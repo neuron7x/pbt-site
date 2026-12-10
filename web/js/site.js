@@ -61,8 +61,7 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const seg = (p, a, b) => clamp((p - a) / (b - a), 0, 1);
   const ease = t => (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-  /* розміри вікна — через MediaQueryList, а не innerWidth/innerHeight: ті змушують синхронний перерахунок стилів і
-     розкладки посеред старту (трасування 10.12, телефон ×4: −150 мс на кожне читання після запису DOM) */
+  /* розміри вікна — MediaQueryList, не innerWidth (без примусової розкладки; tests/test_layout_thrash.py) */
   const wideMQ = matchMedia('(min-width:1024px)'), portraitMQ = matchMedia('(orientation:portrait)');
   const mobileLayout = () => !wideMQ.matches;
   const phoneHuman = p => (p || '').replace(/^\+38(0\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4');
@@ -161,8 +160,7 @@
   const nav = $('#nav'), burger = $('.burger'), menu = $('#menu'), menuClose = $('#menuClose');
   const menuBackdrop = [nav, $('#main'), $('.foot'), $('#gauge'), motionToggle, $('#dock'), $('.skip')].filter(Boolean);
   const menuInertBefore = new Map();
-  /* sy — scrollY, прочитаний у обробнику scroll (розкладка ще чиста): кадри rAF читають його, а не window.scrollY,
-     бо читання scrollY після запису стилів змушує синхронний перерахунок (трасування 10.12: 7,6 мс/кадр на телефоні ×4) */
+  /* sy/vh — scrollY/innerHeight із обробника scroll і measure: кадри rAF геометрію не читають */
   let lastY = 0, sy = 0, vh = 0, navHidden = false, returnFocus = /** @type {HTMLElement|null} */ (null);
   const THEME_KEY = 'pbt-theme-preview';   // службовий перегляд «Графіту»; старий публічний ключ 'pbt-theme' видаляє передмалювальний скрипт
   function applyTheme(value, persist) {
@@ -313,7 +311,7 @@
     /* зупинки глибиноміра — за id секції, не за індексом: секцій 9 (з «Масштабом»), зупинок 8 (аудит п.14) */
     $$('.gauge__stops li').forEach(li => { const id = li.firstElementChild.getAttribute('href').slice(1), s = secTops.find(x => x.id === id); if (s) li.style.top = (clamp(s.top / docMax, 0, 1) * 100).toFixed(2) + '%'; });
     trackStations();
-    if (doc.style.getPropertyValue('--nav-h') !== navH) doc.style.setProperty('--nav-h', navH);   // змінна кореня інвалідує весь документ — лише за зміни
+    if (doc.style.getPropertyValue('--nav-h') !== navH) doc.style.setProperty('--nav-h', navH);   // лише за зміни: змінна кореня інвалідує документ
     oilSize(ow, oh);
   }
   /* ───── ГУСЕНИЦЯ: прогрес сторінки як гусеничний ланцюг; траки й зірочка котяться за скролом з інерцією ───── */
@@ -352,7 +350,7 @@
      чорне тіло, дзеркальний відблиск, райдужна плівка по краю. Лише поки ланцюг котиться; rAF спить без крапель. */
   const oil = $('#trackOil'), oilCtx = oil && oil.getContext ? oil.getContext('2d') : null, drops = [];
   let oilRaf = 0, oilLastY = 0, oilW = 0, oilH = 0, oilDpr = 1, oilAcc = 0;
-  /** @param {number} [w] @param {number} [h] — розміри, прочитані заздалегідь (measure читає все до першого запису) */
+  /** @param {number} [w] @param {number} [h] — прочитані в measure до запису */
   function oilSize(w, h) {
     if (!oilCtx) return;
     oilDpr = Math.min(2, devicePixelRatio || 1); oilW = w ?? oil.clientWidth; oilH = h ?? oil.clientHeight;

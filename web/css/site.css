@@ -1812,7 +1812,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.is-sel span{color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li>.geo__info{border-top-color:var(--band)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li>.geo__info .geo__leg{color:var(--band)}
-/*§К7 якість кольору 10.12; тло — перехід синіх OKLab (синій 264° → лазур 248°, L .19→.445, без фіолетового; парні секції темне→світле, непарні навпаки — шви сходяться тоном; білий ≥7:1, другорядний ≥4,5:1 на кожній зупинці) (шарів аврори рівно 2 — інакше background-size зсуне сітку): світло фіксованого масштабу, скляний шильд, глянець дій і міток, неон контурів*/
+/*§К7*/
 :is(:root[data-theme="sky"],:root:not([data-theme])) main>:is(.on-light,.on-deep){--a-night:linear-gradient(352deg,#06122E 0%,#091F4A 24%,#093067 50%,#024680 78%,#18578B 100%);--a-aurora:radial-gradient(14% 560px at 101% 38%,rgba(15,70,206,.9),rgba(15,70,206,.3) 45%,rgba(15,70,206,0) 78%),radial-gradient(54% 300px at 50% 103%,rgba(15,70,206,.7),rgba(13,43,115,0) 80%)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) main>:is(.on-light,.on-deep):nth-of-type(even){--a-night:linear-gradient(172deg,#06122E 0%,#091F4A 24%,#093067 50%,#024680 78%,#18578B 100%);--a-aurora:radial-gradient(14% 560px at -1% 38%,rgba(15,70,206,.9),rgba(15,70,206,.3) 45%,rgba(15,70,206,0) 78%),radial-gradient(54% 300px at 50% 103%,rgba(15,70,206,.7),rgba(13,43,115,0) 80%)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile)::before{background:radial-gradient(120% 50% at 0 0,rgba(110,165,255,.3),rgba(110,165,255,0) 64%),linear-gradient(180deg,#1B4089 0%,#133372 46%,#0F2D66 100%)}
@@ -1824,7 +1824,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head h2 span{filter:drop-shadow(0 0 12px rgba(40,120,255,.6)) drop-shadow(0 2px 6px rgba(2,8,30,.5))}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .fact b{background:linear-gradient(180deg,#FFFFFF 30%,#A7D2FF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-steps .num{color:#BFE0FF;background:linear-gradient(180deg,#BFE0FF,#4E9BFF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-/*§К8 сім ітерацій 10.12: тіні тоновані синім (не чорним), глибина лише світлом і тінню, без нових кольорів поза сектором*/
+/*§К8*/
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head h2{text-shadow:0 2px 0 rgba(4,12,48,.35),0 0 40px rgba(40,120,255,.3)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile)::before{box-shadow:inset 0 1px 0 rgba(214,228,255,.22),inset 0 -40px 48px -36px rgba(4,12,48,.6)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__specs > div,.job__b li,.unit__foot,.tile__doc){border-color:rgba(150,180,255,.16)}
@@ -1835,13 +1835,11 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .dock{background:linear-gradient(180deg,#0A1E48,#050E26);box-shadow:inset 0 1px 0 rgba(120,180,255,.35),0 -10px 28px rgba(2,8,40,.55)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li{background:linear-gradient(100deg,#0B2152,#081843)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.is-sel em{color:#FFFFFF}
-/*§К9 10.12 власник: «фіолетовий взагалі ні — синьо-блакитне». Ролі дії зразка (тон 268–270°) зсунуто в синій 254–262° при тій самій
-світлості: білий на плитках ≥ 5:1, accent-hi на найсвітлішій поверхні 4,7:1 (було 4,5)*/
+/*§К9*/
 :is(:root[data-theme="sky"],:root:not([data-theme])){--r-icon-a:#2366E9;--r-cobalt:#154FC3;--r-accent:#2073EE;--r-accent-hi:#6DACF9;--sh-gold:0 10px 28px -10px rgba(35,102,233,.7)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl.home.is-sel{fill:var(--d0)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl.home{--gold:var(--d0);--gold-2:var(--km)}
-/*§К10 геометрія 10.12 (виміряно DOM-аудитом): одна сітка 4/8 pt — цілі дотику 44 (HIG, WCAG 2.5.5), головні дії й поля 48 (Material),
-проміжки сіток карток 16, відступи карток рівні з усіх боків; раніше дії 42/44/46/48, поля 49/50 в одному рядку, проміжки 14/16/18*/
+/*§К10*/
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.tile,.job) :is(.btn.btn--sm,.unit__pass,.job__go),:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.chip,.seg label){min-height:44px;box-sizing:border-box}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(#zapyt,#cina) .btn:not(.btn--sm){min-height:48px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .field :is(input:not([type=radio]):not([type=checkbox]),select){height:48px;box-sizing:border-box}
