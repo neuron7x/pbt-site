@@ -128,7 +128,7 @@
   --t-footer-bg: var(--r-void);
   --t-tag-bg: linear-gradient(135deg,var(--r-icon-a),var(--r-cobalt)); --t-tag-fg: #FFFFFF;
   --t-logo-width:96px; --t-logo-mobile:80px; --t-fact-bg:transparent;
-  --t-cine-veil:radial-gradient(62% 34% at 50% 52%,rgba(4,31,69,.66),rgba(4,31,69,.46) 55%,transparent),linear-gradient(180deg,rgba(4,31,69,.82),rgba(4,31,69,.12) 30%,rgba(4,31,69,.12) 62%,rgba(4,31,69,.9));
+  --t-cine-veil:radial-gradient(62% 34% at 50% 52%,rgba(4,5,7,.66),rgba(4,5,7,.46) 55%,transparent),linear-gradient(180deg,rgba(4,5,7,.82),rgba(4,5,7,.12) 30%,rgba(4,5,7,.12) 62%,rgba(4,5,7,.9));
   --t-hero-stats-border:1px solid rgba(255,255,255,.2); --t-hero-stats-padding:20px; --t-footer-legal:#A9B9CF;
   --t-404-bg: #040A16;
   --t-404-color: #fff;
@@ -745,8 +745,8 @@ h3{font-weight:var(--t-h3-weight);font-size:clamp(20px,1.5vw,24px);line-height:1
 .s-cine.is-pinned .cine__ch > *{opacity:.0;transform:translateY(28px);transition:opacity .7s var(--ease),transform .9s var(--spring)}
 .s-cine.is-pinned .cine__ch.is-cur > *{opacity:1;transform:none}
 .s-cine.is-pinned .cine__ch.is-cur .cine__l{transition-delay:.12s}
-.s-cine.is-pinned .cine__w{text-shadow:none;filter:drop-shadow(0 6px 30px rgba(4,31,69,.65))}
-.s-cine.is-pinned .cine__l{text-shadow:0 2px 18px rgba(4,31,69,.9)}
+.s-cine.is-pinned .cine__w{text-shadow:none;filter:drop-shadow(0 6px 30px rgba(4,5,7,.65))}
+.s-cine.is-pinned .cine__l{text-shadow:0 2px 18px rgba(4,5,7,.9)}
 .s-cine.is-pinned .cine__ch{position:relative}
 .s-cine.is-pinned .cine__rail{display:flex;flex-direction:column;gap:2px;position:sticky;top:50%;float:right;margin:-100svh var(--gut) 0 0;transform:translateY(-50%);z-index:2}
 .cine__rail a{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-height:28px;min-width:48px;font:600 12px/1 var(--f-m);letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.55)}
@@ -1821,6 +1821,15 @@ html:has(#passport[open]){overflow:hidden}
   background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 44%),linear-gradient(180deg,#4F6BFF 0%,#3550F0 52%,#2238C6 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -2px 0 rgba(6,16,72,.4)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__cat,.job__n,.tile__group),:is(:root[data-theme="sky"],:root:not([data-theme])) .chip[aria-pressed=true]{
   background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 52%),linear-gradient(135deg,var(--r-icon-a),var(--r-cobalt));box-shadow:inset 0 1px 0 rgba(255,255,255,.38);color:#FFFFFF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.sec-head h2,#cineTitle) span{filter:drop-shadow(0 0 12px rgba(64,93,255,.62)) drop-shadow(0 2px 6px rgba(2,8,30,.5))}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head h2 span{filter:drop-shadow(0 0 12px rgba(64,93,255,.62)) drop-shadow(0 2px 6px rgba(2,8,30,.5))}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .fact b{background:linear-gradient(180deg,#FFFFFF 30%,#A9C0FF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-steps .num{color:#C2D3FF;background:linear-gradient(180deg,#C2D3FF,#6A8BFF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+/*§К8 сім ітерацій 10.12: тіні тоновані синім (не чорним), глибина лише світлом і тінню, без нових кольорів поза сектором*/
+:is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head h2{text-shadow:0 2px 0 rgba(4,12,48,.35),0 0 40px rgba(64,93,255,.3)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile)::before{box-shadow:inset 0 1px 0 rgba(214,228,255,.22),inset 0 -40px 48px -36px rgba(4,12,48,.6)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__specs > div,.job__b li,.unit__foot,.tile__doc){border-color:rgba(150,180,255,.16)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field :is(input,select,textarea),.calc__out){box-shadow:inset 0 2px 6px rgba(2,8,40,.5),inset 0 -1px 0 rgba(214,228,255,.14)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .field :is(input,select,textarea):focus{box-shadow:inset 0 0 0 2px #FFFFFF,inset 0 0 20px rgba(64,93,255,.4)}
+:is(:root[data-theme="sky"],:root:not([data-theme])){scrollbar-color:#3550F0 #0A1330}
+:is(:root[data-theme="sky"],:root:not([data-theme])) ::selection{background:#405DFF;color:#FFFFFF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .dock{background:linear-gradient(180deg,#0E1A44,#070C24);box-shadow:inset 0 1px 0 rgba(120,164,255,.35),0 -10px 28px rgba(2,8,40,.55)}
