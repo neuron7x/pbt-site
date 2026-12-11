@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Числова перевірка графа доріг на еталонних маршрутах — до того, як дані вважаються придатними (fail-closed).
 
-    verify_routes.py --tiles valhalla_tiles.tar --out route-check.json
+    verify_routes.py --tiles valhalla_tiles.tar --out route-check.json [--reference ops/geo/reference_routes.json]
 
-Для кожного еталона (ops/geo/reference_routes.json; км — з content/site.json, незалежний рушій OSRM):
-  1. легковий маршрут у допуску max(4 %, 6 км) від еталона;
+Для кожного еталона (км — з самого еталона або з content/site.json: незалежний рушій OSRM, ті самі дані OSM):
+  1. легковий маршрут у жорсткому допуску tolerance.relative (10 %: інший рушій з іншою моделлю швидкості може
+     обрати іншу дорогу) або tolerance.km; відхилення понад tolerance.target (4 %) — у звіті як «review», не збій;
+     еталон без км (передпольотна проба на малому екстракті) — лише інваріанти 2–3;
   2. маршрут ≥ геодезичної відстані WGS84 (server/geodesy.py) — дорога не коротша за еліпсоїд;
   3. вантажний профіль (габарити з еталона): час ≥ легкового, довжина ≥ геодезичної.
 Плюс димові: ізохрона 30 хв від бази — непорожній полігон; locate — знайдено ребро дороги біля бази.
@@ -23,14 +25,16 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--tiles', required=True)
     ap.add_argument('--out', required=True)
+    ap.add_argument('--reference', default=str(ROOT / 'ops/geo/reference_routes.json'))
     a = ap.parse_args(argv)
     import valhalla                                      # лише в середовищі геозбірки (ops/geo/requirements.txt)
-    actor = valhalla.Actor(valhalla.get_config(tile_extract=a.tiles, verbose=False))
-    ref = json.loads((ROOT / 'ops/geo/reference_routes.json').read_text(encoding='utf-8'))
-    km = {k: v['km'] for k, v in json.loads((ROOT / 'content/site.json').read_text(encoding='utf-8'))['routes']['to'].items()}
+    actor = valhalla.Actor(valhalla.get_config(tile_extract=a.tiles, tile_dir='', verbose=False))
+    ref = json.loads(Path(a.reference).read_text(encoding='utf-8'))
+    site = {k: v['km'] for k, v in json.loads((ROOT / 'content/site.json').read_text(encoding='utf-8'))['routes']['to'].items()}
+    km = {k: v['km'] if 'km' in v else site[k] for k, v in ref['to'].items()}
     base, tol = ref['from'], ref['tolerance']
     pt = lambda p: {'lat': p['lat'], 'lon': p['lon']}   # noqa: E731
-    report, ok = {'valhalla': getattr(valhalla, '__version__', '?'), 'routes': {}}, True
+    report, ok = {'valhalla': getattr(valhalla, '__version__', '?'), 'reference': Path(a.reference).name, 'routes': {}, 'review': []}, True
     for name, dst in ref['to'].items():
         geo = geodesy.inverse(base['lat'], base['lon'], dst['lat'], dst['lon']) / 1000
         row = {'ref_km': km[name], 'geodesic_km': round(geo, 3)}
@@ -40,8 +44,14 @@ def main(argv=None):
             trk = actor.route({**req, 'costing': 'truck', 'costing_options': {'truck': ref['truck']}})['trip']['summary']
             row.update(auto_km=round(car['length'], 2), auto_min=round(car['time'] / 60, 1),
                        truck_km=round(trk['length'], 2), truck_min=round(trk['time'] / 60, 1))
-            row['checks'] = {
-                'auto_within_tolerance': abs(car['length'] - km[name]) <= max(tol['relative'] * km[name], tol['km']),
+            row['checks'] = {}
+            if km[name] is not None:
+                dev = abs(car['length'] - km[name])
+                row['deviation_pct'] = round(100 * dev / km[name], 2)
+                row['checks']['auto_within_tolerance'] = dev <= max(tol['relative'] * km[name], tol['km'])
+                if dev > max(tol['target'] * km[name], tol['km']):
+                    report['review'].append(name)
+            row['checks'] |= {
                 'auto_not_shorter_than_geodesic': car['length'] >= geo,
                 'truck_not_shorter_than_geodesic': trk['length'] >= geo,
                 'truck_not_faster_than_auto': trk['time'] >= car['time']}

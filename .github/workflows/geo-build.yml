@@ -69,6 +69,15 @@ jobs:
             echo "OSM_TS=$(osmium fileinfo -g header.option.osmosis_replication_timestamp work/ukraine.osm.pbf)"
             echo "OSMIUM_V=$(osmium --version | head -1 | tr -d '\n')"
           } >> "$GITHUB_ENV"
+      - name: Preflight — the same scripts on a small extract (fails in minutes, before the heavy build)
+        run: |
+          osmium extract -b "$(python -c "import json; print(json.load(open('ops/geo/reference_preflight.json'))['bbox'])")" \
+            work/ukraine.osm.pbf -o work/preflight.osm.pbf
+          ops/geo/graph.sh work/preflight.osm.pbf work/preflight ops/geo/reference_preflight.json 50 1
+          python ops/geo/manifest.py --dir work/preflight --osm-url preflight --osm-sha256 preflight --osm-timestamp preflight \
+            --planetiler preflight --valhalla preflight --osmium preflight --source-sha preflight > /dev/null 2> work/preflight-manifest.err || true
+          grep -qF "розміру: ['ukraine.pmtiles']" work/preflight-manifest.err   # бракує рівно тайлів — граф, поселення й звірка на місці
+          rm -rf work/preflight work/preflight.osm.pbf
       - name: Vector tiles (Planetiler, OpenMapTiles schema, z0–14) → PMTiles
         run: |
           # Planetiler 0.11 вимагає Java 25: беремо з образу раннера, а якщо її там немає — самодостатню збірку з релізу.
@@ -89,27 +98,11 @@ jobs:
           fi
           rm -rf work/sources work/tmp
           ls -l out/ukraine.pmtiles
-      - name: Road graph (Valhalla tiles — one graph, auto and truck costing)
+      - name: Road graph, places index and numeric check on reference routes (fail-closed)
         run: |
-          python - <<'PY'
-          import json, os, valhalla
-          cfg = valhalla.get_config(tile_extract=os.path.abspath('out/valhalla_tiles.tar'), tile_dir=os.path.abspath('work/vt'), verbose=True)
-          json.dump(cfg, open('work/valhalla.json', 'w'))
-          print('pyvalhalla', valhalla.__version__)
-          PY
+          ops/geo/graph.sh work/ukraine.osm.pbf out ops/geo/reference_routes.json 20000 20
           echo "VALHALLA_V=$(python -c 'import valhalla; print(valhalla.__version__)')" >> "$GITHUB_ENV"
-          python -m valhalla valhalla_build_tiles -c work/valhalla.json work/ukraine.osm.pbf
-          python -m valhalla valhalla_build_extract -c work/valhalla.json -v \
-            || { echo '::warning::valhalla_build_extract недоступний — простий tar без index.bin'; tar -cf out/valhalla_tiles.tar -C work/vt .; }
-          rm -rf work/vt
-          ls -l out/valhalla_tiles.tar
-      - name: Places index (search and reverse geocoding)
-        run: |
-          osmium tags-filter work/ukraine.osm.pbf n/place=city,town,village,hamlet -o work/places.osm.pbf
-          osmium export work/places.osm.pbf -f geojsonseq -x print_record_separator=false --geometry-types=point \
-            | python ops/geo/places.py --out out/places.json
-      - name: Numeric check on reference routes (fail-closed)
-        run: python ops/geo/verify_routes.py --tiles out/valhalla_tiles.tar --out out/route-check.json
+          ls -l out
       - name: Manifest (provenance to hash)
         if: always()
         run: |

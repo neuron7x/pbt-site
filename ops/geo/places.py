@@ -33,13 +33,15 @@ def rows(lines):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
+    ap.add_argument('--min', type=int, default=20000)          # Україна: ~29 тис. поселень; менше — зламаний екстракт
+    ap.add_argument('--min-cities', type=int, default=20)
     a = ap.parse_args(argv)
     data = rows(sys.stdin)
     with open(a.out, 'w', encoding='utf-8') as f:
         json.dump({'fields': ['name', 'kind', 'lat', 'lon', 'population', 'katottg'], 'places': data}, f, ensure_ascii=False, separators=(',', ':'))
     counts = {k: sum(r[1] == k for r in data) for k in KINDS}
     print(json.dumps({'places': len(data), **counts}, ensure_ascii=False))
-    return 0 if counts['city'] >= 20 and len(data) >= 20000 else 1       # Україна: ~29 тис. поселень; менше — зламаний екстракт
+    return 0 if counts['city'] >= a.min_cities and len(data) >= a.min else 1
 
 
 if __name__ == '__main__':
