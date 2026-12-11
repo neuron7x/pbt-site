@@ -20,9 +20,10 @@ concurrency:
 
 env:
   OSM_URL: https://download.geofabrik.de/europe/ukraine/ukraine-latest.osm.pbf
-  PLANETILER_VERSION: v0.11.2
-  PLANETILER_SHA256: ef972d7ce4688c182fe05399dbebc877cb23ea38467f91454f61c9d95fb32248
-  PLANETILER_BUNDLE_SHA256: aef44a2ccc907d0aaf8d39fed80ac03f4d6df142dd3de5a43ba933f3fe252b04
+  # Не PLANETILER_*: Planetiler читає такі змінні оточення як свої аргументи (PLANETILER_VERSION → --version).
+  PL_RELEASE: v0.11.2
+  PL_JAR_SHA256: ef972d7ce4688c182fe05399dbebc877cb23ea38467f91454f61c9d95fb32248
+  PL_BUNDLE_SHA256: aef44a2ccc907d0aaf8d39fed80ac03f4d6df142dd3de5a43ba933f3fe252b04
   PYTHONDONTWRITEBYTECODE: '1'
 
 jobs:
@@ -72,14 +73,14 @@ jobs:
         run: |
           # Planetiler 0.11 вимагає Java 25: беремо з образу раннера, а якщо її там немає — самодостатню збірку з релізу.
           args="--osm-path=work/ukraine.osm.pbf --download --download-dir=work/sources --tmpdir=work/tmp --output=out/ukraine.pmtiles --force --maxzoom=14 --languages=uk,en"
-          base="https://github.com/onthegomap/planetiler/releases/download/$PLANETILER_VERSION"
+          base="https://github.com/onthegomap/planetiler/releases/download/$PL_RELEASE"
           if [ -x "${JAVA_HOME_25_X64:-/nonexistent}/bin/java" ]; then
             curl -fL --retry 5 --max-time 900 -o work/planetiler.jar "$base/planetiler.jar"
-            echo "$PLANETILER_SHA256  work/planetiler.jar" | sha256sum -c -
+            echo "$PL_JAR_SHA256  work/planetiler.jar" | sha256sum -c -
             "$JAVA_HOME_25_X64/bin/java" -Xmx9g -jar work/planetiler.jar $args
           else
             curl -fL --retry 5 --max-time 900 -o work/planetiler.tgz "$base/planetiler_linux_amd64.tar.gz"
-            echo "$PLANETILER_BUNDLE_SHA256  work/planetiler.tgz" | sha256sum -c -
+            echo "$PL_BUNDLE_SHA256  work/planetiler.tgz" | sha256sum -c -
             mkdir -p work/pl && tar -xzf work/planetiler.tgz -C work/pl && rm work/planetiler.tgz
             find work/pl -maxdepth 3 | head -30
             bin=$(find work/pl -type f -perm -u+x \( -name planetiler -o -name 'planetiler*' \) | grep -v '\.jar$' | head -1)
@@ -113,7 +114,7 @@ jobs:
         if: always()
         run: |
           python ops/geo/manifest.py --dir out --osm-url "${OSM_SOURCE:-none}" --osm-sha256 "${OSM_SHA256:-none}" \
-            --osm-timestamp "${OSM_TS:-none}" --planetiler "$PLANETILER_VERSION" --valhalla "${VALHALLA_V:-none}" \
+            --osm-timestamp "${OSM_TS:-none}" --planetiler "$PL_RELEASE" --valhalla "${VALHALLA_V:-none}" \
             --osmium "${OSMIUM_V:-none}" --source-sha "${{ github.event.pull_request.head.sha || github.sha }}" > out/manifest.json
       - name: Preserve geo data
         if: always()
