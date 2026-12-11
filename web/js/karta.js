@@ -3,6 +3,7 @@
 import * as ml from '../vendor/maplibre-gl.mjs';
 import { style, shield, signs } from './karta-style.js';
 import { assess } from './karta-norms.mjs';
+import { minutes, reachKm, speed } from './karta-travel.mjs';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -45,12 +46,14 @@ let seq = 0, last = null;
 
 /* габарити автопоїзда: лише валідні поля йдуть у запит; текст панелі називає ті самі числа */
 const dims = () => { const o = {}; for (const i of $('ktDims').elements) if (i.name && i.value && i.checkValidity()) o[i.name] = Number(i.value); return o; };
+/* середня швидкість руху автопоїзда: невалідне поле → типова; текст панелі називає ту швидкість, за якою пораховано */
+const kmh = () => { const i = $('ktSpeed'); return speed(i.value && i.checkValidity() ? Number(i.value) : NaN); };
 const dimsQuery = d => Object.entries(d).map(([k, v]) => `&${k}=${v}`).join('');
 const dimsText = d => { const n = v => String(v).replace('.', ','); return `${n(d.h ?? 4)} × ${n(d.w ?? 2.55)} × ${n(d.l ?? 16.5)} м, ${n(d.t ?? 40)} т`; };
 
 async function inspect(lat, lon, title) {
   last = { lat, lon, title };
-  const used = dims();                                                      // текст панелі — рівно про ті габарити, що пішли в запит
+  const used = dims(), v = kmh();                                           // текст панелі — рівно про ті габарити й швидкість, що пішли в розрахунок
   const my = ++seq, at = `${lat.toFixed(6)},${lon.toFixed(6)}`;
   pin.setLngLat([lon, lat]).addTo(map);
   show(el('p', 'kt-eyebrow', 'Точка'), el('h1', 'kt-h', title || 'Шукаємо…'), el('p', 'kt-coord', `${lat.toFixed(5)}° пн. ш., ${lon.toFixed(5)}° сх. д.`));
@@ -68,8 +71,8 @@ async function inspect(lat, lon, title) {
   if (R) {
     nodes.push(el('p', 'kt-eyebrow', 'Від бази · Полтава'), rows([['По прямій (WGS84)', km(R.geodesic_km)],
       ['Легковий', `${km(R.auto.km)} · ${hm(R.auto.min)}`],
-      ['Автопоїзд із тралом', R.truck ? `${km(R.truck.km)} · ${hm(R.truck.min)}` : 'проїзду немає', 'is-truck']]),
-    el('p', 'kt-note', R.truck ? `Автопоїзд: ${dimsText(used)}. Негабарит і дозволи погоджуємо окремо.`
+      ['Автопоїзд із тралом', R.truck ? `${km(R.truck.km)} · ${hm(minutes(R.truck.km, v))}` : 'проїзду немає', 'is-truck']]),
+    el('p', 'kt-note', R.truck ? `Автопоїзд: ${dimsText(used)}; час — за середньої швидкості ${v} км/год без зупинок. Негабарит і дозволи погоджуємо окремо.`
       : `До цієї точки автопоїзд ${dimsText(used)} за даними карти не доїде: обмеження для вантажних. Оберіть точку на ширшій дорозі поруч або зателефонуйте — підберемо під’їзд.`));
     map.getSource('route').setData({ type: 'FeatureCollection', features: ['auto', 'truck'].filter(p => R[p]).map(p => ({ type: 'Feature', properties: { profile: p }, geometry: { type: 'LineString', coordinates: decode(R[p].shape) } })) });
   } else {
@@ -86,14 +89,15 @@ $('ktDims').addEventListener('change', () => { norms(); if (last) inspect(last.l
 /* зона досяжності (ізохрона) автопоїздом із введеними габаритами: від обраної точки, а доки її немає — від бази */
 let isoSeq = 0;
 async function reach() {
-  const min = Number($('ktIsoMin').value), my = ++isoSeq, p = last || BASE, used = dims(), empty = { type: 'FeatureCollection', features: [] };
+  const min = Number($('ktIsoMin').value), my = ++isoSeq, p = last || BASE, used = dims(), v = kmh(), empty = { type: 'FeatureCollection', features: [] };
   if (!min) { map.getSource('iso').setData(empty); return; }
-  const fc = await api(`iso?at=${p.lat.toFixed(6)},${p.lon.toFixed(6)}&min=${min}&profile=truck${dimsQuery(used)}`).catch(() => null);
+  const fc = await api(`iso?at=${p.lat.toFixed(6)},${p.lon.toFixed(6)}&km=${reachKm(min, v)}&profile=truck${dimsQuery(used)}`).catch(() => null);
   if (my !== isoSeq) return;
   map.getSource('iso').setData(fc ? { type: 'FeatureCollection', features: fc.features } : empty);
-  $('ktIsoNote').textContent = fc ? `Куди автопоїзд ${dimsText(used)} доїде за ${hm(min)} від ${last ? 'обраної точки' : 'бази'}.` : 'Зона досяжності тимчасово недоступна.';
+  $('ktIsoNote').textContent = fc ? `Куди автопоїзд ${dimsText(used)} доїде за ${hm(min)} від ${last ? 'обраної точки' : 'бази'} зі швидкістю ${v} км/год: дорогами до ${km(reachKm(min, v))}.` : 'Зона досяжності тимчасово недоступна.';
 }
 $('ktIsoMin').addEventListener('change', reach);
+$('ktSpeed').addEventListener('change', () => { if (last) inspect(last.lat, last.lon, last.title); else reach(); });
 
 /* знаки обмежень з OSM (власний шар даних): підпис — вид і число, як на знаку */
 const SIGN = { h: v => `↕ ${v} м`, w: v => `↔ ${v} м`, l: v => `довжина ${v} м`, t: v => `${v} т`, a: v => `вісь ${v} т`, x: () => 'вантажним зась' };

@@ -180,6 +180,24 @@ def test_isochrone_for_the_truck_uses_the_same_dimensions_as_the_route(srv, geo_
         eng.close()
 
 
+def test_reach_zone_by_road_distance_is_one_exclusive_contour_within_model_limits(srv, geo_dir):
+    """Модель сталої швидкості автопоїзда (web/js/karta-travel.mjs): зона за час T при швидкості v — шлях дорогами
+    не довший за v·T. Сервер приймає радіус у км і просить рушій ізодистанцію; час і відстань разом — відмова."""
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url)
+        code, raw, _ = get(s.base, '/api/geo/iso?at=49.5883,34.5514&km=40&profile=truck&t=62')
+        assert code == 200, (code, raw[:200])
+        assert json.loads(raw)['features'][0]['properties'] == {'km': 40.0, 'costing': 'truck'}
+        sent = eng.seen[0][1]
+        assert sent['contours'] == [{'distance': 40.0}] and sent['costing_options'] == {'truck': {**geo.TRUCK, 'weight': 62.0}}
+        for bad in ('km=0.5', 'km=181', 'km=nan', 'km=abc', 'km=40&min=60', 'km='):
+            assert get(s.base, f'/api/geo/iso?at=49.5883,34.5514&profile=truck&{bad}')[0] == 400, bad
+        assert len(eng.seen) == 1                                             # жоден хибний запит не дійшов до рушія
+    finally:
+        eng.close()
+
+
 def test_meta_shows_the_data_date_and_missing_data_is_503(srv, geo_dir, tmp_path):
     full = srv(GEO_DIR=geo_dir)
     out = json.loads(get(full.base, '/api/geo/meta')[1])
