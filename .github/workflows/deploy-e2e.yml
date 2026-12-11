@@ -142,6 +142,27 @@ jobs:
           curl -fsS http://127.0.0.1:4180/api/health
           sudo python3 ops/deploy/deploy.py status
 
+      - name: Hung Caddy reload on real systemd — bounded, recovered by kill + restart, site served
+        run: |
+          set -eu
+          # CI 11.12.2026 (runs 48867006455, 48887129664): reload завис на 600 с. Тут зависання детерміноване:
+          # ExecReload підмінено на sleep 900, а зміна домену змушує deploy.py перезавантажити Caddy.
+          printf '[Service]\nExecReload=\nExecReload=/bin/sleep 900\n' | sudo tee /etc/systemd/system/caddy.service.d/ci-hang-reload.conf
+          sudo systemctl daemon-reload
+          sudo sed -i "s/^PBT_DOMAIN=.*/PBT_DOMAIN=ci-e2e-reload.com.ua/" "$FACTS"
+          start=$(date +%s)
+          sudo python3 ops/deploy/deploy.py install --sha "$SHA1" | tee /tmp/hang.log
+          elapsed=$(( $(date +%s) - start )); echo "elapsed=${elapsed}s"
+          grep -q 'caddy: reload не вдався' /tmp/hang.log
+          test "$elapsed" -lt 240
+          systemctl is-active caddy.service
+          test "$(basename "$(readlink /opt/pbt-site/current)")" = "$SHA1"
+          code=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H "Host: ci-e2e-reload.com.ua" http://127.0.0.1/)
+          echo "$code"
+          case "$code" in "308 https://ci-e2e-reload.com.ua/"*|"301 https://ci-e2e-reload.com.ua/"*) ;; *) exit 1 ;; esac
+          sudo rm /etc/systemd/system/caddy.service.d/ci-hang-reload.conf
+          sudo systemctl daemon-reload
+
       - name: Diagnostics on failure
         if: failure()
         run: |

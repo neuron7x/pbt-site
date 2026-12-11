@@ -318,9 +318,13 @@ class Host:
             try:
                 self.ctl('reload-or-restart', 'caddy.service', timeout=min(self.step_timeout, CADDY_RELOAD_TIMEOUT_S))
             except subprocess.CalledProcessError as exc:
-                # CI 11.12.2026, run 48867006455: reload Caddy 2.6.2 одразу після старту завис на всі 600 с. Перезапуск
-                # заміщує завислу задачу systemd і застосовує ту саму конфігурацію; не вдався й він — збій активації.
+                # CI 11.12.2026, runs 48867006455 і 48887129664: reload Caddy 2.6.2 одразу після старту завис на всі 600 с.
+                # Завислу задачу reload systemd не обов'язково замінить новою задачею restart, тож спершу SIGKILL усім
+                # процесам юніта (і Caddy, і завислому ExecReload): задача reload завершується, restart стартує з тією
+                # самою конфігурацією. Не вдався й він — збій активації (журнал, відкат). Перевірено на справжньому
+                # systemd у deploy-e2e: ExecReload підмінено на sleep 900.
                 self.log(f'caddy: reload не вдався ({(exc.stderr or "").strip() or exc.returncode}) — перезапуск')
+                self.ctl('kill', '--signal=SIGKILL', 'caddy.service', check=False)
                 self.ctl('restart', 'caddy.service')
         if not self.healthy():
             return False, before, switching or bool(changed)

@@ -333,7 +333,8 @@ def test_a_hung_caddy_reload_falls_back_to_restart_and_the_deploy_completes(fake
     assert out.returncode == 0, (out.returncode, out.stderr)
     assert 'caddy: reload не вдався (не завершився за 2 с) — перезапуск' in out.stdout
     order = [line for line in calls.splitlines() if 'caddy.service' in line]
-    assert order == ['systemctl enable --quiet caddy.service', 'systemctl reload-or-restart caddy.service', 'systemctl restart caddy.service']
+    assert order == ['systemctl enable --quiet caddy.service', 'systemctl reload-or-restart caddy.service',
+                     'systemctl kill --signal=SIGKILL caddy.service', 'systemctl restart caddy.service']
     assert _current(root) == a and _history(root)[-1] == (a, 'install', 'ok')
     (fake_host['tmp'] / 'ctl-fails').write_text(f'{a} restart caddy.service\n', encoding='utf-8')     # не вдався й перезапуск
     (root / 'etc/caddy/Caddyfile').write_text('застаріла конфігурація\n', encoding='utf-8')
