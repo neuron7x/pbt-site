@@ -348,7 +348,8 @@
       clock.cancel(beltRaf);
       beltRaf = 0; beltT = 0; beltV = 0; beltPos = sy;
       if (beltSmear) { beltSmear = 0; track.style.setProperty('--smear', '0'); }
-      spinX = p * trackW;                                               // пауза: зірочка стоїть, без стрибка після неї
+      const x = p * trackW; spin = (spin - (x - spinX) / TURN * 360) % 360; spinX = x;   // пауза/менше руху: траки стоять,
+      track.style.setProperty('--rot', `${spin.toFixed(2)}deg`);                       // зірочка котиться за прогресом — не ковзає
     } else if (!beltRaf && beltPos !== sy) {
       beltRaf = clock.request(beltStep);
     }
