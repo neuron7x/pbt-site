@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Оновлює user-юніти ПЛЕЙНБУД (systemd --user, linger має бути увімкнено). Юніти в ops/systemd/ — байт-у-байт живі.
+# Оновлює user-юніти ПЛЕЙНБУД (systemd --user, linger має бути увімкнено). Директиви юнітів у ops/systemd/ збігаються з живими.
 # Нові юніти — лише plainbud-*: pbt-* належить еталону живої CRM (її local_check), лишено тільки давні pbt-site*.
 set -euo pipefail
 unset CDPATH

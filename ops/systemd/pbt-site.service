@@ -1,4 +1,5 @@
-# ПЛЕЙНБУД — сайт + API заявок. Ім'я юніта pbt-site.service лишено: його стартує pbt-live-power (CRM power_guard). Код ~/plainbud-site, стан ~/.local/share/plainbud-site
+# ПЛЕЙНБУД — сайт + API заявок. Встановлення: ops/install.sh. Ім'я pbt-site.service лишено: його стартує pbt-live-power (CRM power_guard).
+# Директиви збігаються з живим юнітом (звірено 11.12.2026); коментарі тут — документація обмежень.
 [Unit]
 Description=ПЛЕЙНБУД site + lead API (127.0.0.1:4180)
 After=network-online.target
@@ -11,10 +12,14 @@ WorkingDirectory=%h/plainbud-site
 ExecStart=/usr/bin/python3 server/app.py
 Environment=PORT=4180
 Environment=PBT_DATA_DIR=%h/.local/share/plainbud-site
+# за локальним реверс-проксі (Tailscale Funnel): довіряти X-Forwarded-For/-Proto від loopback (у коді за замовчуванням — ні)
 Environment=TRUST_PROXY=1
 Restart=always
 RestartSec=2
 TimeoutStopSec=10
+# Measured (ops/sandbox_probe.py --manager user): cgroup limits and NoNewPrivileges hold. Filesystem
+# isolation does NOT: without unprivileged user namespaces the process can read and write the whole home.
+# That boundary needs the system-manager candidate in ops/systemd/system/, which is an owner deployment decision.
 NoNewPrivileges=yes
 PrivateTmp=yes
 MemoryMax=512M
