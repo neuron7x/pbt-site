@@ -68,7 +68,13 @@ def test_page_never_asks_for_frames_when_nothing_moves(browser, server):
         pg = ctx.new_page()
         pg.goto(server['base'] + '/', wait_until='networkidle')
         pg.evaluate("document.getElementById('cina').scrollIntoView({behavior: 'instant', block: 'start'})")
-        pg.wait_for_timeout(3000)                                   # гусениця догнала сторінку, масло стекло
+        # Спокій настає за кадрами, а не за секундами: рушій обмежує крок часу (PHYS.dtMax), тож скільки триває догін
+        # гусениці й стікання масла, залежить від темпу кадрів раннера. Фіксовані 3 с не вистачили на main b95ce665
+        # (run 48874406399: 48 із 49 кадрів ще просили наступний). Чекаємо 30 тихих кадрів поспіль, не довше 20 с:
+        # сторінка, що не заспокоюється взагалі, так само падає. Опитування — таймером, щоб не просити кадрів самому.
+        pg.evaluate("window.__raf.cur = 0; window.__raf.frames = []; window.__raf.on = true")
+        pg.wait_for_function("() => { const f = window.__raf.frames; return f.length >= 30 && f.slice(-30).every(n => n === 0); }",
+                             polling=100, timeout=20000)
         pg.evaluate("window.__raf.cur = 0; window.__raf.frames = []; window.__raf.on = true")
         pg.wait_for_timeout(800)
         frames = pg.evaluate("(window.__raf.on = false, window.__raf.frames)")
