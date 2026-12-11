@@ -3,7 +3,7 @@
 
     local_autodeploy.py [--checkout DIR] [--state DIR] [--dry-run]
 
-Крок (таймер pbt-site-autodeploy.timer, кожні 5 хв; ідемпотентно — та сама ціль = нуль записів і перезапусків):
+Крок (таймер plainbud-site-autodeploy.timer, кожні 5 хв; ідемпотентно — та сама ціль = нуль записів і перезапусків):
   1. git fetch origin main; ціль = origin/main. Ціль = HEAD → вихід 0.
   2. Ворота: усі check-runs цілі завершені й success/skipped/neutral (≥ MIN_RUNS). Ще йдуть → 0 (наступний такт);
      червоні → «blocked» у журнал (раз на SHA; перезапуск CI до зеленого — викотиться), 0.

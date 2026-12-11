@@ -71,7 +71,7 @@ contraction hierarchies. CH (OSRM, GraphHopper) фіксує габарити н
 
 `web/karta/` + `web/js/karta.js` + `web/css/karta.css` — сторінка; `web/media/map/objects.json` — об'єкти (єдиний файл
 даних для прапорців); `server/geo.py` — фасад `/api/geo/{meta,route,locate,search,iso}`; `/geo/ukraine.pmtiles` — тайли
-одним обмеженим діапазоном; `ops/geo/engine.py` + `ops/systemd/pbt-geo.service` — рушій на loopback зі стелею пам'яті;
+одним обмеженим діапазоном; `ops/geo/engine.py` + `ops/systemd/plainbud-geo.service` — рушій на loopback зі стелею пам'яті;
 `ops/geo/install.py` — встановлення релізу зі звіркою SHA-256.
 
 Просторовий індекс поселень — рівномірна сітка 0,25° (не R-дерево): для ~29 тис. точок пошук найближчого — десятки
