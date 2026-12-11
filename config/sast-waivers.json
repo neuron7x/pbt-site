@@ -30,6 +30,12 @@
    "test": "B314",
    "file": "tools/evidence_reconcile.py",
    "rationale": "Operator tool; acceptance parses the same bytes only after tools/meta_evidence_gate.py refused DTDs, entities and non-UTF-8 in them, and the digest binds them."
+  },
+  {
+   "fingerprint": "045b5ad3413307a43b83",
+   "test": "B314",
+   "file": "tools/junit_ratchet.py",
+   "rationale": "CI-only tool over this run's own JUnit artifacts; input must decode as UTF-8 and contain no DTD or entity declaration before parsing (tests: test_duplicate_entry_wrong_schema_and_unsafe_or_empty_junit_fail_closed), size capped at 8 MiB."
   }
  ]
 }
