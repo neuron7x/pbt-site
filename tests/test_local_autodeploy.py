@@ -78,6 +78,10 @@ def test_power_guard_stop_means_no_action(live, monkeypatch, tmp_path):
 def test_units_run_the_tool_from_the_live_checkout_under_the_power_guard():
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent / 'ops/systemd'
-    svc = (root / 'pbt-site-autodeploy.service').read_text(encoding='utf-8')
+    assert (root / 'plainbud-site-autodeploy.service').is_file() and (root / 'plainbud-geo.service').is_file()
+    svc = (root / 'plainbud-site-autodeploy.service').read_text(encoding='utf-8')
     assert 'ExecStart=/usr/bin/python3 ops/local_autodeploy.py' in svc and 'stopped.json' in svc
-    assert 'OnUnitActiveSec=5min' in (root / 'pbt-site-autodeploy.timer').read_text(encoding='utf-8')
+    assert 'OnUnitActiveSec=5min' in (root / 'plainbud-site-autodeploy.timer').read_text(encoding='utf-8')
+    # нові юніти сайту — лише з префіксом plainbud-: префікс pbt-* належить еталону живої CRM (її local_check червоніє на чужий)
+    assert not [p.name for p in root.iterdir() if p.name.startswith('pbt-') and p.name not in ('pbt-site.service', 'pbt-site-health.service',
+                'pbt-site-health.timer', 'pbt-site-backup.service', 'pbt-site-backup.timer', 'pbt-site-restart.service')], 'новий юніт з префіксом pbt-'

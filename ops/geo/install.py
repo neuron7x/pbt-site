@@ -5,7 +5,7 @@
 
 Кожен файл: уже є з тим самим SHA-256 → пропуск; інакше завантаження в .part, звірка SHA-256 з маніфестом, атомарна
 заміна. manifest.json пишеться ОСТАННІМ — інтерфейс показує нову дату даних лише коли все на місці. Хеш не збігся →
-старі дані лишаються, код 1. Рушій: venv із закріпленим pyvalhalla (ops/geo/requirements.txt), перезапуск pbt-geo.service."""
+старі дані лишаються, код 1. Рушій: venv із закріпленим pyvalhalla (ops/geo/requirements.txt), перезапуск plainbud-geo.service."""
 import argparse
 import hashlib
 import json
@@ -72,7 +72,7 @@ def engine(target):
         subprocess.run([sys.executable, '-m', 'venv', str(venv)], check=True, timeout=300)
     subprocess.run([str(venv / 'bin/python'), '-m', 'pip', 'install', '-q', '--require-hashes', '-r', str(ROOT / 'ops/geo/requirements.txt')],
                    check=True, timeout=900)
-    subprocess.run(['systemctl', '--user', 'try-restart', 'pbt-geo.service'], check=False, timeout=60)
+    subprocess.run(['systemctl', '--user', 'try-restart', 'plainbud-geo.service'], check=False, timeout=60)
 
 
 def main(argv=None):
