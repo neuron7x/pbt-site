@@ -1,0 +1,10 @@
+# ПЛЕЙНБУД: онлайн-бекап SQLite заявок + integrity_check + ротація (14)
+[Unit]
+Description=ПЛЕЙНБУД leads DB backup
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/plainbud-site
+Environment=PBT_DATA_DIR=%h/.local/share/plainbud-site
+ExecStart=/usr/bin/python3 ops/backup.py
+UMask=0077

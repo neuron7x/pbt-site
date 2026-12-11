@@ -3,12 +3,12 @@
 # малому екстракті, для повної збірки (geo-build.yml) і для репетиції на комп'ютері розробника. Fail-closed.
 #
 #   graph.sh <екстракт.osm.pbf> <каталог результату> <еталон.json> <мін. поселень> <мін. міст> [мін. обмежень] [мін. областей] [мін. громад]
-#   STAGES="graph places overlays verify" (типово всі): places і overlays потребують osmium-tool; graph і verify — лише pyvalhalla на PATH.
+#   STAGES="graph places overlays verify coverage" (типово всі); COVERAGE_MIN — мін. частка міст і селищ, досяжних легковим (0,98): places і overlays потребують osmium-tool; graph і verify — лише pyvalhalla на PATH.
 set -euo pipefail
 pbf=$(realpath "$1"); out=$(realpath -m "$2"); ref=$(realpath "$3"); min_places=$4; min_cities=$5
 min_restr=${6:-3000}; min_oblast=${7:-24}; min_hromada=${8:-1300}
 here=$(cd -P -- "$(dirname -- "$0")" && pwd)
-stages=${STAGES:-graph places overlays verify}
+stages=${STAGES:-graph places overlays verify coverage}
 mkdir -p "$out"
 work=$(mktemp -d "$out/.work.XXXXXX"); trap 'rm -rf "$work"' EXIT
 
@@ -37,4 +37,8 @@ if [[ " $stages " == *" overlays "* ]]; then
 fi
 if [[ " $stages " == *" verify "* ]]; then
   python "$here/verify_routes.py" --tiles "$out/valhalla_tiles.tar" --reference "$ref" --out "$out/route-check.json"
+fi
+if [[ " $stages " == *" coverage "* ]]; then
+  # зв'язність графа: маршрут від бази до кожного міста й селища (легковий — ворота, автопоїзд — звіт)
+  python "$here/coverage.py" --tiles "$out/valhalla_tiles.tar" --places "$out/places.json" --out "$out/coverage.json" --min-auto "${COVERAGE_MIN:-0.98}"
 fi

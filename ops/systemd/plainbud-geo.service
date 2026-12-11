@@ -6,10 +6,14 @@ StartLimitIntervalSec=300
 StartLimitBurst=5
 
 [Service]
-Type=simple
+Type=notify
+NotifyAccess=main
+# Сторож: рушій кожні 20 с доводить живість справжнім запитом до себе (ops/geo/engine.py watchdog)
+WatchdogSec=90
+TimeoutStartSec=180
 WorkingDirectory=%h/plainbud-site
 ExecStart=%h/.local/share/plainbud-site/geo/venv/bin/python ops/geo/engine.py --tiles %h/.local/share/plainbud-site/geo/valhalla_tiles.tar --parallel 2
-Restart=on-failure
+Restart=always
 RestartSec=5
 # Комп'ютер спільний, CRM у пріоритеті: низький пріоритет ЦП і диска, жорстка стеля пам'яті.
 Nice=10

@@ -1,23 +1,26 @@
 #!/usr/bin/env bash
-# Оновлює user-юніти ПЛЕЙНБУД (systemd --user, linger має бути увімкнено).
+# Оновлює user-юніти ПЛЕЙНБУД (systemd --user, linger має бути увімкнено). Директиви юнітів у ops/systemd/ збігаються з живими.
+# Нові юніти — лише plainbud-*: pbt-* належить еталону живої CRM (її local_check), лишено тільки давні pbt-site*.
 set -euo pipefail
 unset CDPATH
 cd -P -- "$(dirname -- "$0")/.."
 source_dir=$PWD
-checkout="$HOME/projects/pbt-site"
+checkout="$HOME/plainbud-site"
 if ! target_dir=$(cd -P -- "$checkout" 2>/dev/null && pwd -P) || [[ "$source_dir" != "$target_dir" ]]; then
     printf 'User-юніти ПЛЕЙНБУД прив’язані до %s. Запустіть інсталятор із цієї копії.\n' "$checkout" >&2
     exit 1
 fi
 
 site=pbt-site.service
-services=("$site" pbt-site-health.service pbt-site-backup.service)
-timers=(pbt-site-health.timer pbt-site-backup.timer)
+services=("$site" pbt-site-health.service plainbud-site-backup.service plainbud-site-autodeploy.service plainbud-geo.service)
+timers=(pbt-site-health.timer plainbud-site-backup.timer plainbud-site-autodeploy.timer)
 dst="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 mkdir -p -- "$dst"
 for unit in "${services[@]}" "${timers[@]}"; do
     install -m 0644 -- "ops/systemd/$unit" "$dst/$unit"
 done
+install -d -m 0755 -- "$dst/$site.d"
+install -m 0644 -- "ops/systemd/$site.d/log.conf" "$dst/$site.d/log.conf"
 
 systemctl --user daemon-reload
 for unit in "${services[@]}"; do
@@ -32,3 +35,5 @@ systemctl --user enable "$site"
 systemctl --user restart "$site"
 systemctl --user is-active --quiet "$site"
 systemctl --user enable --now "${timers[@]}"
+# рушій карти стартує лише з даними (ConditionPathExists у юніті): без них enable нічого не запускає
+systemctl --user enable --now plainbud-geo.service
