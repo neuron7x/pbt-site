@@ -82,6 +82,7 @@ def test_cine_cancels_next_clip_when_leaving_scene(page_factory):
 
 @pytest.mark.parametrize("reduced", [False, True])
 def test_paused_track_keeps_texture_still_but_reports_progress(page_factory, reduced):
+    """Пауза анімацій або «зменшення руху»: траки стоять, прогрес оновлюється, зірочка котиться за прогресом (11.12)."""
     page = page_factory(1440, 900, reduced=reduced)
     if not reduced:
         page.locator("#motionToggle").click()
@@ -92,8 +93,16 @@ def test_paused_track_keeps_texture_still_but_reports_progress(page_factory, red
     page.wait_for_function("(previous) => document.querySelector('#track').style.getPropertyValue('--tp') !== previous", arg=first[2])
     page.wait_for_timeout(130)
     still = page.evaluate(state)
-    assert still[:2] == first[:2]
+    assert still[0] == first[0]                                        # траки стоять: пауза/менше руху
     assert float(still[2]) > float(first[2])
+    # Власник 11.12 (iPhone): «не крутиться, а пливе». Зірочка й на паузі їде за прогресом — тож і котиться за ним без
+    # ковзання (без інерції ланцюга й без змазу): Δθ = −ΔX/R, ΔX = Δtp·ширина, R = 9·крок/2π.
+    tw, pitch = page.evaluate("[document.getElementById('track').clientWidth, window.PBTPhysics.PHYS.pitch]")
+    wrap = lambda d: (d + 180) % 360 - 180
+    expected = -(float(still[2]) - float(first[2])) * tw / (9 * pitch) * 360
+    deg = lambda v: float((v or '0').removesuffix('deg'))
+    turned = wrap(deg(still[1]) - deg(first[1]))
+    assert abs(expected) > 5 and abs(wrap(turned - expected)) < 1, (turned, expected)
 
     if not reduced:
         page.locator("#motionToggle").click()
