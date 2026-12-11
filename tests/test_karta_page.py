@@ -146,7 +146,9 @@ def test_dimensions_go_to_the_engine_and_the_norms_name_every_threshold(browser,
         pg.locator('#ktDims input[name=t]').blur()
         pg.wait_for_function("() => document.querySelector('#ktPanel').textContent.includes('4 × 3,8 × 16,5 м, 62 т')")
         trucks = [req['costing_options']['truck'] for a, req in eng.seen if a == 'route' and req['costing'] == 'truck']
-        assert trucks[0] == geo.TRUCK and trucks[-1] == {**geo.TRUCK, 'width': 3.8, 'weight': 62.0}
+        # кожна зміна поля — новий запит; запити йдуть паралельно, тож порядок їх приходу до рушія не гарантований:
+        # перевіряємо склад, а не порядок (CI 11.12: trucks[0] виявився пізнішим запитом)
+        assert geo.TRUCK in trucks and {**geo.TRUCK, 'width': 3.8, 'weight': 62.0} in trucks, trucks
         assert [li.get_attribute('class') for li in pg.locator('#ktNorms li').all()] == ['is-permit', 'is-escort', 'is-police', 'is-rail', 'is-survey', 'is-local', 'is-heat']
         assert 'ширина 3,8 м понад 2,6 м; маса 62 т понад 40 т' in pg.locator('#ktNorms').inner_text()
         pg.locator('#ktDims input[name=h]').fill('9')                          # поза межами поля — у запит не йде
