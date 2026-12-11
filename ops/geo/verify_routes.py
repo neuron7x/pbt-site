@@ -7,7 +7,7 @@
   1. легковий маршрут у допуску max(4 %, 6 км) від еталона;
   2. маршрут ≥ геодезичної відстані WGS84 (server/geodesy.py) — дорога не коротша за еліпсоїд;
   3. вантажний профіль (габарити з еталона): час ≥ легкового, довжина ≥ геодезичної.
-Плюс димові: ізохрона 30 хв від бази — непорожній полігон; locate — ребро з класом дороги й покриттям.
+Плюс димові: ізохрона 30 хв від бази — непорожній полігон; locate — знайдено ребро дороги біля бази.
 Код 0 лише якщо пройшло все; звіт пишеться завжди."""
 import argparse
 import json
@@ -55,9 +55,8 @@ def main(argv=None):
         ring = iso['features'][0]['geometry']['coordinates'][0]
         report['isochrone_30min_vertices'] = len(ring)
         loc = actor.locate({'locations': [pt(base)], 'costing': 'auto', 'verbose': True})[0]
-        edge = loc['edges'][0]['edge_info'] | {k: loc['edges'][0]['edge'].get(k) for k in ('classification', 'surface', 'speed', 'length')}
-        report['locate_sample'] = edge
-        ok &= len(ring) >= 8 and bool(loc['edges'])
+        report['locate_sample'] = (loc.get('edges') or [None])[0]         # сира форма ребра — під неї пишеться панель кліку
+        ok &= len(ring) >= 8 and bool(loc.get('edges'))
     except Exception as e:  # noqa: BLE001
         report['smoke_error'] = f'{type(e).__name__}: {e}'[:300]; ok = False
     report['ok'] = bool(ok)
