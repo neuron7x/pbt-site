@@ -1,0 +1,10 @@
+[Unit]
+Description=ПЛЕЙНБУД autodeploy: origin/main лише з повністю зеленим CI, health+smoke, автоматичний відкат
+ConditionPathExists=!%h/.local/state/pbt-power-guard/stopped.json
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/plainbud-site
+ExecStart=/usr/bin/python3 ops/local_autodeploy.py
+Nice=10
+TimeoutStartSec=300
