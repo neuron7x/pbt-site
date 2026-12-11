@@ -198,7 +198,15 @@ def fake_host(tmp_path):
     calls = tmp_path / 'calls.log'
     bin_dir = tmp_path / 'bin'
     bin_dir.mkdir()
-    (bin_dir / 'systemctl').write_text(f'#!/bin/sh\necho "systemctl $*" >> {calls}\nexit 0\n', encoding='utf-8')
+    # ctl-fails / ctl-hangs: «<sha> <точні аргументи>» — systemctl з цими аргументами падає або висне, поки активний цей реліз
+    (bin_dir / 'systemctl').write_text(
+        f'#!/bin/sh\necho "systemctl $*" >> {calls}\n'
+        f'cur="$(basename "$(readlink {root}/opt/pbt-site/current 2>/dev/null)")"\n'
+        f'if [ -e {tmp_path}/ctl-fails ]; then read fsha fargs < {tmp_path}/ctl-fails; '
+        'if [ "$cur" = "$fsha" ] && [ "$*" = "$fargs" ]; then echo "unit failed" >&2; exit 1; fi; fi\n'
+        f'if [ -e {tmp_path}/ctl-hangs ]; then read hsha hargs < {tmp_path}/ctl-hangs; '
+        'if [ "$cur" = "$hsha" ] && [ "$*" = "$hargs" ]; then exec sleep 60; fi; fi\n'
+        'exit 0\n', encoding='utf-8')
     (bin_dir / 'systemd-run').write_text(
         f'#!/bin/sh\necho "systemd-run $*" >> {calls}\n'
         f'if [ -e {tmp_path}/smoke-fails ] && [ "$(basename "$(readlink {root}/opt/pbt-site/current)")" = '
@@ -284,6 +292,53 @@ def test_install_is_idempotent_then_upgrade_and_rollback(fake_host):
 
     out, _ = run('rollback', '--to', c)
     assert out.returncode == 2 and 'не був успішно розгорнутий' in out.stderr
+
+
+def _history(root):
+    return [(h['sha'], h['action'], h['result']) for h in
+            map(json.loads, (root / 'var/lib/pbt-site-deploy/history.jsonl').read_text(encoding='utf-8').splitlines())]
+
+
+def test_a_failed_activation_step_after_the_switch_rolls_back_like_a_failed_smoke(fake_host):
+    """Крок systemctl, що впав уже після перемикання symlink, лишав хост на неперевіреному релізі без відкату й без
+    запису в журналі: автовідкат діяв лише для непройденого health/smoke."""
+    _exists(DEPLOY)
+    root, run, (a, b, _) = fake_host['root'], fake_host['run'], fake_host['shas']
+    assert run('install', '--sha', a, authorized=a)[0].returncode == 0
+    (fake_host['tmp'] / 'ctl-fails').write_text(f'{b} restart pbt-site.service\n', encoding='utf-8')
+    out, calls = run('install', '--sha', b, authorized=b)
+    assert out.returncode == 1 and 'автоматичний відкат' in out.stderr, (out.returncode, out.stderr)
+    assert 'restart pbt-site.service → код 1: unit failed' in out.stderr and 'Traceback' not in out.stderr
+    assert _current(root) == a and _history(root)[-2:] == [(b, 'install', 'fail'), (a, 'rollback', 'ok')]
+
+
+def test_a_hung_step_is_a_bounded_failure_with_rollback_not_a_traceback(fake_host):
+    """CI 11.12.2026 (run 48867006455): systemctl завис на 600 с, deploy.py упав трасуванням TimeoutExpired і нічого не відкотив."""
+    _exists(DEPLOY)
+    root, run, (a, b, _) = fake_host['root'], fake_host['run'], fake_host['shas']
+    assert run('install', '--sha', a, authorized=a)[0].returncode == 0
+    (fake_host['tmp'] / 'ctl-hangs').write_text(f'{b} restart pbt-site.service\n', encoding='utf-8')
+    out, _ = run('--step-timeout', '2', 'install', '--sha', b, authorized=b)
+    assert out.returncode == 1 and 'автоматичний відкат' in out.stderr, (out.returncode, out.stderr)
+    assert 'код 124: не завершився за 2 с' in out.stderr and 'Traceback' not in out.stderr
+    assert _current(root) == a and _history(root)[-2:] == [(b, 'install', 'fail'), (a, 'rollback', 'ok')]
+
+
+def test_a_hung_caddy_reload_falls_back_to_restart_and_the_deploy_completes(fake_host):
+    """Reload Caddy, що завис, не валить розгортання: перезапуск застосовує ту саму конфігурацію; далі health і smoke."""
+    _exists(DEPLOY)
+    root, run, (a, _, _) = fake_host['root'], fake_host['run'], fake_host['shas']
+    (fake_host['tmp'] / 'ctl-hangs').write_text(f'{a} reload-or-restart caddy.service\n', encoding='utf-8')
+    out, calls = run('--step-timeout', '2', 'install', '--sha', a, authorized=a)
+    assert out.returncode == 0, (out.returncode, out.stderr)
+    assert 'caddy: reload не вдався (не завершився за 2 с) — перезапуск' in out.stdout
+    order = [line for line in calls.splitlines() if 'caddy.service' in line]
+    assert order == ['systemctl enable --quiet caddy.service', 'systemctl reload-or-restart caddy.service', 'systemctl restart caddy.service']
+    assert _current(root) == a and _history(root)[-1] == (a, 'install', 'ok')
+    (fake_host['tmp'] / 'ctl-fails').write_text(f'{a} restart caddy.service\n', encoding='utf-8')     # не вдався й перезапуск
+    (root / 'etc/caddy/Caddyfile').write_text('застаріла конфігурація\n', encoding='utf-8')
+    out, _ = run('--step-timeout', '2', 'install', '--sha', a, authorized=a)
+    assert out.returncode == 1 and 'restart caddy.service → код 1: unit failed' in out.stderr and 'Traceback' not in out.stderr
 
 
 def test_install_refuses_off_ubuntu_2404(fake_host):
