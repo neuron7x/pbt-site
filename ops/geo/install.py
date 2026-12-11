@@ -16,7 +16,7 @@ import sys
 
 REPO = 'neuron7x/plainbud-site'
 ROOT = Path(__file__).resolve().parents[2]
-FILES = ('ukraine.pmtiles', 'valhalla_tiles.tar', 'places.json', 'route-check.json')
+FILES = ('ukraine.pmtiles', 'valhalla_tiles.tar', 'places.json', 'route-check.json', 'restrictions.json', 'admin.json')
 
 
 def sha256(path):

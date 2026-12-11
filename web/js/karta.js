@@ -1,6 +1,8 @@
 /* Карта-інструмент /karta/ (docs/geo/SPEC.md): MapLibre GL + наш файл PMTiles; клік → поселення, дорога, маршрут від бази.
    Розмітка — лише createElement/textContent; політика Trusted Types відкриває один стік: URL воркера з нашого origin. */
 import * as ml from '../vendor/maplibre-gl.mjs';
+import { style, shield, signs } from './karta-style.js';
+import { assess } from './karta-norms.mjs';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -22,53 +24,12 @@ const ROAD = { motorway: 'автомагістраль', trunk: 'магістр�
 const SURFACE = { paved_smooth: 'тверде, рівне', paved: 'тверде', paved_rough: 'тверде, розбите', compacted: 'ущільнене', dirt: 'ґрунт',
   gravel: 'гравій', path: 'стежка', impassable: 'непроїзне' };
 
-/* стиль: генералізація за масштабом — здалеку магістралі й великі міста, зблизька все до ґрунтових доріг і будівель */
-const road = (id, classes, minzoom, color, w0, w1, extra = {}) => ({ id, type: 'line', source: 'ua', 'source-layer': 'transportation', minzoom,
-  filter: ['all', ['==', ['geometry-type'], 'LineString'], ['match', ['get', 'class'], classes, true, false]],
-  layout: { 'line-cap': 'round', 'line-join': 'round' },
-  paint: { 'line-color': color, 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], minzoom, w0, 16, w1], ...extra } });
-const label = (id, classes, minzoom, size, color, font = 'Noto Sans Regular') => ({ id, type: 'symbol', source: 'ua', 'source-layer': 'place', minzoom,
-  filter: ['match', ['get', 'class'], classes, true, false],
-  layout: { 'text-field': ['coalesce', ['get', 'name:uk'], ['get', 'name']], 'text-font': [font], 'text-size': size, 'text-max-width': 8,
-    'symbol-sort-key': ['get', 'rank'], 'text-padding': 4 },
-  paint: { 'text-color': color, 'text-halo-color': '#04122A', 'text-halo-width': 1.4 } });
-const style = {
-  version: 8, glyphs: `${location.origin}/fonts/glyphs/{fontstack}/{range}.pbf`,
-  sources: { ua: { type: 'vector', url: `pmtiles://${location.origin}/geo/ukraine.pmtiles` },
-    route: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } } },
-  layers: [
-    { id: 'bg', type: 'background', paint: { 'background-color': '#071B33' } },
-    { id: 'wood', type: 'fill', source: 'ua', 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-color': '#0A2740', 'fill-opacity': .7 } },
-    { id: 'water', type: 'fill', source: 'ua', 'source-layer': 'water', paint: { 'fill-color': '#0A3F86' } },
-    { id: 'river', type: 'line', source: 'ua', 'source-layer': 'waterway', minzoom: 8, paint: { 'line-color': '#0A3F86', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, .6, 14, 2.4] } },
-    { id: 'building', type: 'fill', source: 'ua', 'source-layer': 'building', minzoom: 13, paint: { 'fill-color': '#12345C', 'fill-outline-color': '#1D4A7C' } },
-    { id: 'oblast', type: 'line', source: 'ua', 'source-layer': 'boundary', filter: ['==', ['get', 'admin_level'], 4], paint: { 'line-color': '#4A6F9A', 'line-width': 1, 'line-dasharray': [3, 2] } },
-    { id: 'border', type: 'line', source: 'ua', 'source-layer': 'boundary', filter: ['==', ['get', 'admin_level'], 2], paint: { 'line-color': '#EAF4FF', 'line-width': 1.4, 'line-opacity': .7 } },
-    road('track', ['track', 'path'], 13, '#2F4D70', .6, 2, { 'line-dasharray': [2, 2] }),
-    road('minor', ['minor', 'service'], 12, '#35597F', .6, 5),
-    road('tertiary', ['tertiary'], 10, '#4A78A8', .7, 7),
-    road('secondary', ['secondary'], 8, '#5E94C8', .8, 9),
-    road('primary', ['primary'], 6, '#8CCBEF', .8, 11),
-    road('trunk', ['trunk', 'motorway'], 4, '#AAE4FC', 1, 13),
-    { id: 'rail', type: 'line', source: 'ua', 'source-layer': 'transportation', minzoom: 9, filter: ['==', ['get', 'class'], 'rail'], paint: { 'line-color': '#6B7F99', 'line-width': 1, 'line-dasharray': [4, 3] } },
-    { id: 'route-auto', type: 'line', source: 'route', filter: ['==', ['get', 'profile'], 'auto'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 3, 'line-dasharray': [1, 2], 'line-opacity': .85 } },
-    { id: 'route-truck', type: 'line', source: 'route', filter: ['==', ['get', 'profile'], 'truck'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FDC501', 'line-width': 4.5 } },
-    { id: 'road-ref', type: 'symbol', source: 'ua', 'source-layer': 'transportation_name', minzoom: 9, filter: ['has', 'ref'],
-      layout: { 'symbol-placement': 'line', 'text-field': ['get', 'ref'], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'symbol-spacing': 420 },
-      paint: { 'text-color': '#AAE4FC', 'text-halo-color': '#04122A', 'text-halo-width': 1.6 } },
-    { id: 'road-name', type: 'symbol', source: 'ua', 'source-layer': 'transportation_name', minzoom: 13,
-      layout: { 'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'name:uk'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'symbol-spacing': 320 },
-      paint: { 'text-color': '#C6D6EC', 'text-halo-color': '#04122A', 'text-halo-width': 1.4 } },
-    label('hamlet', ['hamlet', 'isolated_dwelling'], 13, 11, '#9DB7D6'),
-    label('village', ['village', 'suburb'], 10.5, 12, '#C6D6EC'),
-    label('town', ['town'], 7.5, 13.5, '#EAF4FF', 'Noto Sans Medium'),
-    label('city', ['city'], 4, ['interpolate', ['linear'], ['zoom'], 4, 12, 10, 18], '#FFFFFF', 'Noto Sans Medium'),
-  ] };
-
-const map = new ml.Map({ container: 'ktMap', style, center: [31.4, 48.9], zoom: 5.4, minZoom: 4, maxZoom: 16, hash: true, attributionControl: false,
+const map = new ml.Map({ container: 'ktMap', style: style(location.origin), center: [31.4, 48.9], zoom: 5.4, minZoom: 4, maxZoom: 18, hash: true, attributionControl: false,
   maxBounds: [[18, 42.5], [44.5, 54]], dragRotate: false, pitchWithRotate: false });
 map.touchZoomRotate.disableRotation();
 map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-left');
+map.on('styleimagemissing', e => { if (e.id === 'shield') shield(map); if (e.id.startsWith('sign')) signs(map); });
+shield(map); signs(map);
 window.pbtMap = map;   // не ktMap: id елемента <div id="ktMap"> сам стає window.ktMap до запуску модуля
 
 /* polyline6 рушія → [lon, lat] */
@@ -80,34 +41,78 @@ const panel = $('ktPanel');
 const show = (...nodes) => panel.replaceChildren(...nodes.filter(Boolean));
 const rows = list => { const ul = el('ul', 'kt-rows'); for (const [k, v, cls] of list) { if (v == null || v === '') continue; const li = el('li', cls); li.append(el('span', '', k), el('b', '', v)); ul.append(li); } return ul; };
 const pin = new ml.Marker({ color: '#76CAFC' });
-let seq = 0;
+let seq = 0, last = null;
+
+/* габарити автопоїзда: лише валідні поля йдуть у запит; текст панелі називає ті самі числа */
+const dims = () => { const o = {}; for (const i of $('ktDims').elements) if (i.name && i.value && i.checkValidity()) o[i.name] = Number(i.value); return o; };
+const dimsQuery = d => Object.entries(d).map(([k, v]) => `&${k}=${v}`).join('');
+const dimsText = d => { const n = v => String(v).replace('.', ','); return `${n(d.h ?? 4)} × ${n(d.w ?? 2.55)} × ${n(d.l ?? 16.5)} м, ${n(d.t ?? 40)} т`; };
 
 async function inspect(lat, lon, title) {
+  last = { lat, lon, title };
+  const used = dims();                                                      // текст панелі — рівно про ті габарити, що пішли в запит
   const my = ++seq, at = `${lat.toFixed(6)},${lon.toFixed(6)}`;
   pin.setLngLat([lon, lat]).addTo(map);
   show(el('p', 'kt-eyebrow', 'Точка'), el('h1', 'kt-h', title || 'Шукаємо…'), el('p', 'kt-coord', `${lat.toFixed(5)}° пн. ш., ${lon.toFixed(5)}° сх. д.`));
-  const [loc, rt] = await Promise.allSettled([api(`locate?at=${at}`), api(`route?from=${BASE.lat},${BASE.lon}&to=${at}`)]);
+  const [loc, rt] = await Promise.allSettled([api(`locate?at=${at}`), api(`route?from=${BASE.lat},${BASE.lon}&to=${at}${dimsQuery(used)}`)]);
   if (my !== seq) return;                                                   // новіший клік уже в роботі
   const L = loc.status === 'fulfilled' ? loc.value : null, R = rt.status === 'fulfilled' ? rt.value : null;
-  const place = L && L.place, rd = L && L.road;
+  const place = L && L.place, rd = L && L.road, adm = L && L.admin;
   const name = title || (place ? place.name : 'Точка на карті');
   const nodes = [el('p', 'kt-eyebrow', place ? `${KIND[place.kind] || place.kind}${place.km > .3 && !title ? ` · за ${km(place.km)}` : ''}` : 'Точка'),
     el('h1', 'kt-h', name), el('p', 'kt-coord', `${lat.toFixed(5)}° пн. ш., ${lon.toFixed(5)}° сх. д.`)];
+  if (adm) nodes.push(rows([['Громада', adm.hromada && adm.hromada.name], ['Район', adm.raion && adm.raion.name], ['Область', adm.oblast && adm.oblast.name],
+    ['КАТОТТГ громади', adm.hromada && adm.hromada.katottg]]));
   if (rd) nodes.push(rows([['Дорога', rd.names.join(' · ') || 'без назви'], ['Клас', ROAD[rd.class] || rd.class], ['Покриття', SURFACE[rd.surface] || rd.surface],
     ['Споруда', rd.bridge ? 'міст' : rd.tunnel ? 'тунель' : null]]));
   if (R) {
     nodes.push(el('p', 'kt-eyebrow', 'Від бази · Полтава'), rows([['По прямій (WGS84)', km(R.geodesic_km)],
       ['Легковий', `${km(R.auto.km)} · ${hm(R.auto.min)}`],
       ['Автопоїзд із тралом', R.truck ? `${km(R.truck.km)} · ${hm(R.truck.min)}` : 'проїзду немає', 'is-truck']]),
-    el('p', 'kt-note', R.truck ? 'Автопоїзд: 4,0 × 2,55 × 16,5 м, 40 т. Негабарит і дозволи погоджуємо окремо.'
-      : 'До цієї точки автопоїзд 40 т за даними карти не доїде: обмеження для вантажних. Оберіть точку на ширшій дорозі поруч або зателефонуйте — підберемо під’їзд.'));
+    el('p', 'kt-note', R.truck ? `Автопоїзд: ${dimsText(used)}. Негабарит і дозволи погоджуємо окремо.`
+      : `До цієї точки автопоїзд ${dimsText(used)} за даними карти не доїде: обмеження для вантажних. Оберіть точку на ширшій дорозі поруч або зателефонуйте — підберемо під’їзд.`));
     map.getSource('route').setData({ type: 'FeatureCollection', features: ['auto', 'truck'].filter(p => R[p]).map(p => ({ type: 'Feature', properties: { profile: p }, geometry: { type: 'LineString', coordinates: decode(R[p].shape) } })) });
   } else {
     map.getSource('route').setData({ type: 'FeatureCollection', features: [] });
     nodes.push(el('p', 'kt-note kt-err', rt.reason && rt.reason.message === 'no_route' ? 'Дорогою сюди не доїхати: поруч немає проїзної дороги.' : 'Маршрути тимчасово недоступні. Відстань підкажемо телефоном.'));
   }
   show(...nodes);
+  reach();
 }
+const norms = () => $('ktNorms').replaceChildren(...assess(dims()).map(x => el('li', `is-${x.key}`, x.text)));
+norms();
+$('ktDims').addEventListener('change', () => { norms(); if (last) inspect(last.lat, last.lon, last.title); });
+
+/* зона досяжності (ізохрона) автопоїздом: від обраної точки, а доки її немає — від бази */
+let isoSeq = 0;
+async function reach() {
+  const min = Number($('ktIsoMin').value), my = ++isoSeq, p = last || BASE, empty = { type: 'FeatureCollection', features: [] };
+  if (!min) { map.getSource('iso').setData(empty); return; }
+  const fc = await api(`iso?at=${p.lat.toFixed(6)},${p.lon.toFixed(6)}&min=${min}&profile=truck`).catch(() => null);
+  if (my !== isoSeq) return;
+  map.getSource('iso').setData(fc ? { type: 'FeatureCollection', features: fc.features } : empty);
+  $('ktIsoNote').textContent = fc ? `Куди автопоїзд доїде за ${hm(min)} від ${last ? 'обраної точки' : 'бази'}. Типові габарити 4,0 × 2,55 × 16,5 м, 40 т.` : 'Зона досяжності тимчасово недоступна.';
+}
+$('ktIsoMin').addEventListener('change', reach);
+
+/* знаки обмежень з OSM (власний шар даних): підпис — вид і число, як на знаку */
+const SIGN = { h: v => `↕ ${v} м`, w: v => `↔ ${v} м`, l: v => `довжина ${v} м`, t: v => `${v} т`, a: v => `вісь ${v} т`, x: () => 'вантажним зась' };
+fetch('../geo/restrictions.json').then(r => r.ok ? r.json() : null).then(d => { if (!d) return;
+  const put = () => map.getSource('restr').setData({ type: 'FeatureCollection', features: d.rows.map(([kind, value, lat, lon]) => ({ type: 'Feature',
+    properties: { kind, value, label: SIGN[kind](String(value).replace('.', ',')) }, geometry: { type: 'Point', coordinates: [lon, lat] } })) });
+  map.loaded() ? put() : map.once('load', put);
+  $('ktRestrNote').textContent = `Знаків обмежень на карті: ${d.rows.length}. Позначено не все: відсутність знака тут не означає, що обмеження немає на дорозі.`;
+}).catch(() => {});
+
+/* шари */
+$('ktLayers').addEventListener('change', e => { const t = e.target; if (!t.dataset.layers) return;
+  for (const id of t.dataset.layers.split(',')) for (const l of map.getStyle().layers) if (l.id === id || l.id.startsWith(`${id}-`) && id !== 'route') map.setLayoutProperty(l.id, 'visibility', t.checked ? 'visible' : 'none'); });
+
+/* масштабна лінійка: Web Mercator, тайл 512 px → м/px = 2πa·cos φ / (512·2^z); відрізок — 1, 2 або 5 × 10ⁿ */
+const scale = () => { const mpp = 2 * Math.PI * 6378137 * Math.cos(map.getCenter().lat * Math.PI / 180) / (512 * 2 ** map.getZoom());
+  const raw = mpp * 110, pow = 10 ** Math.floor(Math.log10(raw)), len = [5, 2, 1].map(k => k * pow).find(v => v <= raw);
+  const box = $('ktScale'); box.firstElementChild.style.width = `${(len / mpp).toFixed(1)}px`; box.lastElementChild.textContent = len >= 1000 ? `${len / 1000} км` : `${len} м`; box.dataset.m = String(len); };
+map.on('move', scale); scale();
 map.on('click', e => { if (!e.originalEvent.defaultPrevented) inspect(e.lngLat.lat, e.lngLat.lng); });
 
 /* наші об'єкти — один файл даних media/map/objects.json */

@@ -24,7 +24,7 @@ def main(argv=None):
             for chunk in iter(lambda: f.read(1 << 20), b''):
                 h.update(chunk)
         files[p.name] = {'bytes': p.stat().st_size, 'sha256': h.hexdigest()}
-    need = {'ukraine.pmtiles', 'valhalla_tiles.tar', 'places.json', 'route-check.json'}
+    need = {'ukraine.pmtiles', 'valhalla_tiles.tar', 'places.json', 'route-check.json', 'restrictions.json', 'admin.json'}
     bad = sorted(need - files.keys()) + sorted(n for n, v in files.items() if not 0 < v['bytes'] <= LIMIT)
     manifest = {'schema': 'pbt-geo-manifest-v1',
                 'osm': {'url': a.osm_url, 'sha256': a.osm_sha256, 'timestamp': a.osm_timestamp,

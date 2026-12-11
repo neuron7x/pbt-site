@@ -16,13 +16,14 @@ def _release(tmp_path, files):
         calls.append(name)
         dest.write_bytes(json.dumps(manifest).encode() if name == 'manifest.json' else served[name])
     served = dict(files)
-    return I, manifest, served, calls, fetch
+    return manifest, served, calls, fetch
 
 
 def test_install_verifies_hashes_is_idempotent_and_writes_the_manifest_last(tmp_path):
-    files = {n: n.encode() * 3 for n in ('ukraine.pmtiles', 'valhalla_tiles.tar', 'places.json', 'route-check.json')}
-    I, manifest, served, calls, fetch = _release(tmp_path, files)
+    files = {n: n.encode() * 3 for n in I.FILES}
+    manifest, served, calls, fetch = _release(tmp_path, files)
     target = tmp_path / 'geo'
+    assert {'restrictions.json', 'admin.json'} <= set(I.FILES)                                   # шари даних — частина релізу
     assert I.install('geo-x', target, fetch) == [*files, 'manifest.json']
     assert calls[0] == 'manifest.json' and (target / 'ukraine.pmtiles').read_bytes() == files['ukraine.pmtiles']
     del calls[:]
@@ -31,8 +32,8 @@ def test_install_verifies_hashes_is_idempotent_and_writes_the_manifest_last(tmp_
 
 
 def test_install_refuses_a_tampered_file_and_keeps_the_old_data(tmp_path):
-    files = {n: n.encode() for n in ('ukraine.pmtiles', 'valhalla_tiles.tar', 'places.json', 'route-check.json')}
-    I, manifest, served, calls, fetch = _release(tmp_path, files)
+    files = {n: n.encode() for n in I.FILES}
+    manifest, served, calls, fetch = _release(tmp_path, files)
     target = tmp_path / 'geo'
     I.install('geo-x', target, fetch)
     before = (target / 'manifest.json').read_bytes()
@@ -43,6 +44,7 @@ def test_install_refuses_a_tampered_file_and_keeps_the_old_data(tmp_path):
         I.install('geo-y', target, fetch)
     assert (target / 'valhalla_tiles.tar').read_bytes() == b'valhalla_tiles.tar' and (target / 'manifest.json').read_bytes() == before
     assert not list(target.glob('*.part'))
-    manifest['files'].pop('places.json')
+    assert 'admin.json' in manifest['files']
+    manifest['files'].pop('admin.json')                                                           # реліз без шару меж — неповний
     with pytest.raises(ValueError, match='incomplete'):
         I.install('geo-z', target, fetch)

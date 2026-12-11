@@ -18,6 +18,8 @@ CELL = 4                                    # клітинок сітки на �
 
 _geodesy = _dir = _engine_url = None
 _places = {'mtime': None, 'rows': [], 'grid': {}}
+_admin = {'mtime': None, 'levels': None}
+LEVELS = (('4', 'oblast'), ('6', 'raion'), ('7', 'hromada'))
 _lock = threading.Lock()
 
 
@@ -150,6 +152,41 @@ def nearest_place(p):
     return None if best is None else _place(rows[best[1]], km=round(best[0] / 1000, 2))
 
 
+def _in_ring(lon, lat, ring):
+    """Парність перетинів променя (ray casting) — точка всередині замкненого кільця [[lon, lat], …]."""
+    inside, (x1, y1) = False, ring[-1]
+    for x2, y2 in ring:
+        if (y1 > lat) != (y2 > lat) and lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1:
+            inside = not inside
+        x1, y1 = x2, y2
+    return inside
+
+
+def admin_at(p):
+    """Область, район, громада точки за межами з OSM (admin.json, спрощення ≈ 25 м). Немає файла шару → None:
+    стара збірка даних без меж — панель просто не показує цих рядків."""
+    path = _dir / 'admin.json'
+    try:
+        mtime = path.stat().st_mtime_ns
+    except OSError:
+        return None
+    with _lock:
+        if _admin['mtime'] != mtime:
+            _admin.update(mtime=mtime, levels=json.loads(path.read_text(encoding='utf-8'))['levels'])
+        levels = _admin['levels']
+    lat, lon = p
+    out = {}
+    for level, key in LEVELS:
+        out[key] = None
+        for unit in levels.get(level, ()):
+            b = unit['bbox']
+            if b[0] <= lon <= b[2] and b[1] <= lat <= b[3] and any(
+                    _in_ring(lon, lat, poly[0]) and not any(_in_ring(lon, lat, hole) for hole in poly[1:]) for poly in unit['polygons']):
+                out[key] = {'name': unit['name'], 'katottg': unit['katottg']}
+                break
+    return out
+
+
 def search(q, limit=8):
     q = ' '.join(str(q).casefold().replace('ʼ', "'").replace('’', "'").split())
     if not 2 <= len(q) <= 60:
@@ -166,7 +203,7 @@ def search(q, limit=8):
 
 def locate(p):
     """Клік по довільній точці: найближче поселення й найближча дорога (назва, клас, покриття) з графа."""
-    out = {'lat': p[0], 'lon': p[1], 'place': nearest_place(p), 'road': None}
+    out = {'lat': p[0], 'lon': p[1], 'place': nearest_place(p), 'admin': admin_at(p), 'road': None}
     res = _engine('locate', {'locations': [{'lat': p[0], 'lon': p[1]}], 'costing': 'auto', 'verbose': True})
     edges = (res[0] if isinstance(res, list) and res else {}).get('edges') or []
     if edges:

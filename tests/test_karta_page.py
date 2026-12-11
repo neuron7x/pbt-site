@@ -39,6 +39,7 @@ def open_map(browser, srv, tmp_path, engine_url, **ctx):
     (d / 'ukraine.pmtiles').write_bytes(empty_pmtiles())
     (d / 'manifest.json').write_text(json.dumps({'osm': {'timestamp': '2026-12-10T21:20:00Z', 'license': 'ODbL'}, 'tools': {},
                                                  'files': {'ukraine.pmtiles': {'sha256': 'cd' * 32}}}), encoding='utf-8')
+    (d / 'restrictions.json').write_text(json.dumps({'fields': ['kind', 'value', 'lat', 'lon'], 'rows': [['h', 3.5, 49.6, 34.9], ['x', 0, 49.61, 34.95], ['a', 8.0, 49.59, 34.85]]}), encoding='utf-8')
     s = srv(GEO_DIR=d, GEO_ENGINE_URL=engine_url)
     c = browser.new_context(viewport={'width': 1280, 'height': 800}, **ctx)
     pg = c.new_page(); pg.errors = []
@@ -98,7 +99,7 @@ def test_truck_unreachable_point_is_said_plainly_and_only_the_car_line_is_drawn(
         pg.wait_for_function("() => document.querySelector('#ktPanel .is-truck')")
         text = pg.locator('#ktPanel').inner_text()
         assert geo.TRUCK['weight'] == 40.0                                   # текст панелі називає ті самі 40 т, що й фасад
-        assert '145 км · 1 год 54 хв' in text and 'проїзду немає' in text and 'автопоїзд 40 т за даними карти не доїде' in text
+        assert '145 км · 1 год 54 хв' in text and 'проїзду немає' in text and 'автопоїзд 4 × 2,55 × 16,5 м, 40 т за даними карти не доїде' in text
         assert pg.evaluate("window.pbtMap.getSource('route').getData().then(d => d.features.map(f => f.properties.profile))") == ['auto']
         assert not [e for e in pg.errors if '/api/geo/route' not in e], pg.errors
     finally:
@@ -126,5 +127,79 @@ def test_main_page_links_to_the_map_from_the_geo_section(browser, srv, tmp_path)
         assert box['height'] >= 24                                              # ціль дотику не менша за 24 px (WCAG 2.2, 2.5.8)
         link.click()
         pg.wait_for_function("() => location.pathname === '/karta/' && window.pbtMap && window.pbtMap.loaded()", timeout=60000)
+    finally:
+        c.close()
+
+
+def test_dimensions_go_to_the_engine_and_the_norms_name_every_threshold(browser, srv, tmp_path):
+    """Габарити на запит: рушій отримує саме введені числа; норми (ПДР 22.5, постанова № 30) рахує чиста функція."""
+    eng = Engine(shapes=(polyline6(LINE), polyline6(LINE)))
+    c, pg = open_map(browser, srv, tmp_path, eng.url)
+    try:
+        assert pg.locator('#ktTools').count() == 1 and pg.locator('#ktDims input').count() == 4
+        pg.locator('#ktTools summary').click()
+        assert [li.get_attribute('class') for li in pg.locator('#ktNorms li').all()] == ['is-ok', 'is-local', 'is-heat']
+        pg.locator('#ktMap canvas').click(position={'x': 300, 'y': 300})
+        pg.wait_for_function("() => document.querySelector('#ktPanel .is-truck')")
+        pg.locator('#ktDims input[name=w]').fill('3.8')
+        pg.locator('#ktDims input[name=t]').fill('62')
+        pg.locator('#ktDims input[name=t]').blur()
+        pg.wait_for_function("() => document.querySelector('#ktPanel').textContent.includes('4 × 3,8 × 16,5 м, 62 т')")
+        trucks = [req['costing_options']['truck'] for a, req in eng.seen if a == 'route' and req['costing'] == 'truck']
+        assert trucks[0] == geo.TRUCK and trucks[-1] == {**geo.TRUCK, 'width': 3.8, 'weight': 62.0}
+        assert [li.get_attribute('class') for li in pg.locator('#ktNorms li').all()] == ['is-permit', 'is-escort', 'is-police', 'is-rail', 'is-survey', 'is-local', 'is-heat']
+        assert 'ширина 3,8 м понад 2,6 м; маса 62 т понад 40 т' in pg.locator('#ktNorms').inner_text()
+        pg.locator('#ktDims input[name=h]').fill('9')                          # поза межами поля — у запит не йде
+        pg.locator('#ktDims input[name=h]').blur()
+        pg.wait_for_function("() => document.querySelector('#ktPanel').textContent.includes('4 × 3,8 × 16,5 м, 62 т')")
+        assert [e for e in pg.errors if '/api/geo/' in e] == [], pg.errors
+    finally:
+        c.close(); eng.close()
+
+
+def test_reach_zone_layers_and_scale_bar_follow_the_map(browser, srv, tmp_path):
+    eng = Engine(shapes=(polyline6(LINE), polyline6(LINE)))
+    c, pg = open_map(browser, srv, tmp_path, eng.url)
+    try:
+        assert pg.locator('#ktIsoMin').count() == 1 and pg.locator('#ktScale').count() == 1
+        pg.locator('#ktTools summary').click()
+        pg.locator('#ktIsoMin').select_option('60')
+        pg.wait_for_function("() => document.getElementById('ktIsoNote').textContent.includes('за 1 год 00 хв від бази')")
+        iso = [req for a, req in eng.seen if a == 'isochrone']
+        assert iso[0]['contours'] == [{'time': 60}] and iso[0]['costing'] == 'truck' and iso[0]['locations'] == [{'lat': 49.5883, 'lon': 34.5514}]
+        assert pg.evaluate("window.pbtMap.getSource('iso').getData().then(d => d.features.length)") == 1
+        pg.locator('#ktIsoMin').select_option('0')
+        pg.wait_for_function("() => window.pbtMap.getSource('iso').getData().then(d => d.features.length === 0)")
+        box = pg.locator('#ktLayers input[data-layers^="oblast"]')
+        box.uncheck()
+        assert pg.evaluate("['oblast', 'raion', 'hromada'].map(id => window.pbtMap.getLayoutProperty(id, 'visibility'))") == ['none'] * 3
+        assert pg.evaluate("window.pbtMap.getLayoutProperty('border', 'visibility') || 'visible'") == 'visible'   # державний кордон не вимикається
+        box.check()
+        assert pg.evaluate("window.pbtMap.getLayoutProperty('raion', 'visibility')") == 'visible'
+        # лінійка: довжина відрізка в пікселях × метрів на піксель (Web Mercator, тайл 512) = підписана довжина
+        got = pg.evaluate("""() => { const m = window.pbtMap, b = document.getElementById('ktScale');
+            const mpp = 2 * Math.PI * 6378137 * Math.cos(m.getCenter().lat * Math.PI / 180) / (512 * 2 ** m.getZoom());
+            return { px: parseFloat(b.firstElementChild.style.width), m: Number(b.dataset.m), mpp, label: b.lastElementChild.textContent }; }""")
+        assert abs(got['px'] * got['mpp'] - got['m']) <= .001 * got['m'] and got['m'] in (5000, 10000, 20000) and got['px'] <= 110.1, got
+        assert got['label'] == f"{got['m'] // 1000} км"
+        assert pg.errors == [], pg.errors
+    finally:
+        c.close(); eng.close()
+
+
+def test_restriction_signs_come_from_the_data_layer_with_plain_labels_and_an_honest_note(browser, srv, tmp_path):
+    c, pg = open_map(browser, srv, tmp_path, 'http://127.0.0.1:9')
+    try:
+        assert pg.evaluate("!!window.pbtMap.getSource('restr')")
+        pg.wait_for_function("() => window.pbtMap.getSource('restr').getData().then(d => d.features.length === 3)")
+        labels = pg.evaluate("window.pbtMap.getSource('restr').getData().then(d => d.features.map(f => [f.properties.kind, f.properties.label, f.geometry.coordinates]))")
+        assert labels == [['h', '↕ 3,5 м', [34.9, 49.6]], ['x', 'вантажним зась', [34.95, 49.61]], ['a', 'вісь 8 т', [34.85, 49.59]]]
+        note = pg.locator('#ktRestrNote').text_content()
+        assert 'Знаків обмежень на карті: 3' in note and 'не означає, що обмеження немає' in note
+        assert pg.evaluate("window.pbtMap.hasImage('sign') && window.pbtMap.hasImage('sign-x') && window.pbtMap.hasImage('shield')")
+        pg.locator('#ktTools summary').click()
+        pg.locator('#ktLayers input[data-layers="restr"]').uncheck()
+        assert pg.evaluate("window.pbtMap.getLayoutProperty('restr', 'visibility')") == 'none'
+        assert [e for e in pg.errors if '/api/geo/' not in e] == [], pg.errors
     finally:
         c.close()
