@@ -162,6 +162,24 @@ def test_isochrone_passes_one_polygon_and_rejects_unknown_contours(srv, geo_dir)
         eng.close()
 
 
+def test_isochrone_for_the_truck_uses_the_same_dimensions_as_the_route(srv, geo_dir):
+    """Без costing_options рушій рахує власний типовий вантажний, а не наш автопоїзд 4,0 × 2,55 × 16,5 м, 40 т:
+    зона досяжності й маршрут розходились би для того самого введеного вантажу."""
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url)
+        for query in ('profile=truck', 'profile=truck&h=4.5&t=62', 'profile=auto&h=4.5'):
+            assert get(s.base, f'/api/geo/iso?at=49.5883,34.5514&min=60&{query}')[0] == 200
+        typical, asked, car = (req for _, req in eng.seen)
+        assert typical.get('costing_options') == {'truck': geo.TRUCK}
+        assert asked.get('costing_options') == {'truck': {**geo.TRUCK, 'height': 4.5, 'weight': 62.0}}
+        assert 'costing_options' not in car                                   # легковому габарити автопоїзда ні до чого
+        assert get(s.base, '/api/geo/iso?at=49.5883,34.5514&min=60&profile=truck&w=9')[0] == 400
+        assert len(eng.seen) == 3                                             # абсурдний габарит до рушія не йде
+    finally:
+        eng.close()
+
+
 def test_meta_shows_the_data_date_and_missing_data_is_503(srv, geo_dir, tmp_path):
     full = srv(GEO_DIR=geo_dir)
     out = json.loads(get(full.base, '/api/geo/meta')[1])
