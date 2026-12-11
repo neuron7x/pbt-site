@@ -129,9 +129,15 @@ def test_sprocket_spins_with_the_real_chain_on_a_fast_scroll(page_factory):
     got = pg.evaluate("""async () => {
         const t = document.getElementById('track'), f = () => new Promise(r => requestAnimationFrame(r));
         const v = n => parseFloat(t.style.getPropertyValue(n) || '0'), wrap = (d, m) => ((d % m) + 1.5 * m) % m - m / 2;
-        let rot = v('--rot'), turn = 0, maxStep = 0, fast = 0, blur = 0;
-        for (let i = 0; i < 40; i++) { scrollTo({top: scrollY + 60, behavior: 'instant'}); await f(); const r = v('--rot'), d = wrap(r - rot, 360);
-          turn += d; rot = r; maxStep = Math.max(maxStep, Math.abs(d)); if (Math.abs(d) >= 12) fast++; blur = Math.max(blur, v('--spin')); }
+        /* межа рушія — 15° на кадр 16,7 мс і масштабується тривалістю кадру: lim = 15·min(dt, dtMax)/16,7 (site.js, roll).
+           Пропущений кадр на завантаженому раннері (dt = 33,3 мс) дає чесний крок 29,9° — CI 48857685039 упав саме так.
+           Тому крок міряємо в частках межі для фактичного кадру; зірочка оновлюється до або після цього зворотного
+           виклику, тож беремо довший із двох сусідніх інтервалів. Для звичайного кадру межа та сама, що й була: 15,5°. */
+        const dtMax = window.PBTPhysics.PHYS.dtMax;
+        let rot = v('--rot'), turn = 0, maxStep = 0, fast = 0, blur = 0, at = await f(), gap = 16.7;
+        for (let i = 0; i < 40; i++) { scrollTo({top: scrollY + 60, behavior: 'instant'}); const now = await f(), dt = now - at, r = v('--rot'), d = wrap(r - rot, 360);
+          const lim = 15 * Math.min(Math.max(dt, gap, 16.7), dtMax) / 16.7;
+          turn += d; rot = r; at = now; gap = dt; maxStep = Math.max(maxStep, Math.abs(d) / lim * 15); if (Math.abs(d) >= 12) fast++; blur = Math.max(blur, v('--spin')); }
         for (let i = 0; i < 200 && (t.style.getPropertyValue('--smear') !== '0'); i++) await f();
         for (let i = 0; i < 30; i++) await f();
         const bl = t.querySelector('.spr-blur');
