@@ -577,6 +577,7 @@ h3{font-weight:var(--t-h3-weight);font-size:clamp(20px,1.5vw,24px);line-height:1
 .geo__list li.home span{color:var(--ink)}
 .geo__base{margin-top:18px;padding:18px 20px;border-radius:12px;background:var(--white);display:grid;gap:6px;font-size:14.5px;color:var(--ink-2);box-shadow:0 6px 18px rgba(6,43,92,.06)}
 .geo__base .num{color:var(--ink);font-weight:500}
+.geo__tool{justify-self:start;padding:6px 0;min-height:24px;font-weight:600;color:var(--sky-900)}
 .geo__hover{min-height:1.4em;font:600 12px/1.4 var(--f-m);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);margin-top:12px;text-align:center}
 
 /* ═══ S08 ЗАЯВКА ═══ */

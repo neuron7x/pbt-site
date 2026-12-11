@@ -157,6 +157,31 @@ Bombo Headland (узбережжя без техніки), skid-steer NYC (ог�
 виліт крана рахується від п’яти стріли за її довжиною: r = L·cos θ, h = L·sin θ і позначений як геометрія без
 вантажної таблиці.
 
+## Карта-інструмент `/karta/` — 11.12.2026
+
+**Бібліотеки (вендорені, без CDN і без змін у файлах):** з реєстру npm, архіви `maplibre-gl-6.22.0.tgz`
+(SHA-256 `5657f8287ad8dfa11fb82594579788d68ed3b72448e348d047c6f97b4e1b188f`) і `pmtiles-4.5.0.tgz`
+(SHA-256 `23ae7c575578ad24cd579377d69c46550631da219e6f179997ec2cf3b8c937e5`); ліцензія обох — BSD-3-Clause
+(`web/vendor/LICENSE-*.txt`).
+
+| Файл | Джерело | SHA-256 |
+|---|---|---|
+| `web/vendor/maplibre-gl.mjs` | maplibre-gl 6.22.0 `dist/` | `69aabd76b8f12c0ea23ad7baa1aa2450bf03779260c27cec184c17db25468dbc` |
+| `web/vendor/maplibre-gl-worker.mjs` | maplibre-gl 6.22.0 `dist/` | `14531afed0d916ee11ae33d6be255a0ed815e705f4215cf7bf742c871290f850` |
+| `web/vendor/maplibre-gl.css` | maplibre-gl 6.22.0 `dist/` | `6ab12996c35314b14b2d5fdb0a151bc40c20a94a3b8ef02128c8e82202ce6cf2` |
+| `web/vendor/pmtiles.js` | pmtiles 4.5.0 `dist/` | `caf981bc46f6327ee7e65d5dc964d89d38a69f60edca2bd4c5c890c21b554c6c` |
+
+**Гліфи підписів:** Noto Sans Regular і Medium, діапазони 0–1535 і 8192–8447 у форматі PBF (U+02BC — український апостроф у назвах — лежить у 512–767) —
+`protomaps/basemaps-assets`, коміт `028c18f713baecad011301ff7a69acc39bcc2ae7`; шрифт — SIL OFL 1.1
+(`web/fonts/OFL-NotoSans.txt`). Фірмова типографіка карти (IBM Plex Sans) — ітерація 4, ще не зроблено.
+
+**Дані карти:** © учасники OpenStreetMap, ODbL 1.0; екстракт України (Geofabrik), дата й SHA-256 входу — у
+`manifest.json` релізу `geo-*`; дата показується на сторінці. Тайли — Planetiler (схема OpenMapTiles, © OpenMapTiles,
+CC-BY 4.0 для схеми), граф доріг — Valhalla. Відстані з маршрутів — розрахунок за графом OSM, не вимір на місцевості.
+
+**Прапорець «База»:** точка — центр Полтави (точка відліку відстаней сайту), не геодезична прив'язка адреси; фото —
+`media/park/e-1.webp` з каталогу сайту.
+
 ## Шрифти
 
 Усі шрифти — OFL 1.1, локально в `web/fonts/`, без зовнішніх запитів. Тексти ліцензій лежать поруч зі шрифтами

@@ -1,0 +1,48 @@
+"""Встановлення геоданих на хост (ops/geo/install.py): звірка SHA-256, ідемпотентність, маніфест останнім."""
+import hashlib
+import json
+
+import pytest
+
+import ops.geo.install as I
+
+
+def _release(tmp_path, files):
+    manifest = {'schema': 'pbt-geo-manifest-v1', 'osm': {'timestamp': 't', 'license': 'ODbL'},
+                'files': {n: {'bytes': len(b), 'sha256': hashlib.sha256(b).hexdigest()} for n, b in files.items()}}
+    calls = []
+
+    def fetch(tag, name, dest):
+        calls.append(name)
+        dest.write_bytes(json.dumps(manifest).encode() if name == 'manifest.json' else served[name])
+    served = dict(files)
+    return I, manifest, served, calls, fetch
+
+
+def test_install_verifies_hashes_is_idempotent_and_writes_the_manifest_last(tmp_path):
+    files = {n: n.encode() * 3 for n in ('ukraine.pmtiles', 'valhalla_tiles.tar', 'places.json', 'route-check.json')}
+    I, manifest, served, calls, fetch = _release(tmp_path, files)
+    target = tmp_path / 'geo'
+    assert I.install('geo-x', target, fetch) == [*files, 'manifest.json']
+    assert calls[0] == 'manifest.json' and (target / 'ukraine.pmtiles').read_bytes() == files['ukraine.pmtiles']
+    del calls[:]
+    assert I.install('geo-x', target, fetch) == [] and calls == ['manifest.json']          # повтор: лише маніфест, нуль замін
+    assert not list(target.glob('*.part'))
+
+
+def test_install_refuses_a_tampered_file_and_keeps_the_old_data(tmp_path):
+    files = {n: n.encode() for n in ('ukraine.pmtiles', 'valhalla_tiles.tar', 'places.json', 'route-check.json')}
+    I, manifest, served, calls, fetch = _release(tmp_path, files)
+    target = tmp_path / 'geo'
+    I.install('geo-x', target, fetch)
+    before = (target / 'manifest.json').read_bytes()
+    manifest['files']['valhalla_tiles.tar'] = {'bytes': 3, 'sha256': hashlib.sha256(b'new').hexdigest()}   # новий реліз…
+    manifest['osm']['timestamp'] = 't2'
+    served['valhalla_tiles.tar'] = b'bad'                                                                  # …але файл підмінено
+    with pytest.raises(ValueError, match='sha256 mismatch'):
+        I.install('geo-y', target, fetch)
+    assert (target / 'valhalla_tiles.tar').read_bytes() == b'valhalla_tiles.tar' and (target / 'manifest.json').read_bytes() == before
+    assert not list(target.glob('*.part'))
+    manifest['files'].pop('places.json')
+    with pytest.raises(ValueError, match='incomplete'):
+        I.install('geo-z', target, fetch)

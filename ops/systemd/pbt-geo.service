@@ -1,0 +1,26 @@
+[Unit]
+Description=ПЛЕЙНБУД geo engine — Valhalla на 127.0.0.1:4181 (лише для server/geo.py)
+ConditionPathExists=%h/.local/share/plainbud-site/geo/valhalla_tiles.tar
+ConditionPathExists=!%h/.local/state/pbt-power-guard/stopped.json
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=%h/plainbud-site
+ExecStart=%h/.local/share/plainbud-site/geo/venv/bin/python ops/geo/engine.py --tiles %h/.local/share/plainbud-site/geo/valhalla_tiles.tar --parallel 2
+Restart=on-failure
+RestartSec=5
+# Комп'ютер спільний, CRM у пріоритеті: низький пріоритет ЦП і диска, жорстка стеля пам'яті.
+Nice=10
+IOSchedulingClass=idle
+CPUQuota=200%
+MemoryHigh=1000M
+MemoryMax=1500M
+TasksMax=64
+NoNewPrivileges=yes
+PrivateTmp=yes
+UMask=0077
+
+[Install]
+WantedBy=default.target

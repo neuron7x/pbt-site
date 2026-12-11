@@ -28,4 +28,6 @@ export default [
         { property: 'outerHTML', message: 'Будуйте DOM через el()/textContent — не HTML-рядком.' }],
     },
   },
+  // /karta/ — ES-модуль (імпортує вендорений MapLibre GL); ті самі правила, інший тип джерела.
+  { files: ['**/karta.js'], languageOptions: { sourceType: 'module' } },
 ];
