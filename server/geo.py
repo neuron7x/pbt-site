@@ -104,11 +104,16 @@ def route(a, b, dims=None):
     return out
 
 
-def isochrone(p, minutes, costing):
+def isochrone(p, minutes, costing, dims=None):
+    """Зона досяжності за час. Автопоїзд — з тими самими габаритами, що й маршрут: без costing_options рушій
+    рахував би власний типовий вантажний, і зона розходилася б із маршрутом для того самого вантажу."""
     if costing not in ('auto', 'truck') or minutes not in (15, 30, 60, 90, 120):
         raise BadRequest('isochrone')
-    fc = _engine('isochrone', {'locations': [{'lat': p[0], 'lon': p[1]}], 'costing': costing,
-                               'contours': [{'time': minutes}], 'polygons': True, 'denoise': 0.5, 'generalize': 150})
+    body = {'locations': [{'lat': p[0], 'lon': p[1]}], 'costing': costing,
+            'contours': [{'time': minutes}], 'polygons': True, 'denoise': 0.5, 'generalize': 150}
+    if costing == 'truck':
+        body['costing_options'] = {'truck': dims or TRUCK}
+    fc = _engine('isochrone', body)
     return {'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'properties': {'minutes': minutes, 'costing': costing},
                                                        'geometry': f['geometry']} for f in fc.get('features', [])[:1]]}
 

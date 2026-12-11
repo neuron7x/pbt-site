@@ -193,6 +193,29 @@ def test_reach_zone_layers_and_scale_bar_follow_the_map(browser, srv, tmp_path):
         c.close(); eng.close()
 
 
+def test_reach_zone_is_computed_for_the_entered_dimensions_and_names_them(browser, srv, tmp_path):
+    """Зміна габаритів без обраної точки теж перераховує зону від бази; підпис називає ті самі числа, що пішли в рушій."""
+    eng = Engine(shapes=(polyline6(LINE), polyline6(LINE)))
+    c, pg = open_map(browser, srv, tmp_path, eng.url)
+    try:
+        pg.locator('#ktTools summary').click()
+        pg.locator('#ktIsoMin').select_option('60')
+        pg.wait_for_function("() => document.getElementById('ktIsoNote').textContent.includes('за 1 год 00 хв від бази')")
+        pg.locator('#ktDims input[name=t]').fill('62')
+        pg.locator('#ktDims input[name=t]').blur()
+        for _ in range(50):                                                    # до 10 с; на базі зміни немає — падає твердження, не очікування
+            if '62 т' in pg.locator('#ktIsoNote').inner_text():
+                break
+            pg.wait_for_timeout(200)
+        note = pg.locator('#ktIsoNote').inner_text()
+        assert '4 × 2,55 × 16,5 м, 62 т' in note and 'від бази' in note, note
+        sent = [req.get('costing_options') for a, req in eng.seen if a == 'isochrone']
+        assert sent == [{'truck': geo.TRUCK}, {'truck': {**geo.TRUCK, 'weight': 62.0}}], sent
+        assert pg.errors == [], pg.errors
+    finally:
+        c.close(); eng.close()
+
+
 def test_restriction_signs_come_from_the_data_layer_with_plain_labels_and_an_honest_note(browser, srv, tmp_path):
     c, pg = open_map(browser, srv, tmp_path, 'http://127.0.0.1:9')
     try:
