@@ -2,6 +2,7 @@
 Valhalla); справжній граф перевіряє ops/geo/verify_routes.py у geo-build.yml. Немає даних чи рушія → 503, не число."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import sqlite3
 import threading
 import urllib.error
 import urllib.request
@@ -37,7 +38,7 @@ class Engine:
                     out = {'trip': {'summary': {'length': 151.234 if truck else 144.96, 'time': 9100 if truck else 6840},
                                     'legs': [{'shape': shapes[truck]}]}}
                 elif action == 'locate':
-                    out = [{'edges': [{'edge_info': {'names': ['М-03', 'Харківське шосе']},
+                    out = [{'edges': [{'edge_info': {'names': ['М-03', 'Харківське шосе'], 'way_id': 882849313},
                                        'edge': {'classification': {'classification': 'trunk', 'surface': 'paved_smooth', 'use': 'road'}, 'bridge': True}}]}]
                 else:
                     out = {'features': [{'geometry': {'type': 'Polygon', 'coordinates': [[[34.5, 49.5], [34.6, 49.5], [34.6, 49.6], [34.5, 49.5]]]},
@@ -135,8 +136,8 @@ def test_locate_gives_nearest_settlement_and_road_class_and_surface(srv, geo_dir
         s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url)
         out = json.loads(get(s.base, '/api/geo/locate?at=49.6300,34.4300')[1])
         assert out['place']['name'] == 'Абазівка' and 0.3 < out['place']['km'] < 1.5      # не Полтава за 9 км
-        assert out['road'] == {'names': ['М-03', 'Харківське шосе'], 'class': 'trunk', 'surface': 'paved_smooth', 'use': 'road',
-                               'bridge': True, 'tunnel': False}
+        assert out['road'] == {'names': ['М-03', 'Харківське шосе'], 'way': 882849313, 'osm': None, 'class': 'trunk',
+                               'surface': 'paved_smooth', 'use': 'road', 'bridge': True, 'tunnel': False}   # шару ознак немає — osm порожній
     finally:
         eng.close()
 
@@ -271,3 +272,35 @@ def test_restriction_layer_is_served_compressed_with_etag_and_missing_is_404(srv
     import gzip
     assert code == 200 and h2['Content-Encoding'] == 'gzip' and json.loads(gzip.decompress(gz)) == rows and len(gz) < len(raw) / 5
     assert get(s.base, '/geo/restrictions.json', {'If-None-Match': h['ETag']})[0] == 304
+
+
+def test_locate_adds_the_verbatim_osm_tags_of_the_way_under_the_point(srv, geo_dir):
+    """Рушій дає категорію покриття (часто припущення за класом дороги); шар roads.sqlite — справжні теги лінії OSM
+    за її ідентифікатором. Зламаний шар чи лінія без рядка — це «даних немає», а не помилка й не вигадка."""
+    def layer(rows):
+        path = geo_dir / 'roads.sqlite'
+        path.unlink(missing_ok=True)
+        with sqlite3.connect(path) as db:
+            db.execute('CREATE TABLE road(id INTEGER PRIMARY KEY, tags TEXT NOT NULL)')
+            db.executemany('INSERT INTO road VALUES (?, ?)', rows)
+        db.close()
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url)
+        road = lambda: json.loads(get(s.base, '/api/geo/locate?at=49.6300,34.4300')[1])['road']   # noqa: E731
+        layer([(882849313, json.dumps({'surface': 'asphalt', 'smoothness': 'good', 'lanes': '3', 'maxweight': '30 t', 'bridge': 'yes'}))])
+        got = road()
+        assert got.get('way') == 882849313 and got.get('osm') == {'surface': 'asphalt', 'smoothness': 'good', 'lanes': '3', 'maxweight': '30 t', 'bridge': 'yes'}, got
+        assert got['surface'] == 'paved_smooth'                               # категорія рушія лишається поруч
+        layer([(1, json.dumps({'surface': 'gravel'}))])                       # лінії під точкою в шарі немає
+        assert road()['osm'] is None
+        layer([(882849313, 'не JSON')])
+        assert road()['osm'] is None
+        layer([(882849313, json.dumps(['surface', 'asphalt']))])              # не об'єкт
+        assert road()['osm'] is None
+        layer([(882849313, json.dumps({'surface': 'x' * 90, 'k' * 50: 'v'}))])
+        assert road()['osm'] == {'surface': 'x' * 40, 'k' * 20: 'v'}          # обрізається й на виході сервера
+        (geo_dir / 'roads.sqlite').write_bytes(b'not a database')
+        assert road()['osm'] is None
+    finally:
+        eng.close()
