@@ -910,8 +910,8 @@
    "edits": [
     {
      "file": "web/js/site.js",
-     "find": "    const { step, smear } = texStep((beltPos - prev) * PHYS.beltRatio);",
-     "replace": "    const step = (beltPos - prev) * PHYS.beltRatio, smear = 0;"
+     "find": "    const raw = (beltPos - prev) * PHYS.beltRatio, { step, smear } = texStep(raw);",
+     "replace": "    const raw = (beltPos - prev) * PHYS.beltRatio, step = raw, smear = 0;"
     }
    ],
    "oracle": [
