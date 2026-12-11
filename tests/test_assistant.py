@@ -15,7 +15,7 @@ import json
 import threading
 import urllib.error
 import urllib.request
-from datetime import date
+from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -25,7 +25,9 @@ import server.assistant as A
 from server import domain
 
 ROOT = Path(__file__).resolve().parent.parent
-TODAY = date(2026, 12, 10)          # четвер
+TODAY = domain.kyiv_date()          # справжній київський день: заявку приймає та сама перевірка форми, що й «сьогодні» сервера
+D = lambda n: (TODAY + timedelta(days=n)).isoformat()
+NEXT = lambda wd: (TODAY + timedelta(days=(wd - TODAY.weekday()) % 7 or 7)).isoformat()   # найближчий такий день тижня
 A.bind(domain, A.load_catalog(ROOT / 'web' / 'js' / 'data.js'))
 
 
@@ -42,9 +44,9 @@ def talk(lines, use_llm=False):
     ('потрібен екскаватор JCB на 2 зміни у Полтаві, вул. Зіньківська 12',
      {'type': 'rent', 'subject': 'Екскаватор JCB', 'hours': 16, 'place': 'Полтава, вул. Зіньківська 12'}),
     ('Потрібно 20 кубів щебеню 20-40 в Кременчук', {'type': 'material', 'hours': 20, 'place': 'Кременчук'}),
-    ('Автокран 25 тонн на п\'ятницю', {'type': 'rent', 'subject': 'Автокран 25 т КрАЗ / МАЗ / КамАЗ', 'date': '2026-12-11'}),
+    ('Автокран 25 тонн на п\'ятницю', {'type': 'rent', 'subject': 'Автокран 25 т КрАЗ / МАЗ / КамАЗ', 'date': NEXT(4)}),
     ('Треба перевезти екскаватор тралом з Лубен', {'type': 'transport'}),
-    ('завтра, мій номер 067 555 11 22', {'date': '2026-12-11', 'contact': '+380675551122', 'method': 'phone'}),
+    ('завтра, мій номер 067 555 11 22', {'date': D(1), 'contact': '+380675551122', 'method': 'phone'}),
     ('пишіть у телеграм @olegbud_pl', {'contact': '@olegbud_pl', 'method': 'telegram'}),
 ])
 def test_fields_are_recognised_from_plain_words(text, expect):
@@ -59,7 +61,7 @@ def test_dialogue_reaches_a_lead_that_the_form_validator_accepts():             
     assert r['ready'] and r['lead'] and 'Надіслати' in r['reply'], r
     data, err = domain.validate(r['lead'])
     assert err == {}, err
-    assert data['type'] == 'rent' and data['contact'] == '+380675551122' and data['date'] == '2026-12-11'
+    assert data['type'] == 'rent' and data['contact'] == '+380675551122' and data['date'] == D(1)
     assert data['comment'].startswith('Заявка через асистента 24/7.')
 
 
@@ -221,9 +223,9 @@ def test_browser_conversation_ends_with_an_accepted_lead(page_factory):         
 @pytest.mark.parametrize('text,expect', [
     ('мій номер +380 67 555 11 22', {'contact': '+380675551122'}),                     # міжнародний формат без нуля
     ('380675551122', {'contact': '+380675551122'}),
-    ('нужен экскаватор в Полтаве на сегодня', {'type': 'rent', 'place': 'Полтава', 'date': '2026-12-10'}),   # суржик/рос.
-    ('песок 10 кубов в Кременчуг послезавтра', {'type': 'material', 'hours': 10, 'place': 'Кременчук', 'date': '2026-12-12'}),
-    ('погрузчик на пятницу', {'type': 'rent', 'subject': 'Навантажувач', 'date': '2026-12-11'}),
+    ('нужен экскаватор в Полтаве на сегодня', {'type': 'rent', 'place': 'Полтава', 'date': D(0)}),   # суржик/рос.
+    ('песок 10 кубов в Кременчуг послезавтра', {'type': 'material', 'hours': 10, 'place': 'Кременчук', 'date': D(2)}),
+    ('погрузчик на пятницу', {'type': 'rent', 'subject': 'Навантажувач', 'date': NEXT(4)}),
 ])
 def test_ukrainian_audience_inputs_are_understood(text, expect):
     d = A.turn({'message': text}, today=TODAY, use_llm=False)['draft']

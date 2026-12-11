@@ -336,7 +336,7 @@ ASK = {
 TYPE_UA = {'rent': 'оренда техніки', 'material': 'сипучі матеріали', 'transport': 'перевезення', 'other': 'інше'}
 
 
-def merge(draft, new):
+def merge(draft, new, today=None):
     """Нове значення перезаписує старе, лише якщо воно проходить ту саму перевірку, що й форма."""
     out = dict(draft)
     for k, v in new.items():
@@ -349,8 +349,9 @@ def merge(draft, new):
                 out[k] = _D.clean(v, 160)
             elif k == 'name':
                 out[k] = _D.clean(v, 60)
-            elif k == 'date' and _D.date_allowed(str(v)):
-                out[k] = str(v)
+            elif k == 'date' and (_D.date_allowed(str(v)) if today is None else (
+                    re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(v)) and today <= date.fromisoformat(str(v)) <= _D.DATE_MAX)):
+                out[k] = str(v)                    # той самий «сьогодні», що й у розборі дати (без розриву опівночі)
             elif k == 'hours':
                 out[k] = _D._int(v, 1, 5000)
             elif k == 'km':
@@ -524,7 +525,7 @@ def turn(req, today=None, use_llm=True):
     msg = _D.clean(req.get('message'), 800, multiline=True)
     hist = [h for h in (req.get('history') or [])[-20:] if isinstance(h, dict) and isinstance(h.get('text'), str)]
     hist = [{'role': 'user' if h.get('role') == 'user' else 'assistant', 'text': h['text'][:800]} for h in hist]
-    draft = merge({}, {k: v for k, v in (req.get('draft') or {}).items() if isinstance(k, str)})
+    draft = merge({}, {k: v for k, v in (req.get('draft') or {}).items() if isinstance(k, str)}, today)
     skipped = {s for s in (req.get('skipped') or []) if s in OPTIONAL}
     ask = req.get('ask') if req.get('ask') in ORDER else None
     t = norm(msg)
@@ -535,12 +536,12 @@ def turn(req, today=None, use_llm=True):
     source = 'rules'
     reply = None
     prop = llm_turn(hist + [{'role': 'user', 'text': msg}], draft, today) if use_llm else None
-    draft = merge(draft, found)
+    draft = merge(draft, found, today)
     if prop:
         # Модель точніша в словах (що саме, де, як звати) — її валідні значення там мають перевагу; формати (дата,
         # обсяг, км, контакт) — лише від правил, модель їх тільки доповнює, якщо правила нічого не знайшли.
         llm_fields = {k: prop.get(k) for k in ('type', 'subject', 'place', 'date', 'hours', 'km', 'name', 'method')}
-        draft = merge(draft, {k: v for k, v in llm_fields.items() if k in ('subject', 'place', 'name') or k not in found})
+        draft = merge(draft, {k: v for k, v in llm_fields.items() if k in ('subject', 'place', 'name') or k not in found}, today)
         asked = asked or (prop.get('intent') if prop.get('intent') in dict(INTENTS) else None)
         if policy_ok(prop.get('reply')):
             reply, source = prop['reply'].strip(), 'llm'
