@@ -139,3 +139,24 @@ def test_sprocket_spins_with_the_real_chain_on_a_fast_scroll(page_factory):
     assert got['turn'] < 0, got                                              # униз — проти годинникової (верх іде з ланцюгом)
     assert got['maxStep'] <= 15.5 and got['fast'] >= 25, got                 # крутиться на межі, без «колеса воза»
     assert got['blur'] >= .5 and got['rest'] == 0 and got['blurOpacity'] == '0', got
+
+
+def test_sprocket_rest_frame_depends_on_scroll_not_on_history(page_factory):
+    """Власник 11.12: «більш детерміновано надійний». Кут спокою — функція прокрутки: після повільного шляху й після
+    кидка (де межа 15°/кадр недокручує) та сама позиція дає той самий кадр з точністю до симетрії обертових шарів
+    (120°: 9 зубів, 3 стики), а докрутка після кидка коротка (≤ 10 кадрів)."""
+    pg = page_factory(390, 844, mobile=True)
+    got = pg.evaluate("""async () => {
+        const t = document.getElementById('track'), f = () => new Promise(r => requestAnimationFrame(r));
+        const rest = async () => { for (let i = 0; i < 400 && (t.style.getPropertyValue('--smear') !== '0' || t.style.getPropertyValue('--spin') !== '0'); i++) await f();
+          for (let i = 0; i < 20; i++) await f(); return parseFloat(t.style.getPropertyValue('--rot')); };
+        scrollTo({top: 1200, behavior: 'instant'}); const a = await rest();
+        for (let i = 0; i < 40; i++) { scrollTo({top: scrollY + 70, behavior: 'instant'}); await f(); }   // кидок
+        let tail = 0; for (let i = 0; i < 400 && t.style.getPropertyValue('--smear') !== '0'; i++) await f();
+        for (let r = parseFloat(t.style.getPropertyValue('--rot')), i = 0; i < 200; i++) { await f(); const n = parseFloat(t.style.getPropertyValue('--rot')); if (n !== r) tail = i + 1; r = n; }
+        for (let i = 0; i < 30; i++) { scrollTo({top: scrollY - 50, behavior: 'instant'}); await f(); }
+        scrollTo({top: 1200, behavior: 'instant'}); const b = await rest();
+        return { a, b, tail }; }""")
+    d = (got['b'] - got['a'] + 60) % 120 - 60
+    assert abs(d) < .1, got
+    assert got['tail'] <= 10, got

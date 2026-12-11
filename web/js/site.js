@@ -301,7 +301,8 @@
     docMax = Math.max(1, doc.scrollHeight - innerHeight);
     secTops = sections.map(s => ({ id: s.id, top: s.offsetTop }));
     const navH = nav.offsetHeight + 'px', ow = oil ? oil.clientWidth : 0, oh = oil ? oil.clientHeight : 0;
-    trackW = track ? track.clientWidth : 0;
+    const w0 = trackW; trackW = track ? track.clientWidth : 0;
+    if (w0 && !Number.isNaN(spin)) spin -= trackP * (trackW - w0) / TURN * 360;   // нова ширина: центр стрибає — кут теж, без докрутки
     const tw = trackW + 'px';
     sparkSize();                                                           // усі читання розкладки — до першого запису нижче
     /* зупинки глибиноміра — за id секції, не за індексом: секцій 9 (з «Масштабом»), зупинок 8 (аудит п.14) */
@@ -316,15 +317,20 @@
   const { PHYS, approach, texStep, oilAdvance } = window.PBTPhysics;   // web/js/physics.js
   /* ланцюг з інерцією; зірочка котиться без ковзання: θ = −(beltTx + X)/R — docs/design/KINEMATICS.md */
   const TURN = 9 * PHYS.pitch;
-  let beltPos = 0, beltRaf = 0, beltTx = 0, beltV = 0, beltT = 0, beltSmear = 0, trackP = 0, trackW = 0, spin = 0, spinX = 0, spinBlur = 0;
+  let beltPos = 0, beltRaf = 0, beltTx = 0, beltV = 0, beltT = 0, beltSmear = 0, trackP = 0, trackW = 0, spin = NaN, spinOff = 0, spinBlur = 0;
   /* зірочка — від СПРАВЖНЬОГО ходу ланцюга й центру (траки на кидку лише змазані), без ковзання; крок ≤ 15°/кадр —
      нижче половини кроку зубів (20°), щоб не було ефекту «колеса воза». docs/design/KINEMATICS.md */
-  const roll = (raw, dt) => {
-    const x = trackP * trackW, lim = 15 * Math.min(dt, PHYS.dtMax) / 16.7, w = -(raw + x - spinX) / TURN * 360;
-    spin = (spin + Math.max(-lim, Math.min(lim, w))) % 360; spinX = x;
-    track.style.setProperty('--rot', `${spin.toFixed(2)}deg`);
+  /* детермінізм: кут спокою — функція стану (хід ланцюга + центр), не історії. Обертові шари симетричні на SYM = 120°
+     (9 зубів, 3 стики), тож борг понад 120°, недокручений на кидку через межу 15°/кадр, списується цілими SYM —
+     зображення спокою те саме за тієї ж прокрутки, а докрутка після кидка ≤ 8 кадрів. docs/design/KINEMATICS.md */
+  const SYM = 120, ang = () => -(beltPos * PHYS.beltRatio + trackP * trackW) / TURN * 360 + spinOff;
+  const putRot = () => track.style.setProperty('--rot', `${(spin % 360).toFixed(2)}deg`);
+  const roll = dt => {   // доганяє ang() не швидше 15°/кадр; true — ще доганяє
+    const lim = 15 * Math.min(dt, PHYS.dtMax) / 16.7, w = ang() - spin, st = Math.max(-lim, Math.min(lim, w)), r = w - st;
+    spin += st; if (Math.abs(r) >= SYM) spinOff -= r - r % SYM; putRot();
     const b = Math.max(0, Math.min(1, (Math.abs(w) / lim - .6) / 1.4));    // змаз вінця: з 9°/кадр, повний — з 30°
     if (Math.abs(b - spinBlur) > .03 || (b === 0) !== (spinBlur === 0)) { spinBlur = b; track.style.setProperty('--spin', b.toFixed(2)); }
+    return Math.abs(r) > .01;
   };
   function beltStep(now) {
     const target = sy, dt = beltT ? now - beltT : 16.7; beltT = now;
@@ -335,8 +341,8 @@
     beltTx = (beltTx + step) % TURN;
     beltV = dt > 0 ? step / Math.min(dt, PHYS.dtMax) : 0;               // краплі їдуть з видимим ланцюгом, не зі справжнім
     track.style.setProperty('--tx', `${(-(beltTx % PHYS.pitch)).toFixed(2)}px`);
-    roll(raw, dt);
-    if (beltPos === target) { beltRaf = 0; beltV = 0; beltT = 0; sm = 0; if (spinBlur) { spinBlur = 0; track.style.setProperty('--spin', '0'); } }   // ланцюг став — краплі не їдуть, змаз зник
+    const lag = roll(dt);
+    if (beltPos === target && !lag) { beltRaf = 0; beltV = 0; beltT = 0; sm = 0; if (spinBlur) { spinBlur = 0; track.style.setProperty('--spin', '0'); } }   // ланцюг став — краплі не їдуть, змаз зник
     else beltRaf = clock.request(beltStep);
     if (sm !== beltSmear && (sm === 0 || Math.abs(sm - beltSmear) > .005)) { beltSmear = sm; track.style.setProperty('--smear', sm.toFixed(3)); }
   }
@@ -344,13 +350,17 @@
     if (!track) return;
     trackP = p;
     track.style.setProperty('--tp', p.toFixed(4));
+    if (Number.isNaN(spin)) { spin = ang(); putRot(); }                    // старт посеред сторінки — одразу кут спокою, без докрутки
     if (!motion()) {
       clock.cancel(beltRaf);
       beltRaf = 0; beltT = 0; beltV = 0; beltPos = sy;
       if (beltSmear) { beltSmear = 0; track.style.setProperty('--smear', '0'); }
-      const x = p * trackW; spin = (spin - (x - spinX) / TURN * 360) % 360; spinX = x;   // пауза/менше руху: траки стоять,
-      track.style.setProperty('--rot', `${spin.toFixed(2)}deg`);                       // зірочка котиться за прогресом — не ковзає
-    } else if (!beltRaf && beltPos !== sy) {
+      /* пауза/менше руху: без інерції й змазу, але ланцюг і зірочка прив'язані до прокрутки — котиться як шестерня (власник 11.12) */
+      beltTx = (sy * PHYS.beltRatio) % TURN;
+      track.style.setProperty('--tx', `${(-(beltTx % PHYS.pitch)).toFixed(2)}px`);
+      spin = ang(); putRot();
+      if (spinBlur) { spinBlur = 0; track.style.setProperty('--spin', '0'); }
+    } else if (!beltRaf && (beltPos !== sy || Math.abs(ang() - spin) > .01)) {
       beltRaf = clock.request(beltStep);
     }
     oilFeed(p);
