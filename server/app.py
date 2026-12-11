@@ -1431,7 +1431,7 @@ class Handler(SimpleHTTPRequestHandler):
             elif name == 'search':
                 out = {'places': _geo.search(q.get('q', ''))}
             elif name == 'iso':
-                out = _geo.isochrone(_geo.point(q.get('at')), int(q.get('min') or 0), q.get('profile') or 'auto')
+                out = _geo.isochrone(_geo.point(q.get('at')), int(q.get('min') or 0), q.get('profile') or 'auto', _geo.truck(q))
             else:
                 return self.send_json(404, {'ok': False, 'error': 'not_found'})
         except _geo.BadRequest as e:

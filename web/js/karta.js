@@ -81,17 +81,17 @@ async function inspect(lat, lon, title) {
 }
 const norms = () => $('ktNorms').replaceChildren(...assess(dims()).map(x => el('li', `is-${x.key}`, x.text)));
 norms();
-$('ktDims').addEventListener('change', () => { norms(); if (last) inspect(last.lat, last.lon, last.title); });
+$('ktDims').addEventListener('change', () => { norms(); if (last) inspect(last.lat, last.lon, last.title); else reach(); });
 
-/* зона досяжності (ізохрона) автопоїздом: від обраної точки, а доки її немає — від бази */
+/* зона досяжності (ізохрона) автопоїздом із введеними габаритами: від обраної точки, а доки її немає — від бази */
 let isoSeq = 0;
 async function reach() {
-  const min = Number($('ktIsoMin').value), my = ++isoSeq, p = last || BASE, empty = { type: 'FeatureCollection', features: [] };
+  const min = Number($('ktIsoMin').value), my = ++isoSeq, p = last || BASE, used = dims(), empty = { type: 'FeatureCollection', features: [] };
   if (!min) { map.getSource('iso').setData(empty); return; }
-  const fc = await api(`iso?at=${p.lat.toFixed(6)},${p.lon.toFixed(6)}&min=${min}&profile=truck`).catch(() => null);
+  const fc = await api(`iso?at=${p.lat.toFixed(6)},${p.lon.toFixed(6)}&min=${min}&profile=truck${dimsQuery(used)}`).catch(() => null);
   if (my !== isoSeq) return;
   map.getSource('iso').setData(fc ? { type: 'FeatureCollection', features: fc.features } : empty);
-  $('ktIsoNote').textContent = fc ? `Куди автопоїзд доїде за ${hm(min)} від ${last ? 'обраної точки' : 'бази'}. Типові габарити 4,0 × 2,55 × 16,5 м, 40 т.` : 'Зона досяжності тимчасово недоступна.';
+  $('ktIsoNote').textContent = fc ? `Куди автопоїзд ${dimsText(used)} доїде за ${hm(min)} від ${last ? 'обраної точки' : 'бази'}.` : 'Зона досяжності тимчасово недоступна.';
 }
 $('ktIsoMin').addEventListener('change', reach);
 
