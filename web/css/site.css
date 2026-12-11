@@ -1559,7 +1559,7 @@ html:has(#passport[open]){overflow:hidden}
 @media (forced-colors:active){:is(:root[data-theme="sky"],:root:not([data-theme])) .brief__flex input[type=checkbox]{-webkit-appearance:auto;appearance:auto}}
 /* кроки заявки */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-steps li{grid-template-columns:64px minmax(0,1fr);gap:6px 16px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-steps .num{grid-row:1/3;padding:0;font:900 44px/.9 var(--st-face);letter-spacing:-.02em;color:var(--r-accent-hi);-webkit-mask:linear-gradient(#000 0 var(--st-cut-a),transparent var(--st-cut-a) var(--st-cut-b),#000 var(--st-cut-b));mask:linear-gradient(#000 0 var(--st-cut-a),transparent var(--st-cut-a) var(--st-cut-b),#000 var(--st-cut-b))}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-steps .num{grid-row:1/3;padding:0;font:900 44px/.9 var(--st-face);letter-spacing:-.02em;color:var(--r-accent-hi)}
 /*§29*/
 :is(:root[data-theme="sky"],:root:not([data-theme])) .track{background:#0B0D10;box-shadow:0 1px 0 rgba(253,197,1,.2),0 6px 14px rgba(0,0,0,.5)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .track__shoes{--s1:#60676E;--s2:#30363C;--s3:#181C20;--s4:#3B4147;--pin:#4E555C;--bolt:#80878E}
@@ -1583,46 +1583,26 @@ html:has(#passport[open]){overflow:hidden}
 
 /*§31*/
 :is(:root[data-theme="sky"],:root:not([data-theme])){
-  --st-face:'Tektur','Arial Black',system-ui,sans-serif;
-  --st-lh:.9;
-  --st-cut-a:55.56%;
-  --st-cut-b:60%;
-  --ch-l:18px;
-  --ch-s:9px;
+  --st-face:'Onest',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --st-lh:.98;
 }
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(#heroTitle,.sec-head h2,#cineTitle){
-  font-family:var(--st-face);font-weight:900;text-transform:uppercase;letter-spacing:-.012em;line-height:var(--st-lh);
-  -webkit-mask:linear-gradient(#000 0 var(--st-cut-a),transparent var(--st-cut-a) var(--st-cut-b),#000 var(--st-cut-b)) 0 0/100% calc(var(--st-lh) * 1em) repeat-y;
-          mask:linear-gradient(#000 0 var(--st-cut-a),transparent var(--st-cut-a) var(--st-cut-b),#000 var(--st-cut-b)) 0 0/100% calc(var(--st-lh) * 1em) repeat-y}
+  font-family:var(--st-face);font-weight:800;text-transform:uppercase;letter-spacing:-.03em;line-height:var(--st-lh)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head h2{font-size:clamp(44px,6.4vw,104px)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.sec-head h2,#cineTitle) span,
-:is(:root[data-theme="sky"],:root:not([data-theme])) #heroTitle .line:last-child .w{
-  background:none;-webkit-background-clip:border-box;background-clip:border-box;color:transparent;
-  -webkit-text-fill-color:transparent;-webkit-text-stroke:max(1.5px,.022em) var(--r-accent-hi)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .st-h1{position:relative;font-size:clamp(48px,min(6.6vw,11svh),95px)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .st-h1{position:relative;font-size:clamp(44px,min(5.7vw,9.6svh),84px)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .st-h1 #heroTitle{font-size:1em;margin:0}
-/* зріз 45° */
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.unit,.tile,.fact,.calc,.form,.reel .proof-card,.mats__note,.geo__info,.geo__base,.request-faq details,.channels a){
-  border-radius:0;clip-path:polygon(var(--ch-l) 0,100% 0,100% calc(100% - var(--ch-l)),calc(100% - var(--ch-l)) 100%,0 100%,0 var(--ch-l))}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.geo__pick,.geo__list li,.unit__cat,.tile__group,.job__go,.seg,.seg label,.field :is(input,select,textarea),.motion-toggle){
-  border-radius:0;clip-path:polygon(var(--ch-s) 0,100% 0,100% calc(100% - var(--ch-s)),calc(100% - var(--ch-s)) 100%,0 100%,0 var(--ch-s))}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn.btn,.btn.btn--ghost,.btn.btn--sm,.hero .btn,.job__n,.unit__pass){
-  border-radius:0;clip-path:polygon(var(--ch-s) 0,100% 0,100% calc(100% - var(--ch-s)),calc(100% - var(--ch-s)) 100%,0 100%,0 var(--ch-s))}
-:is(:root[data-theme="sky"],:root:not([data-theme])) #heroTitle .line:last-child .w{
-  color:var(--r-accent-hi);-webkit-text-fill-color:var(--r-accent-hi);-webkit-text-stroke:0}
-@media (max-width:699px){:is(:root[data-theme="sky"],:root:not([data-theme])) .st-h1{font-size:clamp(30px,9.2vw,44px)}}
-@media (max-height:500px){:is(:root[data-theme="sky"],:root:not([data-theme])) .st-h1{font-size:clamp(26px,7.4svh,40px)}}
+@media (max-width:699px){:is(:root[data-theme="sky"],:root:not([data-theme])) .st-h1{font-size:clamp(26px,8.2vw,40px)}}
+@media (max-height:500px){:is(:root[data-theme="sky"],:root:not([data-theme])) .st-h1{font-size:clamp(24px,6.6svh,36px)}}
 
 /* «Шильд» */
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile){
-  --ch-l:20px;--fr-a:color-mix(in srgb,var(--r-accent-hi) 85%,transparent);--fr-b:rgba(255,255,255,.10);--fr-c:color-mix(in srgb,var(--r-accent) 55%,transparent);
+  --fr-a:color-mix(in srgb,var(--r-accent-hi) 85%,transparent);--fr-b:rgba(255,255,255,.10);--fr-c:color-mix(in srgb,var(--r-accent) 55%,transparent);
   position:relative;isolation:isolate;border:0;border-radius:0;box-shadow:none;
   background:linear-gradient(140deg,var(--fr-a) 0%,var(--fr-b) 26%,var(--fr-b) 70%,var(--fr-c) 100%);
   transition:transform .45s cubic-bezier(.2,.7,.2,1),filter .45s}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile)::before{content:"";position:absolute;inset:1px;z-index:-1;pointer-events:none;
-  background:linear-gradient(180deg,#10286A 0%,#0B1F55 46%,#081846 100%);
-  clip-path:polygon(calc(var(--ch-l) - .41px) 0,100% 0,100% calc(100% - var(--ch-l) + .41px),calc(100% - var(--ch-l) + .41px) 100%,0 100%,0 calc(var(--ch-l) - .41px))}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile) figure{margin:1px 1px 0;clip-path:polygon(calc(var(--ch-l) - .41px) 0,100% 0,100% 100%,0 100%,0 calc(var(--ch-l) - .41px))}
+  background:linear-gradient(180deg,#10286A 0%,#0B1F55 46%,#081846 100%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile) figure{margin:1px 1px 0}
 /* лазер-проріз кадру на наведенні */
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile) figure::after{content:"";position:absolute;inset:auto 0 0;height:2px;z-index:3;pointer-events:none;
   background:linear-gradient(90deg,transparent,var(--r-accent-hi) 18%,#FFFFFF 50%,var(--r-accent-hi) 82%,transparent);
@@ -1671,7 +1651,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go):is(:hover,:focus-visible){background:linear-gradient(180deg,#4A66FF 0%,#3550F0 55%,#2A43D6 100%);color:#FFFFFF;filter:brightness(1.12) drop-shadow(0 0 12px color-mix(in srgb,var(--r-accent) 60%,transparent))}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go):is(:hover,:focus-visible)::after,:is(:root[data-theme="sky"],:root:not([data-theme])) .job:hover .job__go::after{transform:translateX(4px)}
 /* кадри: зріз, нейтральна підкладка */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .reel .proof-card{border-radius:0;box-shadow:none;--ch-l:20px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .reel .proof-card{box-shadow:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .fact b{font-family:var(--st-face);font-weight:800;letter-spacing:0}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .reel figcaption{background:linear-gradient(180deg,transparent 0%,rgba(4,5,7,.62) 38%,rgba(4,5,7,.94) 100%)}
 @media (prefers-reduced-motion:reduce){:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile):is(:hover,:focus-within){transform:none}}
@@ -1691,16 +1671,11 @@ html:has(#passport[open]){overflow:hidden}
 /* шов зрізу і фокус */
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.request-faq details,.geo__list li:not(.home),.form,.geo__base,.mats__note,.channels a,.btn--ghost){border-color:var(--v-edge)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.calc,.form,.fact,.mats__note,.geo__base,.request-faq details,.channels a){position:relative}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.calc,.form,.fact,.mats__note,.geo__base,.request-faq details,.channels a)::after{content:"";position:absolute;inset:-1px;pointer-events:none;background:linear-gradient(135deg,transparent calc(50% - var(--seam-w,1px)),var(--seam,var(--v-edge)) 0 calc(50% + var(--seam-w,1px)),transparent 0) 0 0/var(--seam-c,var(--ch-l)) var(--seam-c,var(--ch-l)) no-repeat,linear-gradient(135deg,transparent calc(50% - var(--seam-w,1px)),var(--seam,var(--v-edge)) 0 calc(50% + var(--seam-w,1px)),transparent 0) 100% 100%/var(--seam-c,var(--ch-l)) var(--seam-c,var(--ch-l)) no-repeat}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.chip,.geo__list li,.seg){--seam-c:var(--ch-s)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.chip,.geo__list li,.seg){position:relative}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.chip,.geo__list li,.seg)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(135deg,transparent calc(50% - var(--seam-w,1px)),var(--seam,var(--v-edge)) 0 calc(50% + var(--seam-w,1px)),transparent 0) 0 0/var(--seam-c,var(--ch-l)) var(--seam-c,var(--ch-l)) no-repeat,linear-gradient(135deg,transparent calc(50% - var(--seam-w,1px)),var(--seam,var(--v-edge)) 0 calc(50% + var(--seam-w,1px)),transparent 0) 100% 100%/var(--seam-c,var(--ch-l)) var(--seam-c,var(--ch-l)) no-repeat}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li::after,:is(:root[data-theme="sky"],:root:not([data-theme])) .seg::after{inset:-1px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn--ghost,.on-light .btn--ghost,.hero .btn--ghost){--seam:var(--v-edge);--seam-w:1.5px;--seam-c:var(--ch-s);background:linear-gradient(135deg,transparent calc(50% - var(--seam-w,1px)),var(--seam,var(--v-edge)) 0 calc(50% + var(--seam-w,1px)),transparent 0) 0 0/var(--seam-c,var(--ch-l)) var(--seam-c,var(--ch-l)) no-repeat,linear-gradient(135deg,transparent calc(50% - var(--seam-w,1px)),var(--seam,var(--v-edge)) 0 calc(50% + var(--seam-w,1px)),transparent 0) 100% 100%/var(--seam-c,var(--ch-l)) var(--seam-c,var(--ch-l)) no-repeat,rgba(5,13,39,.55)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .field :is(input,textarea){--seam-c:var(--ch-s);background-image:linear-gradient(135deg,transparent calc(50% - var(--seam-w,1px)),var(--seam,var(--v-edge)) 0 calc(50% + var(--seam-w,1px)),transparent 0) 0 0/var(--seam-c,var(--ch-l)) var(--seam-c,var(--ch-l)) no-repeat,linear-gradient(135deg,transparent calc(50% - var(--seam-w,1px)),var(--seam,var(--v-edge)) 0 calc(50% + var(--seam-w,1px)),transparent 0) 100% 100%/var(--seam-c,var(--ch-l)) var(--seam-c,var(--ch-l)) no-repeat}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn--ghost,.on-light .btn--ghost,.hero .btn--ghost){background:rgba(5,13,39,.55);box-shadow:inset 0 0 0 1.5px var(--v-edge)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn--ghost,.on-light .btn--ghost,.hero .btn--ghost):hover{background:#FFFFFF;color:var(--r-void);box-shadow:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .field select{--seam-c:var(--ch-s);
-  background:linear-gradient(135deg,transparent calc(50% - var(--seam-w,1px)),var(--seam,var(--v-edge)) 0 calc(50% + var(--seam-w,1px)),transparent 0) 0 0/var(--seam-c,var(--ch-l)) var(--seam-c,var(--ch-l)) no-repeat,linear-gradient(135deg,transparent calc(50% - var(--seam-w,1px)),var(--seam,var(--v-edge)) 0 calc(50% + var(--seam-w,1px)),transparent 0) 100% 100%/var(--seam-c,var(--ch-l)) var(--seam-c,var(--ch-l)) no-repeat,linear-gradient(45deg,transparent 50%,#FFFFFF 50%) calc(100% - 22px) 50%/6px 6px no-repeat,linear-gradient(135deg,#FFFFFF 50%,transparent 50%) calc(100% - 16px) 50%/6px 6px no-repeat,var(--r-void)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .field select{
+  background:linear-gradient(45deg,transparent 50%,#FFFFFF 50%) calc(100% - 22px) 50%/6px 6px no-repeat,linear-gradient(135deg,#FFFFFF 50%,transparent 50%) calc(100% - 16px) 50%/6px 6px no-repeat,var(--r-void)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .field :is(input,select,textarea):focus{border-color:var(--seam,var(--v-edge));box-shadow:inset 0 0 0 2px #FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .field.is-err :is(input,select,textarea){--seam:rgb(255,143,133)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.geo__pick,.job__go,.unit__pass,.motion-toggle):focus-visible{outline:0;box-shadow:inset 0 0 0 2px var(--r-void),inset 0 0 0 4px #FFFFFF}
@@ -1725,13 +1700,11 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .foot__cta{max-width:var(--wrap);margin:0 auto clamp(40px,5vw,64px);padding-bottom:clamp(32px,4vw,56px);border-bottom:1px solid rgba(255,255,255,.12);display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 32px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .foot__cta > div{display:grid;gap:14px;min-width:0}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .foot__kicker{font:500 12px/1.2 var(--f-m);letter-spacing:.14em;text-transform:uppercase;color:var(--r-sub)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .foot .foot__phone{padding:0;font:900 clamp(34px,7.2vw,108px)/.9 var(--st-face);letter-spacing:-.01em;color:#FFFFFF;white-space:nowrap;
-  -webkit-mask:linear-gradient(#000 0 var(--st-cut-a),transparent var(--st-cut-a) var(--st-cut-b),#000 var(--st-cut-b));mask:linear-gradient(#000 0 var(--st-cut-a),transparent var(--st-cut-a) var(--st-cut-b),#000 var(--st-cut-b))}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .foot .foot__phone{padding:0;font:800 clamp(34px,7.2vw,108px)/.9 var(--st-face);letter-spacing:-.03em;color:#FFFFFF;white-space:nowrap}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .foot .foot__phone:hover{color:var(--r-accent-hi)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .foot .foot__cta .btn{display:inline-flex;padding:var(--t-btn-padding);min-height:48px;color:var(--r-void)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .foot__mark{max-width:var(--wrap);margin:clamp(36px,5vw,64px) auto 0;font:900 min(264px,calc((100vw - 2 * var(--gut)) * .197))/.9 var(--st-face);text-transform:uppercase;letter-spacing:-.012em;white-space:nowrap;overflow:hidden;
-  color:transparent;-webkit-text-stroke:1.5px color-mix(in srgb,var(--r-accent-hi) 55%,transparent);user-select:none;
-  padding:.14em 0 .12em;-webkit-mask:linear-gradient(#000 0 var(--st-cut-a),transparent var(--st-cut-a) var(--st-cut-b),#000 var(--st-cut-b)) 0 .14em/100% .9em repeat-y;mask:linear-gradient(#000 0 var(--st-cut-a),transparent var(--st-cut-a) var(--st-cut-b),#000 var(--st-cut-b)) 0 .14em/100% .9em repeat-y}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .foot p.foot__mark{max-width:var(--wrap);margin:clamp(36px,5vw,64px) auto 0;font:800 min(230px,calc((100vw - 2 * var(--gut)) * .158))/.9 var(--st-face);color:color-mix(in srgb,var(--r-accent-hi) 14%,transparent);text-transform:uppercase;letter-spacing:-.04em;white-space:nowrap;overflow:hidden;
+  user-select:none;padding:.14em 0 .12em}
 
 /* вісь сітки (аудит 5) */
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.geo,.act){max-width:none}
@@ -1744,7 +1717,6 @@ html:has(#passport[open]){overflow:hidden}
 }
 
 /* шкала 1,25; мітки ≥12 px; зріз L20/S9 (аудит 6) */
-:is(:root[data-theme="sky"],:root:not([data-theme])){--ch-l:20px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__kind,.unit__cat,.job__n,.tile__group,.unit__pass,.foot h4,.foot__kicker,.cine__n,.hero__hint,.num.num,.unit__price::before,.tile__price::before){font-size:12px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats span{font-size:12px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.nav__links,.field label,.field .lab,.tile__doc,.calc__note,.unit__specs dt,.form__foot small,.unit__estimate,.eyebrow){font-size:13px}
@@ -1767,7 +1739,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center::before{background:radial-gradient(ellipse closest-side,rgba(4,5,7,.82) 0%,rgba(4,5,7,.74) 64%,rgba(4,5,7,.4) 84%,transparent 100%)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__water .fill{background:linear-gradient(180deg,transparent,rgba(4,5,7,.94) clamp(44px,11vh,108px))}
 /* схема: зріз */
-@media screen{:is(:root[data-theme="sky"],:root:not([data-theme])) .pass{border-radius:0;clip-path:polygon(var(--ch-l) 0,100% 0,100% calc(100% - var(--ch-l)),calc(100% - var(--ch-l)) 100%,0 100%,0 var(--ch-l));background:linear-gradient(135deg,transparent calc(50% - 1px),var(--v-edge) 0 calc(50% + 1px),transparent 0) 0 0/var(--ch-l) var(--ch-l) no-repeat local,linear-gradient(135deg,transparent calc(50% - 1px),var(--v-edge) 0 calc(50% + 1px),transparent 0) 100% 100%/var(--ch-l) var(--ch-l) no-repeat,var(--r-void)}}
+@media screen{:is(:root[data-theme="sky"],:root:not([data-theme])) .pass{background:var(--r-void)}}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.geo__pick span,.channels span){font-size:12px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.nav__phone,.brief__terms dd,.geo__base span,.calc__form .brief__flex span){font-size:13px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.brief__terms dt,.geo__pick b,.reel b){font-size:16px}
@@ -1854,3 +1826,22 @@ html:has(#passport[open]){overflow:hidden}
 @media (pointer:fine){:is(:root[data-theme="sky"],:root:not([data-theme])) .chip:not([aria-pressed=true]):hover{background:linear-gradient(180deg,rgba(120,170,255,.26),rgba(120,170,255,.08));box-shadow:inset 0 0 0 1px rgba(150,190,255,.95),inset 0 1px 0 rgba(214,228,255,.4)}}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__cat,.job__n,.tile__group),:is(:root[data-theme="sky"],:root:not([data-theme])) .chip[aria-pressed=true]{box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(6,16,72,.5)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit__pass{box-shadow:inset 0 0 0 1px rgba(120,142,214,.7),inset 0 1px 0 rgba(214,228,255,.3)}
+
+/*§К13 docs/design/CSS_RATIONALE.md*/
+:is(:root[data-theme="sky"],:root:not([data-theme])){--r-btn:12px;--r-ctl:10px;--r-card:16px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile)::before{border-radius:calc(var(--r-card) - 1px)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile) figure{border-radius:calc(var(--r-card) - 1px) calc(var(--r-card) - 1px) 0 0;overflow:hidden}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .pass{border-radius:var(--r-card)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.sec-head h2,#cineTitle) span,
+:is(:root[data-theme="sky"],:root:not([data-theme])) #heroTitle .line:last-child .w{color:var(--r-accent-hi);-webkit-text-fill-color:var(--r-accent-hi)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.btn.btn,.hero .btn){min-height:52px;padding:0 26px;border-radius:var(--r-btn);font:600 16px/1 var(--f-b);letter-spacing:0;text-transform:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn.btn--sm,.chip,.job__go,.unit__pass){min-height:44px;border-radius:var(--r-ctl);font:600 14px/1 var(--f-b);letter-spacing:0;text-transform:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .btn.btn--sm{padding:0 18px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go,.unit .unit__pass,.chips .chip){min-height:44px;font:600 14px/1 var(--f-b);letter-spacing:0;text-transform:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.foot .foot__cta .btn,#zapyt .btn:not(.btn--sm),#cina .btn:not(.btn--sm)){min-height:52px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .btn:not(.btn--sm)::before{order:2}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.geo__list li,.geo__pick,.unit__cat,.tile__group,.job__n,.field :is(input,select,textarea),.motion-toggle){border-radius:var(--r-ctl)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.job__go,.unit__pass,.geo__pick,.motion-toggle):focus-visible{outline:3px solid var(--r-accent-hi);outline-offset:3px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.unit,.tile,.fact,.calc,.form,.reel .proof-card,.mats__note,.geo__info,.geo__base,.request-faq details,.channels a){border-radius:var(--r-card)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.unit,.tile,.reel .proof-card){overflow:hidden}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats b{font-variant-numeric:lining-nums proportional-nums;letter-spacing:-.02em}
