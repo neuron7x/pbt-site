@@ -164,6 +164,22 @@ jobs:
             tests/test_bundle_contract.py
       - name: Повний незмінений релізний гейт
         run: make gate
+      - name: JUnit is binding — no skip, no dilution, every required identity present
+        # Same verifier as offline acceptance (tools/meta_evidence_gate.junit): a green job can no longer carry a skipped,
+        # missing or renamed critical test that only `make accept` would have caught days later.
+        run: |
+          python - <<'PY'
+          import io, json, sys, zipfile
+          sys.path.insert(0, '.')
+          from tools import meta_evidence_gate as gate
+          policy = json.load(open('config/evidence-policy.json', encoding='utf-8'))
+          required = json.load(open('config/required-tests.json', encoding='utf-8'))['required']['release']
+          buf = io.BytesIO()
+          with zipfile.ZipFile(buf, 'w') as z:
+              z.write('artifacts/full-junit.xml')
+          cases = gate.junit(zipfile.ZipFile(buf), 'artifacts/full-junit.xml', policy['min_tests']['release'], required)
+          print(f'JUNIT BINDING PASS cases={cases} required={len(required)} floor={policy["min_tests"]["release"]}')
+          PY
       - name: Immutable offline entrypoints and byte-level SHA-256
         run: |
           test -s artifacts/full-junit.xml
