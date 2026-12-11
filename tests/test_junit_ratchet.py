@@ -7,7 +7,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from tools import junit_ratchet as ratchet  # noqa: E402
+import tools.junit_ratchet as ratchet  # noqa: E402 — прямий імпорт модуля: red_on_base зараховує його відсутність на базі
 
 REQUIRED = json.loads((ROOT / 'config' / 'required-tests.json').read_text(encoding='utf-8'))['required']['release']
 FLOOR = json.loads((ROOT / 'config' / 'evidence-policy.json').read_text(encoding='utf-8'))['min_tests']['release']
