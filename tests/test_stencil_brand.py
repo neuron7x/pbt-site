@@ -45,6 +45,32 @@ def test_keyboard_focus_ring_is_not_clipped(page_factory):
     assert s == ['none', 'solid', '3px'], s
 
 
+def test_focus_ring_survives_every_clipping_ancestor(page_factory):
+    """Рецензія PR 130 (P2): `.geo__list li{overflow:hidden}` зрізав зовнішнє кільце `.geo__pick` (outline-offset:3px).
+    Геометричний оракул: якщо контрол цілком уміщається в предка, що обрізає, кільце фокуса теж мусить уміщатися."""
+    page = page_factory(1440, 900, reduced=True)
+    page.wait_for_selector('#geoList .geo__pick', state='attached')
+    faults = page.evaluate("""(() => { const out = [];
+      for (const sel of ['#geoList .geo__pick', '.chip', '.job__go', '.unit__pass', '#hero .btn']) {
+        const el = [...document.querySelectorAll(sel)].find(e => e.offsetParent !== null && !e.disabled);
+        if (!el) { out.push([sel, 'absent']); continue }
+        el.focus();
+        const s = getComputedStyle(el), w = parseFloat(s.outlineWidth), off = parseFloat(s.outlineOffset), r = el.getBoundingClientRect();
+        if (!el.matches(':focus-visible') || s.outlineStyle !== 'solid' || !(w >= 2)) { out.push([sel, 'no-ring', s.outlineStyle, w]); continue }
+        for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+          const cs = getComputedStyle(a);
+          if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+          const c = a.getBoundingClientRect(), e = .5;
+          const holds = r.left >= c.left - e && r.top >= c.top - e && r.right <= c.right + e && r.bottom <= c.bottom + e;
+          const g = off + w;
+          if (holds && (r.left - g < c.left - e || r.top - g < c.top - e || r.right + g > c.right + e || r.bottom + g > c.bottom + e))
+            out.push([sel, 'clipped-by', a.className || a.tagName, off, w]);
+        }
+      }
+      return out })()""")
+    assert faults == [], faults
+
+
 def test_cards_are_rounded_not_chamfered(page_factory):
     page = page_factory(reduced=True)
     shapes = page.evaluate("""[...document.querySelectorAll('.job, .unit, .tile')].slice(0, 12).map(e => {

@@ -1842,6 +1842,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .btn:not(.btn--sm)::before{order:2}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.geo__list li,.geo__pick,.unit__cat,.tile__group,.job__n,.field :is(input,select,textarea),.motion-toggle){border-radius:var(--r-ctl)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.job__go,.unit__pass,.geo__pick,.motion-toggle):focus-visible{outline:3px solid var(--r-accent-hi);outline-offset:3px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__pick:focus-visible{outline-offset:-3px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.unit,.tile,.fact,.calc,.form,.reel .proof-card,.mats__note,.geo__info,.geo__base,.request-faq details,.channels a){border-radius:var(--r-card)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.unit,.tile,.reel .proof-card){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats b{font-variant-numeric:lining-nums proportional-nums;letter-spacing:-.02em}
