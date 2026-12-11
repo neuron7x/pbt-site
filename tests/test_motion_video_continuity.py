@@ -81,33 +81,35 @@ def test_cine_cancels_next_clip_when_leaving_scene(page_factory):
 
 
 @pytest.mark.parametrize("reduced", [False, True])
-def test_paused_track_keeps_texture_still_but_reports_progress(page_factory, reduced):
-    """Пауза анімацій або «зменшення руху»: траки стоять, прогрес оновлюється, зірочка котиться за прогресом (11.12)."""
+def test_paused_track_is_a_pure_function_of_scroll(page_factory, reduced):
+    """Пауза анімацій або «зменшення руху» (власник 11.12, iPhone: «не крутиться, а пливе»): без інерції й змазу, але
+    ланцюг і зірочка прив'язані до прокрутки: хід ланцюга = y·beltRatio, Δθ = −(Δy·beltRatio + ΔX)/R, R = 9·крок/2π.
+    Детерміновано: та сама прокрутка — той самий кадр, хоч би який шлях до неї."""
     page = page_factory(1440, 900, reduced=reduced)
     if not reduced:
         page.locator("#motionToggle").click()
     track = page.locator("#track")
     state = "() => ['--tx', '--rot', '--tp'].map(name => document.querySelector('#track').style.getPropertyValue(name))"
+    go = lambda y: (page.evaluate(f"scrollTo({{top: {y}, behavior: 'instant'}})"), page.wait_for_timeout(130), page.evaluate(state))[2]
     first = page.evaluate(state)
-    page.evaluate("scrollTo({top: 517, behavior: 'instant'})")
-    page.wait_for_function("(previous) => document.querySelector('#track').style.getPropertyValue('--tp') !== previous", arg=first[2])
-    page.wait_for_timeout(130)
-    still = page.evaluate(state)
-    assert still[0] == first[0]                                        # траки стоять: пауза/менше руху
-    assert float(still[2]) > float(first[2])
-    # Власник 11.12 (iPhone): «не крутиться, а пливе». Зірочка й на паузі їде за прогресом — тож і котиться за ним без
-    # ковзання (без інерції ланцюга й без змазу): Δθ = −ΔX/R, ΔX = Δtp·ширина, R = 9·крок/2π.
-    tw, pitch = page.evaluate("[document.getElementById('track').clientWidth, window.PBTPhysics.PHYS.pitch]")
-    wrap = lambda d: (d + 180) % 360 - 180
-    expected = -(float(still[2]) - float(first[2])) * tw / (9 * pitch) * 360
+    still = go(517)
+    tw, pitch, ratio = page.evaluate("[document.getElementById('track').clientWidth, window.PBTPhysics.PHYS.pitch, window.PBTPhysics.PHYS.beltRatio]")
+    px = lambda v: float((v or '0').removesuffix('px'))
     deg = lambda v: float((v or '0').removesuffix('deg'))
+    wrap = lambda d, m=360: (d + m / 2) % m - m / 2
+    assert float(still[2]) > float(first[2])
+    assert abs(wrap(px(still[0]) - px(first[0]) + 517 * ratio, pitch)) < .02, (still, first)   # ланцюг іде за прокруткою
+    expected = -(517 * ratio + (float(still[2]) - float(first[2])) * tw) / (9 * pitch) * 360
     turned = wrap(deg(still[1]) - deg(first[1]))
-    assert abs(expected) > 5 and abs(wrap(turned - expected)) < 1, (turned, expected)
+    assert abs(expected) > 1000 and abs(wrap(turned - wrap(expected))) < 1, (turned, expected)  # котиться як шестерня
+    go(2900)
+    again = go(517)
+    assert again[0] == still[0] and abs(wrap(deg(again[1]) - deg(still[1]))) < .05, (again, still)
 
     if not reduced:
         page.locator("#motionToggle").click()
         page.wait_for_timeout(100)
-        assert page.evaluate(state)[:2] == still[:2]
+        assert page.evaluate(state)[:2] == again[:2]
         page.evaluate("scrollTo({top: 867, behavior: 'instant'})")
         page.wait_for_function("(previous) => document.querySelector('#track').style.getPropertyValue('--rot') !== previous", arg=still[1])
     assert track.get_attribute("aria-hidden") == "true"
