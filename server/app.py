@@ -6,7 +6,7 @@
 Безпека (OWASP Input Validation / CSRF): JSON-only, ліміт тіла, allowlist для
 скінченних полів, нормалізація, довжини, honeypot, rate limit, перевірка Origin.
 """
-import base64, email.utils, fcntl, functools, gzip, hashlib, hmac, io, ipaddress, json, logging, math, os, posixpath, re, sqlite3, subprocess, sys, threading, time, urllib.parse, urllib.request
+import base64, email.utils, fcntl, functools, gzip, hashlib, hmac, io, ipaddress, json, logging, logging.handlers, math, os, posixpath, re, sqlite3, subprocess, sys, threading, time, urllib.parse, urllib.request
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 from datetime import datetime, timezone
 from http import HTTPStatus
@@ -87,7 +87,13 @@ class _OneLineFormatter(logging.Formatter):
         return self.BREAK.sub(lambda m: m.group().encode('unicode_escape').decode('ascii'), super().format(record))
 
 
-_log_h = logging.FileHandler(DATA / 'server.log')
+# LOG_MAX_MB > 0 — власна ротація (user-юніт на спільному /home без logrotate): ≤ (1+5)·LOG_MAX_MB на диску;
+# 0 — як було: зовнішній logrotate copytruncate (ops/deploy/logrotate.pbt-site). .1 лишається нестисненим для ops/restore.py.
+LOG_MAX_MB = float(ENV('LOG_MAX_MB') or 0)
+if not math.isfinite(LOG_MAX_MB) or not 0 <= LOG_MAX_MB <= 1024:
+    raise ValueError('LOG_MAX_MB must be finite and between 0 and 1024')
+_log_h = (logging.handlers.RotatingFileHandler(DATA / 'server.log', maxBytes=int(LOG_MAX_MB * 1024 * 1024), backupCount=5)
+          if LOG_MAX_MB else logging.FileHandler(DATA / 'server.log'))
 os.fchmod(_log_h.stream.fileno(), 0o600)
 _log_h.setFormatter(_OneLineFormatter('%(asctime)s %(levelname)s %(message)s'))
 logging.basicConfig(level=logging.INFO, handlers=[_log_h])
@@ -400,7 +406,8 @@ if not math.isfinite(DELIVERY_TIMEOUT) or not 0.1 <= DELIVERY_TIMEOUT <= 120:
 DELIVERY_CONCURRENCY = int(ENV('DELIVERY_CONCURRENCY') or 4)
 if not 1 <= DELIVERY_CONCURRENCY <= 8:
     raise ValueError('DELIVERY_CONCURRENCY must be between 1 and 8')
-DELIVERY_MAX_ATTEMPTS = int(ENV('DELIVERY_MAX_ATTEMPTS') or 8)
+# 20 спроб ≈ 61 год повторів (30 с·2^(n−1), стеля 6 год): приймач, що лежить вихідні, не губить заявку (було 8 ≈ 64 хв)
+DELIVERY_MAX_ATTEMPTS = int(ENV('DELIVERY_MAX_ATTEMPTS') or 20)
 if not 1 <= DELIVERY_MAX_ATTEMPTS <= 64:
     raise ValueError('DELIVERY_MAX_ATTEMPTS must be between 1 and 64')
 DELIVERY_BACKOFF_S = float(ENV('DELIVERY_BACKOFF_S') or 30)        # 30 с · 2^(n−1), стеля — 6 год
@@ -579,10 +586,13 @@ def _completed_with_heartbeat(tasks, heartbeat):
 
 def deliver_due(now=None, heartbeat=None):
     """One bounded outbox batch; apply results as they complete (at-least-once after crash)."""
+    now = now or time.time()
     with _db_lock:
         c = db()
         rows = c.execute("SELECT o.id, o.lead_id, o.channel, o.attempts, l.payload FROM outbox o JOIN leads l ON l.id = o.lead_id "
-                         "WHERE o.status = 'pending' AND o.next_at <= ? ORDER BY o.id LIMIT 50", (now or time.time(),)).fetchall()
+                         # next_at далі за стелю паузи — неможливий без стрибка годинника назад: такий запис уже час слати
+                         "WHERE o.status = 'pending' AND (o.next_at <= ? OR o.next_at > ? + ?) ORDER BY o.id LIMIT 50",
+                         (now, now, DELIVERY_BACKOFF_MAX_S)).fetchall()
         c.close()
     if not rows:
         return 0
