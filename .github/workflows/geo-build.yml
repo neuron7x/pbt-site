@@ -1,0 +1,151 @@
+name: PBT / Geo data — OSM Ukraine → PMTiles + routing graph + places (checked on reference routes)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 3 * *'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/geo-build.yml'
+      - 'ops/geo/**'
+      - 'server/geodesy.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pbt-geo-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OSM_URL: https://download.geofabrik.de/europe/ukraine/ukraine-latest.osm.pbf
+  # Не PLANETILER_*: Planetiler читає такі змінні оточення як свої аргументи (PLANETILER_VERSION → --version).
+  PL_RELEASE: v0.11.2
+  PL_JAR_SHA256: ef972d7ce4688c182fe05399dbebc877cb23ea38467f91454f61c9d95fb32248
+  PL_BUNDLE_SHA256: aef44a2ccc907d0aaf8d39fed80ac03f4d6df142dd3de5a43ba933f3fe252b04
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  build:
+    name: Vector tiles + truck-capable road graph, numeric route check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    steps:
+      - name: Exact-head SHA-pinned checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Free runner disk and install tools
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends osmium-tool
+          python -m pip install --require-hashes -r ops/geo/requirements.txt
+          df -h / | tail -1
+      - name: Fetch the OSM extract (input recorded by hash and replication timestamp)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Geofabrik відмовляє в з'єднанні хмарним раннерам (11.12.2026: двічі «Couldn't connect»), тому спершу пряме
+          # джерело, а за відмови — незмінене дзеркало в релізі osm-input-* цього репозиторію (md5 звірено з Geofabrik).
+          mkdir -p work out
+          if curl -fL --retry 2 --retry-all-errors --retry-delay 10 --connect-timeout 20 --max-time 1800 -o work/ukraine.osm.pbf "$OSM_URL"; then
+            curl -fL --retry 3 --max-time 120 -o work/pbf.md5 "$OSM_URL.md5"
+            test "$(md5sum work/ukraine.osm.pbf | cut -d' ' -f1)" = "$(cut -d' ' -f1 work/pbf.md5)"
+            echo "OSM_SOURCE=$OSM_URL" >> "$GITHUB_ENV"
+          else
+            tag=$(gh release list -R "${{ github.repository }}" --limit 50 --json tagName --jq '[.[].tagName|select(startswith("osm-input-"))]|sort|last')
+            test -n "$tag"
+            gh release download "$tag" -R "${{ github.repository }}" -p '*.osm.pbf' -O work/ukraine.osm.pbf
+            echo "OSM_SOURCE=https://github.com/${{ github.repository }}/releases/tag/$tag" >> "$GITHUB_ENV"
+          fi
+          osmium fileinfo work/ukraine.osm.pbf > /dev/null
+          {
+            echo "OSM_SHA256=$(sha256sum work/ukraine.osm.pbf | cut -d' ' -f1)"
+            echo "OSM_TS=$(osmium fileinfo -g header.option.osmosis_replication_timestamp work/ukraine.osm.pbf)"
+            echo "OSMIUM_V=$(osmium --version | head -1 | tr -d '\n')"
+          } >> "$GITHUB_ENV"
+      - name: Preflight — the same scripts on a small extract (fails in minutes, before the heavy build)
+        run: |
+          osmium extract -b "$(python -c "import json; print(json.load(open('ops/geo/reference_preflight.json'))['bbox'])")" \
+            work/ukraine.osm.pbf -o work/preflight.osm.pbf
+          ops/geo/graph.sh work/preflight.osm.pbf work/preflight ops/geo/reference_preflight.json 50 1
+          python ops/geo/manifest.py --dir work/preflight --osm-url preflight --osm-sha256 preflight --osm-timestamp preflight \
+            --planetiler preflight --valhalla preflight --osmium preflight --source-sha preflight > /dev/null 2> work/preflight-manifest.err || true
+          grep -qF "розміру: ['ukraine.pmtiles']" work/preflight-manifest.err   # бракує рівно тайлів — граф, поселення й звірка на місці
+          rm -rf work/preflight work/preflight.osm.pbf
+      - name: Vector tiles (Planetiler, OpenMapTiles schema, z0–14) → PMTiles
+        run: |
+          # Planetiler 0.11 вимагає Java 25: беремо з образу раннера, а якщо її там немає — самодостатню збірку з релізу.
+          args="--osm-path=work/ukraine.osm.pbf --download --download-dir=work/sources --tmpdir=work/tmp --output=out/ukraine.pmtiles --force --maxzoom=14 --languages=uk,en"
+          base="https://github.com/onthegomap/planetiler/releases/download/$PL_RELEASE"
+          if [ -x "${JAVA_HOME_25_X64:-/nonexistent}/bin/java" ]; then
+            curl -fL --retry 5 --max-time 900 -o work/planetiler.jar "$base/planetiler.jar"
+            echo "$PL_JAR_SHA256  work/planetiler.jar" | sha256sum -c -
+            "$JAVA_HOME_25_X64/bin/java" -Xmx9g -jar work/planetiler.jar $args
+          else
+            curl -fL --retry 5 --max-time 900 -o work/planetiler.tgz "$base/planetiler_linux_amd64.tar.gz"
+            echo "$PL_BUNDLE_SHA256  work/planetiler.tgz" | sha256sum -c -
+            mkdir -p work/pl && tar -xzf work/planetiler.tgz -C work/pl && rm work/planetiler.tgz
+            find work/pl -maxdepth 3 | head -30
+            bin=$(find work/pl -type f -perm -u+x \( -name planetiler -o -name 'planetiler*' \) | grep -v '\.jar$' | head -1)
+            test -n "$bin"
+            JAVA_TOOL_OPTIONS=-Xmx9g "$bin" $args
+          fi
+          rm -rf work/sources work/tmp
+          ls -l out/ukraine.pmtiles
+      - name: Road graph, places index and numeric check on reference routes (fail-closed)
+        run: |
+          ops/geo/graph.sh work/ukraine.osm.pbf out ops/geo/reference_routes.json 20000 20
+          echo "VALHALLA_V=$(python -c 'import valhalla; print(valhalla.__version__)')" >> "$GITHUB_ENV"
+          ls -l out
+      - name: Manifest (provenance to hash)
+        if: always()
+        run: |
+          python ops/geo/manifest.py --dir out --osm-url "${OSM_SOURCE:-none}" --osm-sha256 "${OSM_SHA256:-none}" \
+            --osm-timestamp "${OSM_TS:-none}" --planetiler "$PL_RELEASE" --valhalla "${VALHALLA_V:-none}" \
+            --osmium "${OSMIUM_V:-none}" --source-sha "${{ github.event.pull_request.head.sha || github.sha }}" > out/manifest.json
+      - name: Preserve geo data
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pbt-geo-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/
+          retention-days: 5
+          compression-level: 0
+          if-no-files-found: error
+
+  publish:
+    name: Publish checked geo data as a release (never from a pull request)
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download, re-verify hashes and release
+        run: |
+          gh run download "${{ github.run_id }}" -R "${{ github.repository }}" -n "pbt-geo-${{ github.run_id }}-${{ github.run_attempt }}" -D out
+          python3 - <<'PY'
+          import hashlib, json
+          m = json.load(open('out/manifest.json'))
+          for name, meta in m['files'].items():
+              h = hashlib.sha256()
+              with open(f'out/{name}', 'rb') as f:
+                  for chunk in iter(lambda: f.read(1 << 20), b''):
+                      h.update(chunk)
+              assert h.hexdigest() == meta['sha256'], name
+          assert json.load(open('out/route-check.json'))['ok'] is True
+          print(m['osm']['timestamp'])
+          PY
+          tag="geo-$(python3 -c "import json; print(json.load(open('out/manifest.json'))['osm']['timestamp'][:10].replace('-', ''))")-${{ github.run_number }}"
+          gh release create "$tag" out/* -R "${{ github.repository }}" --target "${{ github.sha }}" \
+            --title "Геодані $tag" --notes "OSM Ukraine → PMTiles, граф Valhalla, індекс поселень. Дані © учасники OpenStreetMap, ODbL 1.0. Маніфест із SHA-256 — manifest.json."
