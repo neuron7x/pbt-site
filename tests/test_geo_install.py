@@ -77,4 +77,3 @@ def test_installing_a_release_without_the_layer_removes_the_layer_of_another_rel
     changed = I.install('geo-old', target, _release(tmp_path, old)[3])
     assert not (target / 'roads.sqlite').exists() and changed == [*old, '-roads.sqlite', 'manifest.json'], changed
     assert I.install('geo-old', target, _release(tmp_path, old)[3]) == []                       # повтор — нуль змін
-
