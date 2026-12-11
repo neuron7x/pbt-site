@@ -7,6 +7,8 @@
   kind=removed — тест прибрано свідомо; його ідентичності в гілці бути НЕ може (запис не є дозволом «про запас»);
   kind=reduced — параметризацію звужено; у гілці лишається щонайменше min_cases випадків.
 Вихід: 0 — прийнято, 1 — відхилено (перелік у stdout). Нічого не виправляє і не записує.
+Кожен застосований запис друкується як попередження GitHub Actions (::warning::): запис не має незалежного
+затвердження, тож принаймні не лишається непоміченим.
 """
 import argparse
 import json
@@ -95,12 +97,17 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     try:
         base, head = identities(args.base.read_bytes()), identities(args.head.read_bytes())
-        faults = verdict(base, head, load_removals(args.removals.read_bytes()))
+        removals = load_removals(args.removals.read_bytes())
+        faults = verdict(base, head, removals)
     except (Rejected, OSError) as exc:
         print('RATCHET REJECTED', exc)
         return 1
     for fault in faults:
         print(fault)
+    # Запис у маніфесті ніхто, крім автора PR, не затверджує — тому кожен ЗАСТОСОВАНИЙ запис оголошується попередженням
+    # у перевірках PR: власник бачить, який тест зник і з якою причиною, не читаючи diff маніфесту.
+    for key in sorted(k for k in removals if base.get(k, 0) > head.get(k, 0)):
+        print(f"::warning title=Тест прибрано або звужено за записом::{key} ({removals[key]['kind']}): {' '.join(removals[key]['reason'].split())}")
     total = f'база {sum(base.values())} випадків / {len(base)} ідентичностей; гілка {sum(head.values())} / {len(head)}'
     print(('RATCHET REJECTED ' if faults else 'RATCHET PASS ') + total)
     return 1 if faults else 0

@@ -56,6 +56,18 @@ def test_rename_is_a_loss_until_it_is_recorded(tmp_path):
     assert run(tmp_path, base, head, removals(entry)) == 0
 
 
+def test_every_applied_waiver_is_announced_as_a_warning_and_idle_entries_stay_silent(tmp_path, capsys):
+    """Запис у маніфесті ніхто не затверджує окремо від автора PR — тож застосований запис мусить бути помітним у перевірках."""
+    lost = f'tests.test_bulk::test_case_{399 - len(REQUIRED)}'
+    used = {'id': lost, 'kind': 'removed', 'reason': 'тест дублював\nсусідній, прибрано'}
+    idle = {'id': 'tests.test_gone::test_old', 'kind': 'removed', 'reason': 'прибрано ще в минулому PR'}
+    assert run(tmp_path, junit(suite(400)), junit(suite(399)), removals(used, idle)) == 0
+    out = capsys.readouterr().out
+    assert out.count('::warning title=') == 1 and f'::{lost} (removed): тест дублював сусідній, прибрано' in out, out
+    assert run(tmp_path, junit(suite(400)), junit(suite(400)), removals(idle)) == 0
+    assert '::warning' not in capsys.readouterr().out
+
+
 def test_removed_entry_cannot_be_a_blanket_licence(tmp_path):
     entry = {'id': 'tests.test_bulk::test_case_0', 'kind': 'removed', 'reason': 'запис про запас, тест насправді живий'}
     assert run(tmp_path, junit(suite(400)), junit(suite(400)), removals(entry)) == 1
