@@ -121,12 +121,16 @@ def test_main_page_links_to_the_map_from_the_geo_section(browser, srv, tmp_path)
     c, pg = open_map(browser, srv, tmp_path, 'http://127.0.0.1:9')
     try:
         pg.goto(pg.url.split('/karta/')[0] + '/', wait_until='load')
-        link = pg.locator('#geo a.geo__tool')
-        assert link.get_attribute('href') == 'karta/' and 'Робоча карта' in link.inner_text()
+        # власник 11.12: «знаходжу карту, але не поняв як» — вхід помітний: кнопка в заголовку розділу й пункт меню
+        assert pg.locator('.nav__links a[href="karta/"]').count() == 1 and pg.locator('nav[aria-label="Мобільне меню"] a[href="karta/"]').count() == 1
+        link = pg.locator('#geo a.btn.geo__open')
+        assert link.get_attribute('href') == 'karta/' and 'Відкрити повну карту доріг' in link.inner_text()
         box = link.bounding_box()
-        assert box['height'] >= 24                                              # ціль дотику не менша за 24 px (WCAG 2.2, 2.5.8)
+        assert box['height'] >= 44                                              # повноцінна кнопка, не дрібне посилання
         link.click()
         pg.wait_for_function("() => location.pathname === '/karta/' && window.pbtMap && window.pbtMap.loaded()", timeout=60000)
+        pg.locator('a.kt-back').click()                                         # і явний шлях назад
+        pg.wait_for_function("() => location.pathname === '/'", timeout=30000)
     finally:
         c.close()
 

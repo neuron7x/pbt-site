@@ -6,6 +6,9 @@ html,body{height:100%;margin:0}
 body{display:grid;grid-template-rows:auto 1fr auto;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--f-b)}
 .kt-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .kt-top{display:flex;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane)}
+.kt-back{padding:6px 10px;border:1px solid var(--line);border-radius:8px;color:var(--ink-2);text-decoration:none;font:500 13px/1 var(--f-b);white-space:nowrap}
+.kt-back:hover{color:var(--ink);border-color:var(--sky)}
+.kt-back:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .kt-brand{font:800 18px/1 var(--f-d);letter-spacing:.04em;color:var(--ink);text-decoration:none}
 .kt-brand span{margin-left:8px;font:500 11px/1 var(--f-m);letter-spacing:.22em;text-transform:uppercase;color:var(--sky)}
 .kt-search{position:relative;flex:1;max-width:420px}
