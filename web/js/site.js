@@ -257,8 +257,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     dots = Array.from({ length: mobileLayout() ? 28 : 60 }, () => ({ x: Math.random() * cW, y: Math.random() * cH, r: .6 + Math.random() * 1.8, s: .15 + Math.random() * .45, ph: Math.random() * 6.28 }));
   }
-  /* цикл іскор засинає, коли герой поза кадром або вкладка прихована (раніше rAF крутився вічно: Lighthouse devtools 09.10
-     — сторінка не ставала «тихою»); прокидає його sparkWake() зі скролу й visibilitychange */
+  /* JS_NOTES §1 */
   let sparkOn = false;
   const sparkWake = () => { if (!sparkOn && ctx && motion() && quality() === 'full' && heroInView() && !document.hidden) { sparkOn = true; clock.request(sparkLoop); } };
   function sparkLoop(t) {
@@ -282,8 +281,7 @@
     const loopIO = new IntersectionObserver(es => es.forEach(e => e.target.toggleAttribute('data-off', !e.isIntersecting)), { rootMargin: '-8% 0px' });   // смуга 8 % біля краю кадру — ще «поза»: край контейнера видно, а маяків у ньому ні
     $$('.hero, .wave, #geoMap, main > .on-deep, main > .on-light').forEach(n => loopIO.observe(n));
   }
-  /* спокій периферії: поки фокус у полі форми, декоративні цикли стоять. Атрибут замість :root:has(form …:focus) у CSS —
-     :has() з універсальним * праворуч перевірявся на кожному елементі при кожному перерахунку стилів (≈ 11 % часу селекторів) */
+  /* JS_NOTES §2 */
   const typingField = t => t && t.matches && t.matches('form :is(input, select, textarea)');
   const setTyping = on => { doc.toggleAttribute('data-typing', on); $$('.hero, .wave, #geoMap').forEach(n => n.toggleAttribute('data-calm', on)); };
   document.addEventListener('focusin', e => { if (typingField(e.target)) setTyping(true); });
@@ -573,8 +571,7 @@
 
   /* ───── СХЕМА КЛАСУ МАШИНИ ───── */
   /* креслення — лише на намір (наведення на парк, «Схема»): поза критичним бюджетом байтів; у бандлі вже вбудовано */
-  /* W3C Trusted Types: CSP require-trusted-types-for 'script' забороняє рядки в синках скриптів; єдиний дозволений URL —
-     модуль креслень того ж походження. Браузер без Trusted Types отримує той самий рядок. */
+  /* JS_NOTES §3 */
   const ttPolicy = window.trustedTypes && window.trustedTypes.createPolicy
     ? window.trustedTypes.createPolicy('pbt', { createScriptURL: u => { if (u !== 'js/blueprint.js' && u !== 'js/assistant.js') throw new TypeError('script URL'); return u; } }) : null;
   let bpLoad = /** @type {Promise<any>|null} */ (null);
@@ -796,9 +793,7 @@
     svg.addEventListener('pointerover', e => { const p = e.target.closest('.obl'); if (!p) return; hov.textContent = p.dataset.ua ? `${p.dataset.ua} область — ${p.dataset.ua === home ? 'база' : 'виїзд за погодженням'}` : `${OBL_UA[p.dataset.name] || 'Регіон'} — за запитом`; });
     svg.addEventListener('pointerout', () => { hov.textContent = ''; });
     initRoutes(svg, list, home);
-    /* Контури — дані (media/map/oblasts.json, tools/geo_map.py), не 30 КБ gzip у критичному HTML. Вантажаться, коли секція
-       за ~1,5 екрана, будуються createElementNS без розбору розмітки; центри пораховано заздалегідь — без getBBox посеред
-       прокрутки (A/B 09.10: ривок 344 мс на CPU ×4). Збірка без сервера несе ті самі дані в D.geoMap. */
+    /* JS_NOTES §4 */
     const NS = 'http://www.w3.org/2000/svg';
     const qlen = (x0, y0, x1, y1, qx, y2) => { let L = 0, px = x0, py = y0; for (let k = 1; k <= 24; k++) { const t = k / 24, u = 1 - t, x = u * u * x0 + 2 * u * t * x1 + t * t * qx, y = u * u * y0 + 2 * u * t * y1 + t * t * y2; L += Math.hypot(x - px, y - py); px = x; py = y; } return L; };
     function mount(map) {
@@ -1312,9 +1307,7 @@
     let activeProfile = prof();
     /** @type {WeakMap<HTMLVideoElement, {position: number}>} */
     const clipRequests = new WeakMap();
-    /* Кліпи «Масштабу» у WebM — VP9 Profile 1 (4:4:4): майже ніде не декодується апаратно. W3C Media Capabilities:
-       на дотику WebM лише якщо декодування енергоефективне, інакше апаратний H.264 того самого кадру; на ПК — як і досі,
-       якщо плавно. canPlayType('vp9') без профілю відповідав «так» і на телефонах, що потім декодували 4:4:4 програмно. */
+    /* JS_NOTES §5 */
     const CINE_WEBM = 'video/webm; codecs="vp09.01.41.08"', webmPick = {};
     function webmFor(p) {
       if (webmPick[p]) return webmPick[p];
@@ -1419,8 +1412,7 @@
     /* відео героя — після load і першого простою: до того кадр тримає постер, а 3–5 МБ не конкурують зі шрифтами й скриптами */
     const afterLoad = fn => { const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 800 }) : setTimeout(fn, 1));
       document.readyState === 'complete' ? idle() : addEventListener('load', idle, { once: true }); };
-    /* Аудит 2 (D6): кліп героя (3–4 МБ) — лише після того, як браузер зафіксував LCP (постер і заголовок уже на екрані),
-       або після першої дії відвідувача — що раніше; далі як і було — після load і простою. Без API LCP (Safari) — після load. */
+    /* JS_NOTES §6 */
     const afterLcp = fn => {
       let started = false;
       const go = () => { if (started) return; started = true; INPUTS.forEach(t => removeEventListener(t, go, true)); afterLoad(fn); };
@@ -1430,8 +1422,7 @@
       const po = new PerformanceObserver(list => { if (list.getEntries().length) { po.disconnect(); go(); } });
       po.observe({ type: 'largest-contentful-paint', buffered: true });
     };
-    /* анімація логотипа: один раз, після load. VP9 з альфою — Chrome/Edge/Firefox/Android; Safari альфу VP9 не показує
-       (замість прозорості — чорне тло), тому там і в однофайловій збірці лишається статичний кадр. Перший кадр анімації = статичний. */
+    /* JS_NOTES §7 */
     const logo = $('.logo-hero'), lv = $('#logoAnim');
     const ua = navigator.userAgent, appleWebKit = /AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg|CriOS|FxiOS|Android/.test(ua);
     if (logo && lv && videoCapable() && !D.videoData && !appleWebKit && lv.canPlayType('video/webm; codecs="vp9"')) afterLoad(() => {
@@ -1447,8 +1438,7 @@
       mediaSync.add(syncLogo); syncLogo();
     });
     if (videoCapable() && hVideo) afterLcp(() => {
-      /* WebKit (Safari) відхиляє ранні play() з NotAllowedError навіть для muted-відео (виміряно 08.10: відмови до ~1.46 с,
-         play() о 1.5 с проходить). Точну умову не встановлено ⇒ повтор із наростаючою паузою, до 8 спроб, лише поки герой у кадрі. */
+      /* JS_NOTES §8 */
       let tries = 0, retry = 0, pending = false;
       const go = () => {
         if (!videoAllowed() || !heroInView()) {
