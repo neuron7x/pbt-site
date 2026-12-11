@@ -1005,6 +1005,7 @@ html:has(#passport[open]){overflow:hidden}
 .track__sprocket::before{content:"";position:absolute;inset:3px 0 -3px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.28) 72%,rgba(0,0,0,0))}
 .track__sprocket img{position:absolute;inset:0;width:100%;height:100%;max-width:none}
 .track__sprocket .rot{transform:rotate(var(--rot,0deg));will-change:transform}
+.track__sprocket .spr-blur{opacity:var(--spin,0)}.track__sprocket .rot:first-child{opacity:calc(1 - .75 * var(--spin,0))}
 .track__oil{position:absolute;left:0;top:100%;width:100%;height:120px;pointer-events:none}
 .track__stops{position:absolute;inset:0;margin:0;padding:0;list-style:none}
 .track__stops li{position:absolute;top:0;bottom:0;width:0}
