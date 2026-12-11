@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Автодеплой живої копії user-юніта (~/plainbud-site, pbt-site.service): лише SHA, на якому ВЕСЬ CI main зелений.
+
+    local_autodeploy.py [--checkout DIR] [--state DIR] [--dry-run]
+
+Крок (таймер pbt-site-autodeploy.timer, кожні 5 хв; ідемпотентно — та сама ціль = нуль записів і перезапусків):
+  1. git fetch origin main; ціль = origin/main. Ціль = HEAD → вихід 0.
+  2. Ворота: усі check-runs цілі завершені й success/skipped/neutral (≥ MIN_RUNS). Ще йдуть → 0 (наступний такт);
+     червоні → «blocked» у журнал (раз на SHA; перезапуск CI до зеленого — викотиться), 0.
+  3. checkout --detach ціль → restart → health + smoke (ops/deploy/smoke.py) до HEALTH_WAIT_S.
+     Збій → checkout попереднього SHA → restart → health; журнал «rolled_back», код 1.
+Провенанс: <state>/current (SHA, що крутиться), <state>/history.jsonl (кожна активація/відмова/відкат).
+Зупинка сторожем живлення CRM (~/.local/state/pbt-power-guard/stopped.json) → нічого не робимо.
+"""
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+REPO = 'neuron7x/plainbud-site'
+UNIT = 'pbt-site.service'
+MIN_RUNS = 6
+OK = {'success', 'skipped', 'neutral'}
+HEALTH_WAIT_S = 45
+GUARD = Path.home() / '.local/state/pbt-power-guard/stopped.json'
+
+
+def run(cmd, cwd=None, timeout=120):
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, check=False)
+
+
+def gate(runs):
+    """check-runs → 'green' | 'pending' | 'red'. Порожньо або замало — 'pending' (CI ще не стартував)."""
+    if any(r.get('status') != 'completed' for r in runs) or len(runs) < MIN_RUNS:
+        return 'pending'
+    return 'green' if all(r.get('conclusion') in OK for r in runs) else 'red'
+
+
+def check_runs(sha):
+    out = run(['gh', 'api', f'repos/{REPO}/commits/{sha}/check-runs?per_page=100',
+               '--jq', '[.check_runs[]|{status, conclusion, name}]'], timeout=60)
+    if out.returncode:
+        raise RuntimeError(f'gh api: {out.stderr.strip()[:200]}')
+    return json.loads(out.stdout)
+
+
+def verify(checkout):
+    """health + smoke на loopback, з повторами до HEALTH_WAIT_S (старт сервера ~1–3 с)."""
+    end = time.monotonic() + HEALTH_WAIT_S
+    while True:
+        out = run([sys.executable, 'ops/deploy/smoke.py', '--base-url', 'http://127.0.0.1:4180'], cwd=checkout, timeout=60)
+        if out.returncode == 0:
+            return True, 'smoke PASS'
+        if time.monotonic() > end:
+            return False, out.stdout.strip()[-300:] or out.stderr.strip()[-300:]
+        time.sleep(2)
+
+
+def activate(checkout, sha):
+    for cmd in (['git', 'checkout', '-q', '--detach', sha], ['systemctl', '--user', 'restart', UNIT]):
+        out = run(cmd, cwd=checkout)
+        if out.returncode:
+            return False, f'{cmd[0]}: {out.stderr.strip()[:200]}'
+    return verify(checkout)
+
+
+def step(checkout, state, dry_run=False, runs_of=check_runs, activate_fn=activate):
+    """Один такт. Повертає (код, запис журналу або None, якщо нічого не сталося)."""
+    if GUARD.exists():
+        return 0, None
+    fetch = run(['git', 'fetch', '-q', 'origin', 'main'], cwd=checkout, timeout=90)
+    if fetch.returncode:
+        return 0, {'event': 'fetch_failed', 'detail': fetch.stderr.strip()[:200]}
+    head = run(['git', 'rev-parse', 'HEAD'], cwd=checkout).stdout.strip()
+    target = run(['git', 'rev-parse', 'origin/main'], cwd=checkout).stdout.strip()
+    if not target or target == head:
+        return 0, None
+    failed = state / 'failed'
+    if failed.exists() and failed.read_text().strip() == target:
+        return 0, None                                       # уже відкочений SHA не повторюємо, доки main не зрушить
+    verdict = gate(runs_of(target))
+    if verdict == 'pending':
+        return 0, None
+    last = (state / 'blocked').read_text().strip() if (state / 'blocked').exists() else ''
+    if verdict == 'red':
+        if last == target:
+            return 0, None                                   # про той самий червоний SHA — один запис, не щотакту
+        (state / 'blocked').write_text(target + '\n')
+        return 0, {'event': 'blocked_red_ci', 'to': target, 'from': head}
+    if dry_run:
+        return 0, {'event': 'would_deploy', 'to': target, 'from': head}
+    ok, detail = activate_fn(checkout, target)
+    if ok:
+        (state / 'current').write_text(target + '\n')
+        return 0, {'event': 'deployed', 'to': target, 'from': head, 'detail': detail}
+    back, back_detail = activate_fn(checkout, head)
+    failed.write_text(target + '\n')
+    return 1, {'event': 'rolled_back' if back else 'rollback_failed', 'to': target, 'from': head,
+               'detail': detail, 'rollback': back_detail}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--checkout', default=str(Path.home() / 'plainbud-site'))
+    ap.add_argument('--state', default=str(Path.home() / '.local/state/pbt-site-deploy'))
+    ap.add_argument('--dry-run', action='store_true')
+    a = ap.parse_args(argv)
+    state = Path(a.state); state.mkdir(parents=True, exist_ok=True)
+    with open(state / 'lock', 'w') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return 0                                         # попередній такт ще йде
+        try:
+            code, rec = step(Path(a.checkout), state, a.dry_run)
+        except Exception as e:  # noqa: BLE001 — такт не падає назавжди; наступний повторить
+            code, rec = 0, {'event': 'error', 'detail': f'{type(e).__name__}: {e}'[:300]}
+        if rec:
+            rec = {'ts': time.strftime('%Y-%m-%dT%H:%M:%S%z'), **rec}
+            with open(state / 'history.jsonl', 'a', encoding='utf-8') as h:
+                h.write(json.dumps(rec, ensure_ascii=False) + '\n')
+            print(json.dumps(rec, ensure_ascii=False))
+        return code
+
+
+if __name__ == '__main__':
+    sys.exit(main())

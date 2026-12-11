@@ -1,0 +1,83 @@
+"""Автодеплой живої копії: викочується лише SHA з повністю зеленим CI main; збій health/smoke → відкат; повтор над
+тим самим станом нічого не пише (власник 11.12: «детермінована надійність… автоматизація»)."""
+import subprocess
+
+import pytest
+
+import ops.local_autodeploy as D
+
+GREEN = [{'status': 'completed', 'conclusion': 'success', 'name': f'c{i}'} for i in range(D.MIN_RUNS)]
+
+
+def git(cwd, *a):
+    return subprocess.run(['git', '-C', str(cwd), '-c', 'user.name=t', '-c', 'user.email=t@t.invalid',
+                           '-c', 'commit.gpgsign=false', *a], check=True, capture_output=True, text=True).stdout.strip()
+
+
+@pytest.fixture
+def live(tmp_path, monkeypatch):
+    monkeypatch.setattr(D, 'GUARD', tmp_path / 'no-guard')
+    origin = tmp_path / 'origin'; origin.mkdir(); git(origin, 'init', '-q', '-b', 'main')
+    (origin / 'f').write_text('1'); git(origin, 'add', 'f'); git(origin, 'commit', '-qm', '1')
+    checkout = tmp_path / 'live'
+    subprocess.run(['git', 'clone', '-q', str(origin), str(checkout)], check=True)
+    (origin / 'f').write_text('2'); git(origin, 'commit', '-qam', '2')
+    state = tmp_path / 'state'; state.mkdir()
+    return origin, checkout, state
+
+
+def test_gate_requires_every_run_completed_and_green():
+    assert D.gate(GREEN) == 'green'
+    assert D.gate(GREEN[:-1]) == 'pending'                                   # CI ще не стартував повністю
+    assert D.gate(GREEN[:-1] + [{'status': 'in_progress', 'conclusion': None}]) == 'pending'
+    assert D.gate(GREEN[:-1] + [{'status': 'completed', 'conclusion': 'failure'}]) == 'red'
+    assert D.gate(GREEN[:-1] + [{'status': 'completed', 'conclusion': 'cancelled'}]) == 'red'
+
+
+def test_green_target_is_deployed_once_then_idempotent(live):
+    origin, checkout, state = live
+    calls = []
+
+    def act(c, sha):
+        calls.append(sha); git(c, 'checkout', '-q', '--detach', sha); return True, 'smoke PASS'
+    code, rec = D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act)
+    target = git(origin, 'rev-parse', 'HEAD')
+    assert code == 0 and rec['event'] == 'deployed' and rec['to'] == target and calls == [target]
+    assert (state / 'current').read_text().strip() == target
+    assert D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act) == (0, None) and calls == [target]
+
+
+def test_red_or_pending_main_is_never_deployed(live):
+    _, checkout, state = live
+    never = lambda c, sha: pytest.fail('activated')                         # noqa: E731
+    assert D.step(checkout, state, runs_of=lambda sha: GREEN[:2], activate_fn=never) == (0, None)
+    red = GREEN[:-1] + [{'status': 'completed', 'conclusion': 'failure'}]
+    code, rec = D.step(checkout, state, runs_of=lambda sha: red, activate_fn=never)
+    assert code == 0 and rec['event'] == 'blocked_red_ci'
+    assert D.step(checkout, state, runs_of=lambda sha: red, activate_fn=never) == (0, None)   # один запис, не щотакту
+
+
+def test_failed_smoke_rolls_back_to_previous_sha_and_blocks_target(live):
+    origin, checkout, state = live
+    head, target, seen = git(checkout, 'rev-parse', 'HEAD'), git(origin, 'rev-parse', 'HEAD'), []
+
+    def act(c, sha):
+        seen.append(sha); git(c, 'checkout', '-q', '--detach', sha); return sha == head, f'smoke {sha[:7]}'
+    code, rec = D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act)
+    assert code == 1 and rec['event'] == 'rolled_back' and seen == [target, head]
+    assert git(checkout, 'rev-parse', 'HEAD') == head and not (state / 'current').exists()
+    assert D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act) == (0, None) and seen == [target, head]
+
+
+def test_power_guard_stop_means_no_action(live, monkeypatch, tmp_path):
+    _, checkout, state = live
+    guard = tmp_path / 'stopped.json'; guard.write_text('{}'); monkeypatch.setattr(D, 'GUARD', guard)
+    assert D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=lambda c, s: pytest.fail('x')) == (0, None)
+
+
+def test_units_run_the_tool_from_the_live_checkout_under_the_power_guard():
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent / 'ops/systemd'
+    svc = (root / 'pbt-site-autodeploy.service').read_text(encoding='utf-8')
+    assert 'ExecStart=/usr/bin/python3 ops/local_autodeploy.py' in svc and 'stopped.json' in svc
+    assert 'OnUnitActiveSec=5min' in (root / 'pbt-site-autodeploy.timer').read_text(encoding='utf-8')
