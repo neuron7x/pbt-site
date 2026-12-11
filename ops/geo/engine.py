@@ -10,6 +10,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import sys
 import threading
+import time
+import urllib.request
+
+try:                                                      # запуск скриптом (systemd) — поруч; тести — як пакет
+    from notify import notify
+except ImportError:
+    from ops.geo.notify import notify
 
 ACTIONS = ('route', 'isochrone', 'locate')
 MAX_BODY = 64 * 1024
@@ -71,7 +78,24 @@ def main(argv=None):
     httpd = ThreadingHTTPServer(('127.0.0.1', a.port), make_handler(actor, threading.BoundedSemaphore(a.parallel)))
     httpd.daemon_threads = True
     print(f'geo engine on 127.0.0.1:{a.port}, pyvalhalla {valhalla.__version__}', flush=True)
+    threading.Thread(target=watchdog, args=(a.port,), daemon=True).start()
     httpd.serve_forever()
+
+
+def watchdog(port, every=20):
+    """Живість — через той самий HTTP-шлях, яким ходить сайт: справжній запит locate до власного сервера. Завис сервер
+    чи рушій — пінг не йде, systemd (WatchdogSec) перезапускає юніт. Restart=on-failure ловить лише падіння процесу."""
+    body = json.dumps({'locations': [{'lat': 49.5883, 'lon': 34.5514}], 'costing': 'auto'}).encode()
+    notify('READY=1')
+    while True:
+        try:
+            req = urllib.request.Request(f'http://127.0.0.1:{port}/locate', body, {'content-type': 'application/json'})
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=10) as r:
+                if r.status == 200:
+                    notify('WATCHDOG=1')
+        except Exception:  # noqa: BLE001 — немає пінгу = сигнал для systemd, не виняток тут
+            pass
+        time.sleep(every)
 
 
 if __name__ == '__main__':

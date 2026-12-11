@@ -8,5 +8,6 @@ ConditionPathExists=!%h/.local/state/pbt-power-guard/stopped.json
 
 [Service]
 Type=oneshot
-WorkingDirectory=%h/projects/pbt-site
+WorkingDirectory=%h/plainbud-site
+Environment=PBT_DATA_DIR=%h/.local/share/plainbud-site
 ExecStart=/bin/sh -c '/usr/bin/python3 ops/health.py || /usr/bin/systemctl --user restart pbt-site.service'
