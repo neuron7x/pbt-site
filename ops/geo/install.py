@@ -3,7 +3,8 @@
 
     install.py [--tag geo-YYYYMMDD-N] [--dir ~/.local/share/plainbud-site/geo] [--no-engine]
 
-Кожен файл (обов'язкові FILES і шари LAYERS, названі маніфестом): уже є з тим самим SHA-256 → пропуск; інакше завантаження в .part, звірка SHA-256 з маніфестом, атомарна
+Кожен файл (обов'язкові FILES і шари LAYERS, названі маніфестом): уже є з тим самим SHA-256 → пропуск;
+шар, якого обраний реліз не називає, прибирається — дані різних релізів не змішуються; інакше завантаження в .part, звірка SHA-256 з маніфестом, атомарна
 заміна. manifest.json пишеться ОСТАННІМ — інтерфейс показує нову дату даних лише коли все на місці. Хеш не збігся →
 старі дані лишаються, код 1. Рушій: venv із закріпленим pyvalhalla (ops/geo/requirements.txt), перезапуск plainbud-geo.service."""
 import argparse
@@ -59,6 +60,9 @@ def install(tag, target, fetch=gh_fetch):
         if sha256(tmp) != want['sha256']:
             tmp.unlink(); part.unlink(); raise ValueError(f'{name}: sha256 mismatch — старі дані лишаються')
         os.replace(tmp, dst); changed.append(name)
+    for name in LAYERS:                                   # шар іншого релізу поруч із цим графом давав би чужі теги
+        if name not in manifest['files'] and (target / name).is_file():
+            (target / name).unlink(); changed.append(f'-{name}')
     old = target / 'manifest.json'
     if not old.is_file() or old.read_bytes() != part.read_bytes():
         os.replace(part, old); changed.append('manifest.json')

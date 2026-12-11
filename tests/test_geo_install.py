@@ -65,3 +65,16 @@ def test_install_takes_the_road_attribute_layer_when_the_release_names_it_and_ol
     with pytest.raises(ValueError, match='roads.sqlite: sha256 mismatch'):
         I.install('geo-bad', tmp_path / 'b', fetch)
     assert (tmp_path / 'b' / 'roads.sqlite').read_bytes() == b'layer' and not list((tmp_path / 'b').glob('*.part'))
+
+
+def test_installing_a_release_without_the_layer_removes_the_layer_of_another_release(tmp_path):
+    """Старіший реліз поверх новішого: roads.sqlite іншої збірки поруч із цим графом давав би теги не з того релізу."""
+    old = {n: n.encode() for n in I.FILES}
+    new = {**{n: n.encode() * 2 for n in I.FILES}, 'roads.sqlite': b'layer'}
+    target = tmp_path / 'geo'
+    I.install('geo-new', target, _release(tmp_path, new)[3])
+    assert (target / 'roads.sqlite').is_file()
+    changed = I.install('geo-old', target, _release(tmp_path, old)[3])
+    assert not (target / 'roads.sqlite').exists() and changed == [*old, '-roads.sqlite', 'manifest.json'], changed
+    assert I.install('geo-old', target, _release(tmp_path, old)[3]) == []                       # повтор — нуль змін
+
