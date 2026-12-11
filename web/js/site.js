@@ -316,19 +316,27 @@
   const { PHYS, approach, texStep, oilAdvance } = window.PBTPhysics;   // web/js/physics.js
   /* ланцюг з інерцією; зірочка котиться без ковзання: θ = −(beltTx + X)/R — docs/design/KINEMATICS.md */
   const TURN = 9 * PHYS.pitch;
-  let beltPos = 0, beltRaf = 0, beltTx = 0, beltV = 0, beltT = 0, beltSmear = 0, trackP = 0, trackW = 0;
-  const roll = () => track.style.setProperty('--rot', `${(-((beltTx + trackP * trackW) % TURN) / TURN * 360).toFixed(2)}deg`);
+  let beltPos = 0, beltRaf = 0, beltTx = 0, beltV = 0, beltT = 0, beltSmear = 0, trackP = 0, trackW = 0, spin = 0, spinX = 0, spinBlur = 0;
+  /* зірочка — від СПРАВЖНЬОГО ходу ланцюга й центру (траки на кидку лише змазані), без ковзання; крок ≤ 15°/кадр —
+     нижче половини кроку зубів (20°), щоб не було ефекту «колеса воза». docs/design/KINEMATICS.md */
+  const roll = (raw, dt) => {
+    const x = trackP * trackW, lim = 15 * Math.min(dt, PHYS.dtMax) / 16.7, w = -(raw + x - spinX) / TURN * 360;
+    spin = (spin + Math.max(-lim, Math.min(lim, w))) % 360; spinX = x;
+    track.style.setProperty('--rot', `${spin.toFixed(2)}deg`);
+    const b = Math.max(0, Math.min(1, (Math.abs(w) / lim - .6) / 1.4));    // змаз вінця: з 9°/кадр, повний — з 30°
+    if (Math.abs(b - spinBlur) > .03 || (b === 0) !== (spinBlur === 0)) { spinBlur = b; track.style.setProperty('--spin', b.toFixed(2)); }
+  };
   function beltStep(now) {
     const target = sy, dt = beltT ? now - beltT : 16.7; beltT = now;
     const prev = beltPos;
     beltPos = Math.abs(target - beltPos) < .5 ? target : approach(beltPos, target, dt, PHYS.beltTau);
-    const { step, smear } = texStep((beltPos - prev) * PHYS.beltRatio);
+    const raw = (beltPos - prev) * PHYS.beltRatio, { step, smear } = texStep(raw);
     let sm = smear;
     beltTx = (beltTx + step) % TURN;
     beltV = dt > 0 ? step / Math.min(dt, PHYS.dtMax) : 0;               // краплі їдуть з видимим ланцюгом, не зі справжнім
     track.style.setProperty('--tx', `${(-(beltTx % PHYS.pitch)).toFixed(2)}px`);
-    roll();
-    if (beltPos === target) { beltRaf = 0; beltV = 0; beltT = 0; sm = 0; }   // ланцюг став — краплі більше не їдуть, змаз зник
+    roll(raw, dt);
+    if (beltPos === target) { beltRaf = 0; beltV = 0; beltT = 0; sm = 0; if (spinBlur) { spinBlur = 0; track.style.setProperty('--spin', '0'); } }   // ланцюг став — краплі не їдуть, змаз зник
     else beltRaf = clock.request(beltStep);
     if (sm !== beltSmear && (sm === 0 || Math.abs(sm - beltSmear) > .005)) { beltSmear = sm; track.style.setProperty('--smear', sm.toFixed(3)); }
   }
@@ -340,6 +348,7 @@
       clock.cancel(beltRaf);
       beltRaf = 0; beltT = 0; beltV = 0; beltPos = sy;
       if (beltSmear) { beltSmear = 0; track.style.setProperty('--smear', '0'); }
+      spinX = p * trackW;                                               // пауза: зірочка стоїть, без стрибка після неї
     } else if (!beltRaf && beltPos !== sy) {
       beltRaf = clock.request(beltStep);
     }

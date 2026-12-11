@@ -25,7 +25,7 @@ def test_markup_is_exactly_the_generator_output():
     html = (ROOT / 'web/index.html').read_text(encoding='utf-8')
     block = re.search(r'<!-- sprocket:begin[^>]*-->(.*?)<!-- sprocket:end -->', html, re.S).group(1)
     layers = re.findall(r'<img[^>]*src="media/track/([a-z-]+\.svg)\?v=[0-9a-f]{12}"', block)
-    assert len(set(layers)) == 4 and '<mask' not in block, layers                    # геометрія й матеріал — у шарах-зображеннях, не в critical
+    assert len(set(layers)) == 5 and '<mask' not in block, layers                    # геометрія й матеріал — у шарах-зображеннях, не в critical
     assert block == sp.svg()
     for name, content in sp.files().items():                # шари на диску — саме те, що пише генератор
         assert (ROOT / 'web' / sp.DIR / name).read_text(encoding='utf-8') == content, name
@@ -39,7 +39,7 @@ def test_every_layer_is_served_as_svg_and_painted(page_factory):
         const hrefs = [...new Set([...document.querySelectorAll('.track__sprocket img')].map(i => i.getAttribute('src')))];
         return Promise.all(hrefs.map(async h => { const r = await fetch(h); return [h, r.status, r.headers.get('content-type')]; }));
     })()""")
-    assert len(got) == 4, got
+    assert len(got) == 5, got
     assert all(st == 200 and ct.startswith('image/svg+xml') for _, st, ct in got), got
 
 
@@ -49,10 +49,10 @@ def test_only_teeth_rotate_light_and_round_parts_stay_still(page_factory):
         document.getElementById('track').style.setProperty('--rot', '33deg');
         const sp = document.querySelector('.track__sprocket'), tr = e => getComputedStyle(e).transform;
         return { svg: tr(sp), rot: [...sp.querySelectorAll('.rot')].map(tr),
-                 still: [...sp.querySelectorAll('.spr-body, .spr-hub')].map(tr) };
+                 still: [...sp.querySelectorAll('.spr-blur, .spr-body, .spr-hub')].map(tr) };
     })()""")
     assert re.fullmatch(r'matrix\(1, 0, 0, 1, [-\d.]+, [-\d.]+\)', got['svg']), got                 # каркас лише їде (без повороту)
-    assert len(got['rot']) == 2 and all(t != 'none' for t in got['rot']) and len(got['still']) == 2, got
+    assert len(got['rot']) == 2 and all(t != 'none' for t in got['rot']) and len(got['still']) == 3, got
     assert all(t == 'none' for t in got['still']), got
 
 
@@ -67,7 +67,7 @@ def test_sprocket_is_steel_with_bronze_hub_and_no_blue():
     Кожен колір зірочки (каркас у сторінці й усі шари-зображення) — або сіра сталь (хрома OKLab < 0,03), або тепла
     бронза/латунь/золото гусениці (хрома ≥ 0,03, тон 55…100°). Синій сектор (215…295°) — ніде. Бронза справді присутня."""
     layers = sorted((ROOT / 'web/media/track').glob('spr-*.svg'))
-    assert len(layers) == 4, layers                          # перевіряємо те, що віддається, а не лише генератор
+    assert len(layers) == 5, layers                          # перевіряємо те, що віддається, а не лише генератор
     html = (ROOT / 'web/index.html').read_text(encoding='utf-8')
     block = re.search(r'<!-- sprocket:begin[^>]*-->(.*?)<!-- sprocket:end -->', html, re.S).group(1)
     colours = re.findall(r'#[0-9A-Fa-f]{6}\b', block + ''.join(p.read_text(encoding='utf-8') for p in layers))
@@ -107,7 +107,7 @@ def test_teeth_mesh_with_the_track_and_rotation_is_a_compositor_transform(page_f
         let tx = v('--tx'), rot = v('--rot'), tp = v('--tp'), chain = 0, centre = 0, turn = 0;
         const sample = () => { const x = v('--tx'), r = v('--rot'), p = v('--tp');
           chain += wrap(x - tx, P); turn += wrap(r - rot, 360); centre += (p - tp) * tw; tx = x; rot = r; tp = p; };
-        for (let i = 0; i < 90; i++) { scrollBy(0, 14); await f(); sample(); }
+        for (let i = 0; i < 120; i++) { scrollBy(0, 2); await f(); sample(); }   // повільно: траки не змазані — видно зачеплення
         for (let i = 0; i < 300 && t.style.getPropertyValue('--smear') !== '0'; i++) { await f(); sample(); }
         for (let i = 0; i < 60; i++) { await f(); sample(); }
         const sp = t.querySelector('.track__sprocket');
@@ -117,3 +117,25 @@ def test_teeth_mesh_with_the_track_and_rotation_is_a_compositor_transform(page_f
     assert got['masks'] == 0 and got['filter'] == 'none' and got['tags'] == ['IMG', 'IMG'], got
     assert abs(got['chain']) > 60 and abs(got['turn']) > 90, got              # справді котилося
     assert abs(got['tooth'] - got['chain']) <= .03 * abs(got['chain']), got    # без ковзання: ≤ 3 % шляху ланцюга
+
+
+def test_sprocket_spins_with_the_real_chain_on_a_fast_scroll(page_factory):
+    """Власник 11.12: «шестерня не дуже крутиться». На швидкій прокрутці зірочка крутиться від справжнього ходу ланцюга
+    на межі 15°/кадр (менше половини кроку зубів 20° — без «колеса воза»), а понад неї зуби розмиваються в кільце
+    (--spin → нерухомий шар spr-blur), як у справжньої шестерні; у спокої змаз зникає."""
+    pg = page_factory(390, 844, mobile=True)
+    pg.evaluate("scrollTo(0, 1500)")
+    pg.wait_for_timeout(1500)
+    got = pg.evaluate("""async () => {
+        const t = document.getElementById('track'), f = () => new Promise(r => requestAnimationFrame(r));
+        const v = n => parseFloat(t.style.getPropertyValue(n) || '0'), wrap = (d, m) => ((d % m) + 1.5 * m) % m - m / 2;
+        let rot = v('--rot'), turn = 0, maxStep = 0, fast = 0, blur = 0;
+        for (let i = 0; i < 40; i++) { scrollTo({top: scrollY + 60, behavior: 'instant'}); await f(); const r = v('--rot'), d = wrap(r - rot, 360);
+          turn += d; rot = r; maxStep = Math.max(maxStep, Math.abs(d)); if (Math.abs(d) >= 12) fast++; blur = Math.max(blur, v('--spin')); }
+        for (let i = 0; i < 200 && (t.style.getPropertyValue('--smear') !== '0'); i++) await f();
+        for (let i = 0; i < 30; i++) await f();
+        const bl = t.querySelector('.spr-blur');
+        return { turn, maxStep, fast, blur, rest: v('--spin'), blurOpacity: bl ? getComputedStyle(bl).opacity : 'absent' }; }""")
+    assert got['turn'] < 0, got                                              # униз — проти годинникової (верх іде з ланцюгом)
+    assert got['maxStep'] <= 15.5 and got['fast'] >= 25, got                 # крутиться на межі, без «колеса воза»
+    assert got['blur'] >= .5 and got['rest'] == 0 and got['blurOpacity'] == '0', got

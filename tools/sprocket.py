@@ -200,7 +200,19 @@ def hub_svg():
             f'<circle cx="{C - .8}" cy="{C - .9}" r=".8" fill="#FFF6DA"/></svg>')
 
 
-FILES = {'spr-teeth.svg': teeth_svg, 'spr-body.svg': body_svg,
+def blur_svg():
+    """Вінець на швидкому обертанні (нерухомий, інваріантний до повороту): справжня зірочка, що крутиться швидше за
+    ~15°/кадр, для ока — не окремі зуби, а розмите кільце; його густина на радіусі r = частка кола, зайнята зубом
+    (біля основи ≈ 0,88, на вершині ≈ 0,33). Показується лише на швидкості (CSS --spin), зуби під ним тьмяніють —
+    так виглядає змаз обертання; ефекту «колеса воза» немає, бо на цій швидкості зуби вже не розрізнити."""
+    base, tip = (2 * BASE_HALF) / (360 / N), (2 * TIP_HALF) / (360 / N)
+    st = [(f'{(R_ROOT - 1) / 50:.3f}', '#474E55', '0'), (f'{R_ROOT / 50:.3f}', '#474E55', f'{min(1, base):.2f}'),
+          (f'{(R_ROOT + 3) / 50:.3f}', '#4F575F', f'{min(1, base):.2f}'), (f'{(R_TIP - CH) / 50:.3f}', '#5A626A', f'{tip:.2f}'),
+          (f'{R_TIP / 50:.3f}', '#6A727A', f'{tip * .5:.2f}'), (f'{(R_TIP + .6) / 50:.3f}', '#6A727A', '0')]
+    return (SVG + '<defs>' + _ring('z', st) + '</defs>' + f'<circle cx="{C}" cy="{C}" r="{R_TIP + .6}" fill="url(#z)"/></svg>')
+
+
+FILES = {'spr-teeth.svg': teeth_svg, 'spr-blur.svg': blur_svg, 'spr-body.svg': body_svg,
          'spr-bolts.svg': bolts_svg, 'spr-hub.svg': hub_svg}
 
 
@@ -214,14 +226,15 @@ def href(name, content):
 
 
 def svg():
-    """Каркас у сторінці: чотири <img> одне над одним — зуби (обертаються) → обід/полотно → болти (обертаються) → маточина.
+    """Каркас у сторінці: п'ять <img> одне над одним — зуби (обертаються) → змаз вінця (нерухомий, лише на швидкості)
+    → обід/полотно → болти (обертаються) → маточина.
     Обертання — CSS transform цілого зображення: шар компонується на GPU, без масок і перемальовування кадру
     (10.12: маски з <image> у Safari на iPhone XR перемальовувались щокадру — зірочка «пливла»). Тому світло зубів —
     лише радіальне (інваріантне до повороту), а спрямоване світло й відблиск — на нерухомих обіді й маточині."""
     h = {k: href(k, v) for k, v in files().items()}
     img = lambda k, cls: f'<img class="{cls}" src="{h[k]}" alt="" width="34" height="34" decoding="async">'
-    return ('<span class="track__sprocket" aria-hidden="true">' + img('spr-teeth.svg', 'rot') + img('spr-body.svg', 'spr-body')
-            + img('spr-bolts.svg', 'rot') + img('spr-hub.svg', 'spr-hub') + '</span>')
+    return ('<span class="track__sprocket" aria-hidden="true">' + img('spr-teeth.svg', 'rot') + img('spr-blur.svg', 'spr-blur')
+            + img('spr-body.svg', 'spr-body') + img('spr-bolts.svg', 'rot') + img('spr-hub.svg', 'spr-hub') + '</span>')
 
 
 def main():
