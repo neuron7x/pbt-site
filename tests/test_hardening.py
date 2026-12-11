@@ -455,7 +455,7 @@ def test_versioned_media_and_fonts_are_immutable_and_unversioned_revalidate(srv)
     import hashlib, re
     s = srv()
     html = (ROOT / 'web' / 'index.html').read_text(encoding='utf-8')
-    for rel in ('media/logo/plainbud-logo.webp', 'fonts/Tektur-var-cyrillic.woff2'):
+    for rel in ('media/logo/plainbud-logo.webp', 'fonts/Onest-800-cyrillic.woff2'):   # шрифт першого екрана (§К13)
         v = hashlib.sha256((ROOT / 'web' / rel).read_bytes()).hexdigest()[:12]
         assert f'{rel}?v={v}' in html, rel                         # розмітка посилається на поточну версію
         st, h, _ = _get(s.base, f'/{rel}?v={v}')

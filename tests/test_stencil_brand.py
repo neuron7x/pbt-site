@@ -1,46 +1,21 @@
-"""09.12.2026 «Трафарет»: мова сайту виведена з конструкції словесного знака (tools/logo.py).
+"""11.12.2026 власник: «розрізи в тексті — булшит; кнопки — лажа; щоб викликало повагу й довіру» (§К13, site.css).
 
-Сторож тримає три властивості: заголовки — Tektur 900 з трафаретним прорізом на 40 % висоти великої літери
-(як SLOT_Y у знаку); лінії через перший екран немає; кути карток і кнопок зрізані 45°.
+Сторож тримає мову, що змінила «Трафарет» 09.12: заголовки суцільні (Onest 800, без маски-прорізу й без порожнистого
+контуру — друга частина просто акцентним кольором); кнопки — дві висоти (52 / 44 px), одна форма (заокруглення,
+без зрізу 45°), один шрифт, стрілка після тексту; рамка фокусу не обрізана; картки заокруглені; підпис-марка внизу
+справді велика (правило «.foot p» роками стискало її до 13 px). Лінії через перший екран немає.
 """
-import ast
-import re
-from pathlib import Path
-from types import SimpleNamespace
 
 
-def _constants(path, names):
-    """Константи конструкції знака з tools/logo.py без імпорту: генератор тягне cairosvg/ffmpeg, яких у CI немає."""
-    env = {}
-    for node in ast.parse(path.read_text(encoding='utf-8')).body:
-        if isinstance(node, ast.Assign) and {t.id for t in ast.walk(node.targets[0]) if isinstance(t, ast.Name)} & names:
-            exec(compile(ast.Module([node], []), str(path), 'exec'), {}, env)
-    return SimpleNamespace(**env)
-
-
-logo = _constants(Path(__file__).resolve().parent.parent / 'tools' / 'logo.py', {'CAP', 'SLOT_Y'})
-
-CENTER_EM = .8 - .4 * .7          # Tektur: базова лінія .8em у рядку .9em, проріз на 40 % від cap 700/1000
-
-
-def test_slot_in_css_matches_the_logo_construction():
-    assert logo.SLOT_Y == .40 * logo.CAP
-    assert abs(CENTER_EM - .52) < 1e-9
-    # межі прорізу в site.css виведені з тієї ж конструкції: рядок .9em, товщина .04em, центр CENTER_EM
-    css = (Path(__file__).resolve().parent.parent / 'web' / 'css' / 'site.css').read_text(encoding='utf-8')
-    lh, slot = .9, .04
-    for name, edge in (('--st-cut-a', CENTER_EM - slot / 2), ('--st-cut-b', CENTER_EM + slot / 2)):
-        m = re.search(name + r':([\d.]+)%', css)
-        assert m and abs(float(m[1]) - edge / lh * 100) < .01, (name, m and m[1])
-    assert re.search(r'--st-lh:' + str(lh) .lstrip('0') + r'\b', css)
-
-
-def test_headings_carry_the_stencil_slot_and_the_wordmark_face(page_factory):
+def test_headings_are_solid_one_face_without_slot_or_outline(page_factory):
     page = page_factory(reduced=True)
-    h2 = page.evaluate("""(() => { const s = getComputedStyle(document.querySelector('#roboty h2'));
-        return [s.fontFamily, s.fontWeight, s.textTransform, s.maskImage || s.webkitMaskImage] })()""")
-    assert h2[0].startswith('Tektur') and h2[1] == '900' and h2[2] == 'uppercase', h2
-    assert 'rgba(0, 0, 0, 0) 55.56%' in h2[3] and 'rgba(0, 0, 0, 0) 60%' in h2[3], h2[3]
+    rows = page.evaluate("""[...document.querySelectorAll('#heroTitle, .sec-head h2, #cineTitle')].flatMap(h => [h, ...h.querySelectorAll('span, .w')]).map(e => {
+        const s = getComputedStyle(e); return [e.id || e.className || e.tagName, s.fontFamily.split(',')[0], s.fontWeight, s.maskImage || s.webkitMaskImage || 'none',
+        parseFloat(s.webkitTextStrokeWidth) || 0, s.webkitTextFillColor] })""")
+    assert len(rows) >= 10, rows
+    for name, face, weight, mask, stroke, fill in rows:
+        assert face.strip('"').strip("'") == 'Onest' and weight == '800', (name, face, weight)
+        assert mask == 'none' and stroke == 0 and fill != 'rgba(0, 0, 0, 0)', (name, mask, stroke, fill)
 
 
 def test_no_laser_line_across_the_hero(page_factory):
@@ -49,8 +24,61 @@ def test_no_laser_line_across_the_hero(page_factory):
     assert page.evaluate("document.querySelector('.st-laser, #stLaser') === null")
 
 
-def test_cards_and_buttons_are_chamfered_not_rounded(page_factory):
+def test_buttons_speak_one_language_two_heights_one_shape_one_face(page_factory):
+    page = page_factory(1440, 900, reduced=True)
+    rows = page.evaluate("""[...document.querySelectorAll('.btn, .chip, .job__go, .unit__pass')].filter(e => e.getBoundingClientRect().width > 0).map(e => {
+        const s = getComputedStyle(e); return [e.className, Math.round(e.getBoundingClientRect().height), parseFloat(s.borderTopLeftRadius), s.clipPath,
+        s.fontFamily.split(',')[0].replace(/"/g, ''), s.fontWeight, s.textTransform] })""")
+    assert len(rows) >= 8, rows
+    assert {h for _, h, *_ in rows} <= {44, 52}, sorted({(c, h) for c, h, *_ in rows})
+    for cls, _, radius, clip, face, weight, case in rows:
+        assert radius >= 10 and clip == 'none', (cls, radius, clip)
+        assert face == 'Onest' and weight == '600' and case == 'none', (cls, face, weight, case)
+    order = page.evaluate("getComputedStyle(document.querySelector('#hero .btn'), '::before').order")
+    assert order == '2'                                                   # стрілка після тексту, як на малих кнопках
+
+
+def test_keyboard_focus_ring_is_not_clipped(page_factory):
+    page = page_factory(1440, 900, reduced=True)
+    page.focus('#hero .btn')
+    s = page.evaluate("(() => { const s = getComputedStyle(document.querySelector('#hero .btn')); return [s.clipPath, s.outlineStyle, s.outlineWidth] })()")
+    assert s == ['none', 'solid', '3px'], s
+
+
+def test_focus_ring_survives_every_clipping_ancestor(page_factory):
+    """Рецензія PR 130 (P2): `.geo__list li{overflow:hidden}` зрізав зовнішнє кільце `.geo__pick` (outline-offset:3px).
+    Геометричний оракул: якщо контрол цілком уміщається в предка, що обрізає, кільце фокуса теж мусить уміщатися."""
+    page = page_factory(1440, 900, reduced=True)
+    page.wait_for_selector('#geoList .geo__pick', state='attached')
+    faults = page.evaluate("""(() => { const out = [];
+      for (const sel of ['#geoList .geo__pick', '.chip', '.job__go', '.unit__pass', '#hero .btn']) {
+        const el = [...document.querySelectorAll(sel)].find(e => e.offsetParent !== null && !e.disabled);
+        if (!el) { out.push([sel, 'absent']); continue }
+        el.focus();
+        const s = getComputedStyle(el), w = parseFloat(s.outlineWidth), off = parseFloat(s.outlineOffset), r = el.getBoundingClientRect();
+        if (!el.matches(':focus-visible') || s.outlineStyle !== 'solid' || !(w >= 2)) { out.push([sel, 'no-ring', s.outlineStyle, w]); continue }
+        for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+          const cs = getComputedStyle(a);
+          if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+          const c = a.getBoundingClientRect(), e = .5;
+          const holds = r.left >= c.left - e && r.top >= c.top - e && r.right <= c.right + e && r.bottom <= c.bottom + e;
+          const g = off + w;
+          if (holds && (r.left - g < c.left - e || r.top - g < c.top - e || r.right + g > c.right + e || r.bottom + g > c.bottom + e))
+            out.push([sel, 'clipped-by', a.className || a.tagName, off, w]);
+        }
+      }
+      return out })()""")
+    assert faults == [], faults
+
+
+def test_cards_are_rounded_not_chamfered(page_factory):
     page = page_factory(reduced=True)
-    shapes = page.evaluate("""[...document.querySelectorAll('.btn, .job')].map(e => {
-        const s = getComputedStyle(e); return [s.clipPath.startsWith('polygon('), parseFloat(s.borderTopLeftRadius)] })""")
-    assert shapes and all(poly and radius == 0 for poly, radius in shapes), shapes[:4]
+    shapes = page.evaluate("""[...document.querySelectorAll('.job, .unit, .tile')].slice(0, 12).map(e => {
+        const s = getComputedStyle(e); return [s.clipPath, parseFloat(s.borderTopLeftRadius)] })""")
+    assert shapes and all(clip == 'none' and radius >= 12 for clip, radius in shapes), shapes[:4]
+
+
+def test_footer_wordmark_is_large_and_fits(page_factory):
+    page = page_factory(1440, 900, reduced=True)
+    got = page.evaluate("(() => { const m = document.querySelector('.foot__mark'); return [parseFloat(getComputedStyle(m).fontSize), m.scrollWidth <= m.clientWidth + 1] })()")
+    assert got[0] > 120 and got[1], got
