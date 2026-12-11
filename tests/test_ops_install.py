@@ -9,14 +9,15 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = "pbt-site.service"
-SERVICES = [SITE, "pbt-site-health.service", "pbt-site-backup.service"]
-TIMERS = ["pbt-site-health.timer", "pbt-site-backup.timer"]
+SERVICES = [SITE, "pbt-site-health.service", "plainbud-site-backup.service", "plainbud-site-autodeploy.service", "plainbud-geo.service"]
+TIMERS = ["pbt-site-health.timer", "plainbud-site-backup.timer", "plainbud-site-autodeploy.timer"]
+DROPIN = f"{SITE}.d"
 
 
 @pytest.fixture
 def installer(tmp_path, monkeypatch):
     home = tmp_path / "home with spaces"
-    canonical = home / "projects" / "pbt-site"
+    canonical = home / "plainbud-site"
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     log = tmp_path / "manager.log"
@@ -37,7 +38,7 @@ case "$1" in
         if [[ "$4" == "${OVERRIDE_UNIT:-}" ]]; then
             printf '%s\\n' "$HOME"
         else
-            printf '%s\\n' "$HOME/projects/pbt-site"
+            printf '%s\\n' "$HOME/plainbud-site"
         fi ;;
     restart)
         if [[ "${FAIL_RESTART:-0}" == 1 ]]; then
@@ -78,17 +79,19 @@ def test_install_restarts_running_service_before_activating_timers(installer):
     assert result.returncode == 0, result.stderr
     assert revision.read_text(encoding="utf-8") == "new"
     calls = log.read_text(encoding="utf-8").splitlines()
-    assert calls[:4] == [
+    assert calls[:1 + len(SERVICES)] == [
         "daemon-reload",
         *[f"show --property=WorkingDirectory --value {unit}" for unit in SERVICES],
     ]
-    assert calls[4:] == [
+    assert calls[1 + len(SERVICES):] == [
         f"enable {SITE}",
         f"restart {SITE}",
         f"is-active --quiet {SITE}",
         "enable --now " + " ".join(TIMERS),
+        "enable --now plainbud-geo.service",
     ]
-    assert set(path.name for path in units.iterdir()) == set(SERVICES + TIMERS)
+    assert set(path.name for path in units.iterdir()) == set(SERVICES + TIMERS + [DROPIN])
+    assert (units / DROPIN / "log.conf").read_bytes() == (ROOT / "ops" / "systemd" / DROPIN / "log.conf").read_bytes()
     for unit in SERVICES + TIMERS:
         assert (units / unit).read_bytes() == (ROOT / "ops" / "systemd" / unit).read_bytes()
 
@@ -97,7 +100,7 @@ def test_install_rejects_other_checkout_before_touching_manager(installer, tmp_p
     run, units, log, revision = installer
     result = run(tmp_path / "other checkout")
     assert result.returncode != 0
-    assert "projects/pbt-site" in result.stderr
+    assert "/plainbud-site" in result.stderr
     assert not units.exists()
     assert not log.exists()
     assert revision.read_text(encoding="utf-8") == "old"

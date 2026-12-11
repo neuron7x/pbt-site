@@ -1,4 +1,5 @@
-# ПЛЕЙНБУД — сайт + API заявок. Встановлення: ops/install.sh
+# ПЛЕЙНБУД — сайт + API заявок. Встановлення: ops/install.sh. Ім'я pbt-site.service лишено: його стартує pbt-live-power (CRM power_guard).
+# Директиви збігаються з живим юнітом (звірено 11.12.2026); коментарі тут — документація обмежень.
 [Unit]
 Description=ПЛЕЙНБУД site + lead API (127.0.0.1:4180)
 After=network-online.target
@@ -7,8 +8,10 @@ StartLimitBurst=20
 
 [Service]
 Type=simple
-WorkingDirectory=%h/projects/pbt-site
+WorkingDirectory=%h/plainbud-site
 ExecStart=/usr/bin/python3 server/app.py
+Environment=PORT=4180
+Environment=PBT_DATA_DIR=%h/.local/share/plainbud-site
 # за локальним реверс-проксі (Tailscale Funnel): довіряти X-Forwarded-For/-Proto від loopback (у коді за замовчуванням — ні)
 Environment=TRUST_PROXY=1
 Restart=always
