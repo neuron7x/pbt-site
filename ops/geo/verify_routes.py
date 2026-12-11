@@ -8,7 +8,8 @@
      обрати іншу дорогу) або tolerance.km; відхилення понад tolerance.target (4 %) — у звіті як «review», не збій;
      еталон без км (передпольотна проба на малому екстракті) — лише інваріанти 2–3;
   2. маршрут ≥ геодезичної відстані WGS84 (server/geodesy.py) — дорога не коротша за еліпсоїд;
-  3. вантажний профіль (габарити з еталона): час ≥ легкового, довжина ≥ геодезичної.
+  3. вантажний профіль (габарити з еталона): маршрут є (еталонні точки мусять бути досяжні автопоїздом),
+     час ≥ легкового, довжина ≥ геодезичної.
 Плюс димові: ізохрона 30 хв від бази — непорожній полігон; locate — знайдено ребро дороги біля бази.
 Код 0 лише якщо пройшло все; звіт пишеться завжди."""
 import argparse
@@ -38,13 +39,17 @@ def main(argv=None):
     for name, dst in ref['to'].items():
         geo = geodesy.inverse(base['lat'], base['lon'], dst['lat'], dst['lon']) / 1000
         row = {'ref_km': km[name], 'geodesic_km': round(geo, 3)}
-        try:
-            req = {'locations': [pt(base), pt(dst)], 'units': 'kilometers'}
-            car = actor.route({**req, 'costing': 'auto'})['trip']['summary']
-            trk = actor.route({**req, 'costing': 'truck', 'costing_options': {'truck': ref['truck']}})['trip']['summary']
-            row.update(auto_km=round(car['length'], 2), auto_min=round(car['time'] / 60, 1),
-                       truck_km=round(trk['length'], 2), truck_min=round(trk['time'] / 60, 1))
-            row['checks'] = {}
+        req, car, trk = {'locations': [pt(base), pt(dst)], 'units': 'kilometers'}, None, None
+        row['checks'] = {}
+        for profile, extra in (('auto', {'costing': 'auto'}), ('truck', {'costing': 'truck', 'costing_options': {'truck': ref['truck']}})):
+            try:                                         # профілі окремо: у звіті видно, який саме не проїхав
+                s = actor.route({**req, **extra})['trip']['summary']
+                row[f'{profile}_km'], row[f'{profile}_min'] = round(s['length'], 2), round(s['time'] / 60, 1)
+                car, trk = (s, trk) if profile == 'auto' else (car, s)
+            except Exception as e:  # noqa: BLE001 — збій маршруту = провал перевірки, не виняток збірки
+                row[f'{profile}_error'] = f'{type(e).__name__}: {e}'[:300]
+            row['checks'][f'{profile}_routed'] = f'{profile}_km' in row
+        if car and trk:
             if km[name] is not None:
                 dev = abs(car['length'] - km[name])
                 row['deviation_pct'] = round(100 * dev / km[name], 2)
@@ -55,9 +60,6 @@ def main(argv=None):
                 'auto_not_shorter_than_geodesic': car['length'] >= geo,
                 'truck_not_shorter_than_geodesic': trk['length'] >= geo,
                 'truck_not_faster_than_auto': trk['time'] >= car['time']}
-        except Exception as e:  # noqa: BLE001 — збій маршруту = провал перевірки, не виняток збірки
-            row['error'] = f'{type(e).__name__}: {e}'[:300]
-            row['checks'] = {'routed': False}
         ok &= all(row['checks'].values())
         report['routes'][name] = row
     try:
