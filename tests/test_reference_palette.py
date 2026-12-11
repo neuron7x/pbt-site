@@ -196,8 +196,8 @@ def test_video_and_footage_are_not_retinted(page_factory):
 
 
 def test_page_and_headings_use_the_reference_roles_and_onest(page_factory):
-    """09.12.2026 «Трафарет» (слово власника: кастомне, не шаблонне): заголовки — шрифт словесного знака Tektur 900,
-    акцент розділу — контур ролі accent-hi без заливки; текст і решта інтерфейсу лишаються на Onest."""
+    """11.12.2026 власник: «розрізи — булшит, щоб викликало повагу й довіру» (§К13, змінює «Трафарет» 09.12): заголовки —
+    суцільний Onest 800; акцент розділу — суцільна заливка роллю accent-hi (не контур); увесь інтерфейс — Onest."""
     page = page_factory(reduced=True)
     r = ref.palette()
     rgb = lambda h: 'rgb({}, {}, {})'.format(*(int(h[i:i + 2], 16) for i in (1, 3, 5)))
@@ -208,10 +208,10 @@ def test_page_and_headings_use_the_reference_roles_and_onest(page_factory):
     # світлість, контраст на найсвітлішій поверхні 4,5 → 4,7); контур бере саме чинну роль, а не сирий зразок
     hi = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--r-accent-hi').trim()")
     assert hi.upper() == '#6DACF9' and ref.contrast(hi, max((r[k] for k in ref.SURFACES), key=lambda h: ref.contrast('#000000', h))) >= 4.5
-    assert span[0] == rgb(hi) and span[1] == 'rgba(0, 0, 0, 0)' and span[2] >= 1.5, span
-    assert page.evaluate("getComputedStyle(document.querySelector('#roboty h2')).fontFamily").startswith('Tektur')
+    assert span[1] == rgb(hi) and span[2] == 0, span                     # суцільна заливка акцентом, без контуру
+    assert page.evaluate("getComputedStyle(document.querySelector('#roboty h2')).fontFamily").startswith('Onest')
     assert page.evaluate("getComputedStyle(document.body).fontFamily").startswith('Onest')
-    assert page.evaluate("document.fonts.check('900 40px Tektur') && document.fonts.check('400 16px Onest')")
+    assert page.evaluate("document.fonts.check('800 40px Onest') && document.fonts.check('400 16px Onest')")
 
 
 BREATH = "document.getAnimations().filter(a => a.animationName === 'ref-breath')"

@@ -15,10 +15,8 @@ import re
 import pytest
 
 PROBE = """() => [...document.querySelectorAll('#heroTitle, .sec-head h2, #cineTitle')]
-  .filter(h => (getComputedStyle(h).maskImage || getComputedStyle(h).webkitMaskImage || 'none') !== 'none')
   .flatMap(h => [h, ...h.querySelectorAll('*')].map(e => {
-    const c = getComputedStyle(e); return {q: (e.id || e.className || e.tagName) + '', ts: c.textShadow, f: c.filter,
-      hollow: c.webkitTextFillColor === 'rgba(0, 0, 0, 0)' && parseFloat(c.webkitTextStrokeWidth) > 0 && e.textContent.trim() !== ''};
+    const c = getComputedStyle(e); return {q: (e.id || e.className || e.tagName) + '', ts: c.textShadow, f: c.filter};
   }))"""
 
 
@@ -28,12 +26,13 @@ def blurred(row):
 
 
 @pytest.mark.parametrize('width,height,mobile', [(1440, 900, False), (390, 844, True)])
-def test_stencil_headings_carry_no_blurred_glow(page_factory, width, height, mobile):
+def test_display_headings_carry_no_blurred_glow(page_factory, width, height, mobile):
+    """§К13: маску-проріз прибрано, але суцільний заголовок поверх відео так само не має розмитого світіння —
+    воно мутить край літер. Умови спростування: (1) text-shadow з розмиттям > 0 або filter на заголовку чи нащадку;
+    (2) перевірка не помічає підкинутого світіння (контроль)."""
     page = page_factory(width, height, mobile=mobile, reduced=True)
     rows = page.evaluate(PROBE)
-    assert len(rows) >= 8, rows                                            # маска справді стоїть на заголовках
+    assert len(rows) >= 8, rows
     assert not [r for r in rows if blurred(r)], [r for r in rows if blurred(r)]   # (1)
-    hollow = [r for r in rows if r['hollow']]
-    assert hollow and not [r for r in hollow if r['ts'] != 'none'], hollow   # (2)
     page.evaluate("document.querySelector('.sec-head h2 span').style.filter = 'drop-shadow(0 0 12px rgb(40, 120, 255))'")
-    assert [r for r in page.evaluate(PROBE) if blurred(r)]                 # (3) контроль
+    assert [r for r in page.evaluate(PROBE) if blurred(r)]                 # (2) контроль
