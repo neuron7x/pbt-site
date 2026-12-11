@@ -42,6 +42,22 @@ except (OSError, ValueError):
     ASSIST_READY = False
 ASSIST_MAX_BODY = 24 * 1024     # історія до 20 реплік по ≤ 800 символів кирилицею
 
+# Карта-інструмент (docs/geo/SPEC.md): server/geo.py — фасад над локальним рушієм маршрутів і файлами геоданих.
+# Немає даних чи рушія — /api/geo/* відповідає 503, решта сайту працює як раніше.
+def _load_sibling(name):
+    spec = spec_from_file_location(f'_pbt_{name}', ROOT / 'server' / f'{name}.py')
+    if spec is None or spec.loader is None:
+        raise ImportError(f'Cannot load the installed {name}')
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+if __package__:
+    from . import geo as _geo, geodesy as _geodesy
+else:
+    _geo, _geodesy = _load_sibling('geo'), _load_sibling('geodesy')
+
 CTRL = _domain.CTRL
 KYIV = _domain.KYIV
 METHODS = _domain.METHODS
@@ -78,6 +94,10 @@ def load_env():
 
 load_env()
 ENV = os.environ.get
+GEO_DIR = Path(ENV('GEO_DIR') or DATA / 'geo')        # ukraine.pmtiles, places.json, manifest.json — реліз geo-* (ops/geo)
+GEO_TILES_PATH = '/geo/ukraine.pmtiles'
+GEO_RANGE_MAX = 8 * 1024 * 1024
+_geo.bind(_geodesy, GEO_DIR, ENV('GEO_ENGINE_URL') or 'http://127.0.0.1:4181')
 class _OneLineFormatter(logging.Formatter):
     """Один запис = один рядок: CR/LF та інші розривачі рядка в повідомленні (зокрема з obs-fold заголовків клієнта)
     екрануються, тож клієнт не може підробити окремий запис журналу (ops/restore.py читає з нього 'lead stored id=N')."""
@@ -254,7 +274,7 @@ RATE_AGG_CAP = int(ENV('RATE_AGG_CAP') or 4096)
 if RATE_AGG_CAP < 1:
     raise ValueError('RATE_AGG_CAP must be positive')
 _agg = {}
-LIMITS = {'any': (int(ENV('RATE_ANY_10MIN') or 60), 600), 'lead': (int(ENV('RATE_LEAD_10MIN') or 5), 600),
+LIMITS = {'any': (int(ENV('RATE_ANY_10MIN') or 60), 600), 'geo': (int(ENV('RATE_GEO_10MIN') or 240), 600), 'lead': (int(ENV('RATE_LEAD_10MIN') or 5), 600),
           'lead_day': (int(ENV('RATE_LEAD_DAY') or 30), 86400)}
 _BUCKETS = tuple(LIMITS)
 
@@ -822,7 +842,8 @@ class Handler(SimpleHTTPRequestHandler):
     sys_version = ''
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.webp': 'image/webp', '.avif': 'image/avif',
                       '.woff2': 'font/woff2', '.json': 'application/json', '.webm': 'video/webm', '.mp4': 'video/mp4',
-                      '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml'}
+                      '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
+                      '.mjs': 'text/javascript', '.pbf': 'application/x-protobuf'}
 
     timeout = float(ENV('REQUEST_TIMEOUT') or 20)   # S7: bounded per-socket inactivity
     header_timeout = float(ENV('HEADER_TIMEOUT') or 10)   # SEC-1: absolute total header budget
@@ -1026,7 +1047,7 @@ class Handler(SimpleHTTPRequestHandler):
             # Аудит 2 (D9): версія за вмістом (tools/asset_version.py) → рік і immutable; без версії або з чужою —
             # ревалідація (no-cache + Last-Modified), щоб після деплою не жити тиждень зі старим файлом.
             self.send_header('Cache-Control', 'public, max-age=31536000, immutable' if self.version_matches() else 'no-cache')
-        elif not p.startswith('/api/'):
+        elif not p.startswith(('/api/', '/geo/')):
             self.send_header('Cache-Control', 'no-cache')
         super().end_headers()
 
@@ -1068,7 +1089,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         super().send_error(code, message, explain)
 
-    GZIP_TYPES = {'.css', '.js', '.html', '.json', '.svg', '.txt'}
+    GZIP_TYPES = {'.css', '.js', '.mjs', '.html', '.json', '.svg', '.txt'}
     _gz_cache = {}
 
     def accepts_gzip(self):
@@ -1139,6 +1160,10 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(200, public_config())
         if self.path.split('?')[0] == '/api/health':
             return self.health()
+        if self.path.split('?')[0].startswith('/api/geo/'):
+            return self.geo_api(self.path.split('?')[0][9:])
+        if self.path.split('?')[0] == GEO_TILES_PATH:
+            return self.geo_tiles()
         if self.serve_gzip():
             return
         return super().do_GET()
@@ -1146,7 +1171,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_HEAD(self):
         if self.path.split('?')[0] in ('/api/lead', '/api/assist'):
             return self.method_not_allowed()
-        if self.path.split('?')[0] in ('/api/config', '/api/health'):
+        if self.path.split('?')[0] in ('/api/config', '/api/health', GEO_TILES_PATH) or self.path.split('?')[0].startswith('/api/geo/'):
             return self.do_GET()
         if self.serve_gzip():
             return
@@ -1382,6 +1407,73 @@ class Handler(SimpleHTTPRequestHandler):
         _wake.set()
         log.info('lead stored id=%s type=%s outbox=%s', lead_id, data['type'], ','.join(chans) or 'local')
         return self.send_json(201, {'ok': True, 'ref': f'PBT-{lead_id:06d}'})
+
+    def geo_api(self, name):
+        """GET /api/geo/{meta,route,locate,search,iso} — карта-інструмент. Вхід валідує server/geo.py (точки в межах
+        України, габарити в межах здорового глузду); квота 'geo' на IP; рушій недоступний → 503, не вигадане число."""
+        ip = self.client_ip()
+        if not rate_ok(ip, 'geo'):
+            return self.rate_limited(ip)
+        try:
+            q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(self.path).query, max_num_fields=8))
+            if name == 'meta':
+                out = _geo.meta()
+            elif name == 'route':
+                out = _geo.route(_geo.point(q.get('from')), _geo.point(q.get('to')), _geo.truck(q))
+            elif name == 'locate':
+                out = _geo.locate(_geo.point(q.get('at')))
+            elif name == 'search':
+                out = {'places': _geo.search(q.get('q', ''))}
+            elif name == 'iso':
+                out = _geo.isochrone(_geo.point(q.get('at')), int(q.get('min') or 0), q.get('profile') or 'auto')
+            else:
+                return self.send_json(404, {'ok': False, 'error': 'not_found'})
+        except _geo.BadRequest as e:
+            return self.send_json(400, {'ok': False, 'error': str(e)})
+        except ValueError:
+            return self.send_json(400, {'ok': False, 'error': 'query'})
+        except _geo.Unavailable as e:
+            log.warning('geo unavailable: %s', e)
+            return self.send_json(503, {'ok': False, 'error': 'geo'})
+        except Exception as e:  # noqa: BLE001 — запобіжник: жоден вхід не валить обробник
+            log.error('geo crashed ip_hash=%s err=%s', _ip_hash(ip), type(e).__name__)
+            return self.send_json(500, {'ok': False, 'error': 'geo'})
+        return self.send_json(200, {'ok': True, **out})
+
+    def geo_tiles(self):
+        """Векторні тайли одним файлом PMTiles: лише один діапазон ≤ GEO_RANGE_MAX (клієнт PMTiles інакше не просить).
+        Увесь файл (≈1 ГБ) одним запитом не віддаємо — 416. Тіло читається в пам'ять у межах стелі."""
+        try:
+            fd = os.open(GEO_DIR / 'ukraine.pmtiles', os.O_RDONLY)
+        except OSError:
+            return self.send_json(404, {'ok': False, 'error': 'geo'})
+        try:
+            st = os.fstat(fd)
+            etag = f'"{st.st_mtime_ns:x}-{st.st_size:x}"'
+            head = [('ETag', etag), ('Accept-Ranges', 'bytes'), ('Cache-Control', 'public, max-age=3600')]
+            if self.command == 'HEAD':
+                self.send_response(200); self.send_header('Content-Type', 'application/octet-stream')
+                self.send_header('Content-Length', str(st.st_size))
+                for k, v in head:
+                    self.send_header(k, v)
+                return self.end_headers()
+            m = re.fullmatch(r'bytes=(\d{1,12})-(\d{1,12})', (self.headers.get('Range') or '').strip())
+            start, end = (int(m.group(1)), min(int(m.group(2)), st.st_size - 1)) if m else (0, -1)
+            if not m or start > end or end - start >= GEO_RANGE_MAX:
+                self.send_response(416); self.send_header('Content-Range', f'bytes */{st.st_size}')
+                self.send_header('Content-Length', '0')
+                return self.end_headers()
+            raw = os.pread(fd, end - start + 1, start)
+        finally:
+            os.close(fd)
+        self.send_response(206)
+        self.send_header('Content-Type', 'application/octet-stream')
+        self.send_header('Content-Range', f'bytes {start}-{start + len(raw) - 1}/{st.st_size}')
+        self.send_header('Content-Length', str(len(raw)))
+        for k, v in head:
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(raw)
 
     def rate_limited(self, ip):
         log.warning('lead rejected: rate ip_hash=%s', _ip_hash(ip))

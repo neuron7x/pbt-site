@@ -1,0 +1,198 @@
+"""Гео-API (docs/geo/SPEC.md): фасад над рушієм маршрутів і файлами геоданих. Рушій тут — підставний (форма відповідей
+Valhalla); справжній граф перевіряє ops/geo/verify_routes.py у geo-build.yml. Немає даних чи рушія → 503, не число."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import threading
+import urllib.error
+import urllib.request
+
+import pytest
+
+import server.geo as geo
+import server.geodesy as geodesy
+from test_leads import srv  # noqa: F401
+
+POLTAVA, KHARKIV = (49.5883, 34.5514), (49.9935, 36.2304)
+PLACES = [['Харків', 'city', 49.9935, 36.2304, 1421125, 'UA63120270010096107'], ['Полтава', 'city', 49.5883, 34.5514, 279593, ''],
+          ['Полтавка', 'village', 47.6, 36.0, 800, ''], ["Слов'янськ", 'city', 48.85, 37.6, 105000, ''],
+          ['Яреськи', 'village', 49.8567, 33.9011, 1900, ''], ['Абазівка', 'village', 49.6312, 34.4212, 1300, '']]
+
+
+class Engine:
+    """Підставний рушій: запам'ятовує запити; route — довжина за costing; locate — одне ребро."""
+
+    def __init__(self, fail=None, shapes=('shape-auto', 'shape-truck'), truck_fail=False):
+        self.seen, outer = [], self
+
+        class H(BaseHTTPRequestHandler):
+            def do_POST(self):
+                req = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                action = self.path.strip('/'); outer.seen.append((action, req))
+                if fail:
+                    self.send_response(fail); self.send_header('Content-Length', '0'); return self.end_headers()
+                if action == 'route' and truck_fail and req['costing'] == 'truck':
+                    self.send_response(400); self.send_header('Content-Length', '0'); return self.end_headers()
+                if action == 'route':
+                    truck = req['costing'] == 'truck'
+                    out = {'trip': {'summary': {'length': 151.234 if truck else 144.96, 'time': 9100 if truck else 6840},
+                                    'legs': [{'shape': shapes[truck]}]}}
+                elif action == 'locate':
+                    out = [{'edges': [{'edge_info': {'names': ['М-03', 'Харківське шосе']},
+                                       'edge': {'classification': {'classification': 'trunk', 'surface': 'paved_smooth', 'use': 'road'}, 'bridge': True}}]}]
+                else:
+                    out = {'features': [{'geometry': {'type': 'Polygon', 'coordinates': [[[34.5, 49.5], [34.6, 49.5], [34.6, 49.6], [34.5, 49.5]]]},
+                                         'properties': {'fillColor': '#f00'}}, {'geometry': None}]}
+                raw = json.dumps(out).encode()
+                self.send_response(200); self.send_header('Content-Length', str(len(raw))); self.end_headers(); self.wfile.write(raw)
+
+            def log_message(self, *a):
+                pass
+        self.httpd = ThreadingHTTPServer(('127.0.0.1', 0), H)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.url = f'http://127.0.0.1:{self.httpd.server_address[1]}'
+
+    def close(self):
+        self.httpd.shutdown(); self.httpd.server_close()
+
+
+@pytest.fixture
+def geo_dir(tmp_path):
+    d = tmp_path / 'geo'; d.mkdir()
+    (d / 'places.json').write_text(json.dumps({'places': PLACES}, ensure_ascii=False), encoding='utf-8')
+    (d / 'ukraine.pmtiles').write_bytes(bytes(range(256)) * 64)
+    (d / 'manifest.json').write_text(json.dumps({'osm': {'timestamp': '2026-12-10T21:20:00Z', 'license': '© учасники OpenStreetMap, ODbL 1.0'},
+                                                 'tools': {'planetiler': 'v0.11.2'}, 'files': {'ukraine.pmtiles': {'sha256': 'ab' * 32}}}), encoding='utf-8')
+    return d
+
+
+def get(base, path, headers=None, method='GET'):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(base + path, headers=headers or {}, method=method), timeout=10) as r:
+            return r.status, r.read(), r.headers
+    except urllib.error.HTTPError as e:
+        return e.code, e.read(), e.headers
+
+
+def test_route_returns_both_profiles_and_the_wgs84_geodesic(srv, geo_dir):
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url)
+        code, raw, _ = get(s.base, '/api/geo/route?from=49.5883,34.5514&to=49.9935,36.2304&h=4.5&t=62')
+        out = json.loads(raw)
+        assert code == 200 and out['ok'] is True
+        assert out['auto'] == {'km': 145.0, 'min': 114, 'shape': 'shape-auto'}
+        assert out['truck'] == {'km': 151.2, 'min': 152, 'shape': 'shape-truck'}
+        assert out['geodesic_km'] == round(geodesy.inverse(*POLTAVA, *KHARKIV) / 1000, 2) and 125 < out['geodesic_km'] < out['auto']['km']
+        (_, car), (_, truck) = eng.seen
+        assert car['costing'] == 'auto' and car['locations'] == [{'lat': 49.5883, 'lon': 34.5514}, {'lat': 49.9935, 'lon': 36.2304}]
+        assert truck['costing_options']['truck'] == {**geo.TRUCK, 'height': 4.5, 'weight': 62.0}      # габарити на запит
+    finally:
+        eng.close()
+
+
+@pytest.mark.parametrize('query', ['from=49.58,34.55&to=55.75,37.61', 'from=49.58,34.55', 'from=nan,34.5&to=49.9,36.2',
+                                   'from=49.58,34.55&to=49.99,36.23&h=40', 'from=49.58;34.55&to=49.99,36.23',
+                                   'from=49.58,34.55&to=49.99,36.23&t=abc'])
+def test_route_rejects_points_outside_ukraine_and_absurd_dimensions_before_the_engine(srv, geo_dir, query):
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url)
+        code, raw, _ = get(s.base, '/api/geo/route?' + query)
+        assert code == 400 and json.loads(raw)['ok'] is False and eng.seen == []
+    finally:
+        eng.close()
+
+
+def test_engine_down_or_failing_is_503_and_no_route_is_400(srv, geo_dir):
+    s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL='http://127.0.0.1:9')                    # ніхто не слухає
+    assert get(s.base, '/api/geo/route?from=49.5883,34.5514&to=49.9935,36.2304')[0] == 503
+    for status, want in ((500, 503), (400, 400)):
+        eng = Engine(fail=status)
+        try:
+            s.kill()                                                                 # одна база — один процес (flock)
+            s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url)
+            code, raw, _ = get(s.base, '/api/geo/route?from=49.5883,34.5514&to=49.9935,36.2304')
+            assert code == want and json.loads(raw)['ok'] is False
+        finally:
+            eng.close()
+
+
+def test_point_reachable_by_car_but_not_by_truck_is_reported_per_profile(srv, geo_dir):
+    """Виміряно 11.12.2026 на графі: вул. Римарська, Харків — легковий 145,6 км, автопоїзд «шляху немає»."""
+    eng = Engine(truck_fail=True)
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url)
+        code, raw, _ = get(s.base, '/api/geo/route?from=49.5883,34.5514&to=49.9935,36.2304')
+        out = json.loads(raw)
+        assert code == 200 and out['auto']['km'] == 145.0 and out['truck'] is None and out['geodesic_km'] > 100
+    finally:
+        eng.close()
+
+
+def test_locate_gives_nearest_settlement_and_road_class_and_surface(srv, geo_dir):
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url)
+        out = json.loads(get(s.base, '/api/geo/locate?at=49.6300,34.4300')[1])
+        assert out['place']['name'] == 'Абазівка' and 0.3 < out['place']['km'] < 1.5      # не Полтава за 9 км
+        assert out['road'] == {'names': ['М-03', 'Харківське шосе'], 'class': 'trunk', 'surface': 'paved_smooth', 'use': 'road',
+                               'bridge': True, 'tunnel': False}
+    finally:
+        eng.close()
+
+
+def test_search_ranks_prefix_then_kind_then_population_and_folds_apostrophes(srv, geo_dir):
+    s = srv(GEO_DIR=geo_dir)
+    names = lambda q: [p['name'] for p in json.loads(get(s.base, '/api/geo/search?q=' + urllib.request.quote(q))[1])['places']]  # noqa: E731
+    assert names('полтав') == ['Полтава', 'Полтавка']
+    assert names('слов’янськ') == ["Слов'янськ"] and names('ськи') == ['Яреськи']
+    assert get(s.base, '/api/geo/search?q=x')[0] == 400
+
+
+def test_isochrone_passes_one_polygon_and_rejects_unknown_contours(srv, geo_dir):
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url)
+        out = json.loads(get(s.base, '/api/geo/iso?at=49.5883,34.5514&min=30&profile=truck')[1])
+        assert len(out['features']) == 1 and out['features'][0]['properties'] == {'minutes': 30, 'costing': 'truck'}
+        assert eng.seen[0][1]['contours'] == [{'time': 30}] and eng.seen[0][1]['costing'] == 'truck'
+        assert get(s.base, '/api/geo/iso?at=49.5883,34.5514&min=31')[0] == 400
+        assert get(s.base, '/api/geo/iso?at=49.5883,34.5514&min=30&profile=plane')[0] == 400
+    finally:
+        eng.close()
+
+
+def test_meta_shows_the_data_date_and_missing_data_is_503(srv, geo_dir, tmp_path):
+    full = srv(GEO_DIR=geo_dir)
+    out = json.loads(get(full.base, '/api/geo/meta')[1])
+    assert out['osm_timestamp'] == '2026-12-10T21:20:00Z' and out['tiles_bytes'] == 16384 and out['tiles_sha256'] == 'ab' * 8
+    full.kill()
+    empty = srv(GEO_DIR=tmp_path / 'none')
+    assert get(empty.base, '/api/geo/meta')[0] == 503 and get(empty.base, '/api/geo/search?q=' + urllib.request.quote('полтава'))[0] == 503
+    assert get(empty.base, '/geo/ukraine.pmtiles', {'Range': 'bytes=0-9'})[0] == 404
+
+
+def test_tiles_are_served_only_as_one_bounded_range(srv, geo_dir):
+    s = srv(GEO_DIR=geo_dir)
+    code, raw, h = get(s.base, '/geo/ukraine.pmtiles', {'Range': 'bytes=250-260'})
+    assert code == 206 and raw == bytes([250, 251, 252, 253, 254, 255, 0, 1, 2, 3, 4]) and h['Content-Range'] == 'bytes 250-260/16384'
+    assert h['Accept-Ranges'] == 'bytes' and h['ETag'] and h['Cache-Control'] == 'public, max-age=3600'
+    code, raw, h = get(s.base, '/geo/ukraine.pmtiles', {'Range': 'bytes=16380-99999'})
+    assert code == 206 and len(raw) == 4 and h['Content-Range'] == 'bytes 16380-16383/16384'
+    for bad in ({}, {'Range': 'bytes=5-3'}, {'Range': 'bytes=0-9,20-29'}, {'Range': 'bytes=-5'}, {'Range': 'bytes=99999-100000'}):
+        code, raw, h = get(s.base, '/geo/ukraine.pmtiles', bad)
+        assert code == 416 and raw == b'' and h['Content-Range'] == 'bytes */16384', bad
+    code, raw, h = get(s.base, '/geo/ukraine.pmtiles', method='HEAD')
+    assert code == 200 and h['Content-Length'] == '16384' and raw == b''
+
+
+def test_engine_url_must_be_loopback_http():
+    for bad in ('https://127.0.0.1:4181', 'http://example.org:4181', 'http://user:pw@127.0.0.1:4181', 'file:///etc/passwd'):
+        with pytest.raises(ValueError):
+            geo.bind(geodesy, None, bad)
+
+
+def test_module_scripts_and_glyphs_get_types_the_browser_accepts_under_nosniff(srv):
+    s = srv()
+    assert get(s.base, '/vendor/maplibre-gl.mjs')[2]['Content-Type'].startswith('text/javascript')
+    assert get(s.base, '/fonts/glyphs/Noto%20Sans%20Regular/1024-1279.pbf')[2]['Content-Type'] == 'application/x-protobuf'

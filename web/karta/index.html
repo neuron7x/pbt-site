@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Карта ПЛЕЙНБУД — дороги, відстані, об’єкти</title>
+<meta name="description" content="Робоча карта ПЛЕЙНБУД: дороги й населені пункти України, відстань і час дорогою від бази для легкового авто та автопоїзда з тралом.">
+<meta name="theme-color" content="#040A16">
+<link rel="icon" href="../media/logo/favicon.png" type="image/png">
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../vendor/maplibre-gl.css">
+<link rel="stylesheet" href="../css/karta.css">
+</head>
+<body>
+<header class="kt-top">
+  <a class="kt-brand" href="../">ПЛЕЙНБУД<span>карта</span></a>
+  <form class="kt-search" id="ktSearch" role="search" autocomplete="off">
+    <label class="kt-vh" for="ktQ">Пошук населеного пункту</label>
+    <input id="ktQ" name="q" type="search" placeholder="Місто або село" minlength="2" maxlength="60" enterkeyhint="search">
+    <ul class="kt-hits" id="ktHits" hidden></ul>
+  </form>
+  <p class="kt-data" id="ktData">Дані карти: перевіряємо…</p>
+</header>
+<main class="kt-main">
+  <div class="kt-map" id="ktMap" role="application" aria-label="Карта України: клік показує найближче поселення, дорогу й відстань від бази"></div>
+  <aside class="kt-panel" id="ktPanel" aria-live="polite">
+    <p class="kt-eyebrow">Як користуватись</p>
+    <h1 class="kt-h">Клікніть будь-де на карті</h1>
+    <p class="kt-lead">Покажемо найближче поселення, дорогу під точкою та відстань і час від бази — окремо для легкового авто й автопоїзда з тралом.</p>
+  </aside>
+</main>
+<footer class="kt-foot"><span id="ktAttr">© учасники OpenStreetMap, ODbL</span><span>Відстань по прямій — еліпсоїд WGS84; маршрути — граф доріг OSM</span></footer>
+<script src="../vendor/pmtiles.js"></script>
+<script type="module" src="../js/karta.js"></script>
+</body>
+</html>
