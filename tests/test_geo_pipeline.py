@@ -2,8 +2,8 @@
 import hashlib
 import json
 
-import ops.geo.manifest as M
-import ops.geo.places as P
+from ops.geo import manifest as M
+from ops.geo import places as P
 
 
 def feat(name, kind, lon, lat, **extra):
