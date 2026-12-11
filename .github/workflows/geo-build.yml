@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  OSM_URL: https://download.geofabrik.de/europe/ukraine-latest.osm.pbf
+  OSM_URL: https://download.geofabrik.de/europe/ukraine/ukraine-latest.osm.pbf
   PLANETILER_VERSION: v0.11.2
   PLANETILER_SHA256: ef972d7ce4688c182fe05399dbebc877cb23ea38467f91454f61c9d95fb32248
   PYTHONDONTWRITEBYTECODE: '1'
@@ -45,11 +45,23 @@ jobs:
           python -m pip install --require-hashes -r ops/geo/requirements.txt
           df -h / | tail -1
       - name: Fetch the OSM extract (input recorded by hash and replication timestamp)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # Geofabrik відмовляє в з'єднанні хмарним раннерам (11.12.2026: двічі «Couldn't connect»), тому спершу пряме
+          # джерело, а за відмови — незмінене дзеркало в релізі osm-input-* цього репозиторію (md5 звірено з Geofabrik).
           mkdir -p work out
-          curl -fL --retry 5 --retry-delay 20 --max-time 1800 -o work/ukraine.osm.pbf "$OSM_URL"
-          curl -fL --retry 5 --max-time 120 -o work/pbf.md5 "$OSM_URL.md5"
-          test "$(md5sum work/ukraine.osm.pbf | cut -d' ' -f1)" = "$(cut -d' ' -f1 work/pbf.md5)"
+          if curl -fL --retry 2 --retry-all-errors --retry-delay 10 --connect-timeout 20 --max-time 1800 -o work/ukraine.osm.pbf "$OSM_URL"; then
+            curl -fL --retry 3 --max-time 120 -o work/pbf.md5 "$OSM_URL.md5"
+            test "$(md5sum work/ukraine.osm.pbf | cut -d' ' -f1)" = "$(cut -d' ' -f1 work/pbf.md5)"
+            echo "OSM_SOURCE=$OSM_URL" >> "$GITHUB_ENV"
+          else
+            tag=$(gh release list -R "${{ github.repository }}" --limit 50 --json tagName --jq '[.[].tagName|select(startswith("osm-input-"))]|sort|last')
+            test -n "$tag"
+            gh release download "$tag" -R "${{ github.repository }}" -p '*.osm.pbf' -O work/ukraine.osm.pbf
+            echo "OSM_SOURCE=https://github.com/${{ github.repository }}/releases/tag/$tag" >> "$GITHUB_ENV"
+          fi
+          osmium fileinfo work/ukraine.osm.pbf > /dev/null
           {
             echo "OSM_SHA256=$(sha256sum work/ukraine.osm.pbf | cut -d' ' -f1)"
             echo "OSM_TS=$(osmium fileinfo -g header.option.osmosis_replication_timestamp work/ukraine.osm.pbf)"
@@ -88,7 +100,7 @@ jobs:
       - name: Manifest (provenance to hash)
         if: always()
         run: |
-          python ops/geo/manifest.py --dir out --osm-url "$OSM_URL" --osm-sha256 "${OSM_SHA256:-none}" \
+          python ops/geo/manifest.py --dir out --osm-url "${OSM_SOURCE:-none}" --osm-sha256 "${OSM_SHA256:-none}" \
             --osm-timestamp "${OSM_TS:-none}" --planetiler "$PLANETILER_VERSION" --valhalla "${VALHALLA_V:-none}" \
             --osmium "${OSMIUM_V:-none}" --source-sha "${{ github.event.pull_request.head.sha || github.sha }}" > out/manifest.json
       - name: Preserve geo data
