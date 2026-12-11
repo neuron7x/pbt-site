@@ -242,6 +242,40 @@ jobs:
           retention-days: 14
 
 
+  junit-ratchet:
+    name: Base-relative JUnit ratchet (no silent test loss)
+    # min_tests.release is an absolute floor (390) far below the real suite: most tests could vanish and stay green.
+    # This oracle is relative: nothing executed on the immutable base may disappear from the PR JUnit without an
+    # auditable entry in config/test-removals.json.
+    if: github.event_name == 'pull_request'
+    needs: [baseline-control, release-gate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PBT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      PBT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Immutable exact-head checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Exact revision
+        run: test "$(git rev-parse HEAD)" = "$PBT_HEAD_SHA"
+      - name: Same-run base and head JUnit, then the ratchet
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'pbt-main-baseline-*' --pattern 'pbt-release-*' --dir "$RUNNER_TEMP/junit"
+          base="$(ls -d "$RUNNER_TEMP"/junit/pbt-main-baseline-* | sort -V | tail -n 1)"
+          head="$(ls -d "$RUNNER_TEMP"/junit/pbt-release-* | sort -V | tail -n 1)"
+          test "$(cat "$base/base-commit.txt")" = "$PBT_BASE_SHA"
+          python3 tools/junit_ratchet.py --base "$base/base-junit.xml" --head "$head/artifacts/full-junit.xml" \
+            --removals config/test-removals.json
+
   meta-self-test:
     name: Offline evidence verifier → positive + adversarial mutation controls
     runs-on: ubuntu-24.04
