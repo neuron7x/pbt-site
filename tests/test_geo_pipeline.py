@@ -29,9 +29,13 @@ def test_manifest_hashes_every_file_and_refuses_an_incomplete_set(tmp_path, caps
     capsys.readouterr()
     for name in ('ukraine.pmtiles', 'valhalla_tiles.tar', 'route-check.json'):
         (tmp_path / name).write_bytes(name.encode())
+    assert M.main(args) == 1                                              # без шарів обмежень і меж набір неповний
+    capsys.readouterr()
+    for name in ('restrictions.json', 'admin.json'):
+        (tmp_path / name).write_bytes(name.encode())
     assert M.main(args) == 0
     m = json.loads(capsys.readouterr().out)
     assert m['files']['ukraine.pmtiles'] == {'bytes': 15, 'sha256': hashlib.sha256(b'ukraine.pmtiles').hexdigest()}
-    assert m['osm']['timestamp'] == '2026-12-10T21:20:00Z' and set(m['files']) == {'places.json', 'ukraine.pmtiles', 'valhalla_tiles.tar', 'route-check.json'}
+    assert m['osm']['timestamp'] == '2026-12-10T21:20:00Z' and set(m['files']) == {'places.json', 'ukraine.pmtiles', 'valhalla_tiles.tar', 'route-check.json', 'restrictions.json', 'admin.json'}
     (tmp_path / 'route-check.json').write_bytes(b'')
     assert M.main(args) == 1                                              # порожній файл — не дані

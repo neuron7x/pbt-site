@@ -1,7 +1,7 @@
 {
  "schema": "pbt-threat-model-v1",
  "scope": "Public site only. Private CRM is out of scope; webhook receiver is treated as an untrusted peer that can fail.",
- "entry_points": ["/api/lead", "/api/assist", "/api/health", "/api/config", "/api/geo/*", "/geo/ukraine.pmtiles", "static files under web/"],
+ "entry_points": ["/api/lead", "/api/assist", "/api/health", "/api/config", "/api/geo/*", "/geo/ukraine.pmtiles", "/geo/restrictions.json", "static files under web/"],
  "assets": ["accepted lead (contact data)", "lead/outbox integrity", "webhook secret and Telegram token", "public availability", "truth of release evidence", "truth of published facts"],
  "trust_boundaries": [
   "internet -> TLS proxy -> loopback HTTP server (only a loopback peer with TRUST_PROXY=1 may state client identity)",

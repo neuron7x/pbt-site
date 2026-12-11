@@ -171,7 +171,7 @@ Bombo Headland (узбережжя без техніки), skid-steer NYC (ог�
 | `web/vendor/maplibre-gl.css` | maplibre-gl 6.22.0 `dist/` | `6ab12996c35314b14b2d5fdb0a151bc40c20a94a3b8ef02128c8e82202ce6cf2` |
 | `web/vendor/pmtiles.js` | pmtiles 4.5.0 `dist/` | `caf981bc46f6327ee7e65d5dc964d89d38a69f60edca2bd4c5c890c21b554c6c` |
 
-**Гліфи підписів:** Noto Sans Regular і Medium, діапазони 0–1535 і 8192–8447 у форматі PBF (U+02BC — український апостроф у назвах — лежить у 512–767) —
+**Гліфи підписів:** Noto Sans Regular і Medium, діапазони 0–1535, 7680–7935 і 8192–8959 у форматі PBF (U+02BC — український апостроф у назвах — лежить у 512–767) —
 `protomaps/basemaps-assets`, коміт `028c18f713baecad011301ff7a69acc39bcc2ae7`; шрифт — SIL OFL 1.1
 (`web/fonts/OFL-NotoSans.txt`). Фірмова типографіка карти (IBM Plex Sans) — ітерація 4, ще не зроблено.
 

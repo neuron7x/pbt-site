@@ -117,7 +117,8 @@ def test_threat_model_covers_every_endpoint_and_links_real_tests():
     assert endpoints == {'/api/config', '/api/health', '/api/lead', '/api/assist'}, 'new endpoint: extend the threat model'
     assert endpoints <= set(model['entry_points'])
     assert "startswith('/api/geo/')" in source and "GEO_TILES_PATH = '/geo/ukraine.pmtiles'" in source   # карта: префікс і файл тайлів
-    assert {'/api/geo/*', '/geo/ukraine.pmtiles'} <= set(model['entry_points'])
+    assert "GEO_RESTRICTIONS_PATH = '/geo/restrictions.json'" in source
+    assert {'/api/geo/*', '/geo/ukraine.pmtiles', '/geo/restrictions.json'} <= set(model['entry_points'])
     assert len(model['threats']) >= 8
     for threat in model['threats']:
         assert threat['risk_owner'] and threat['precondition'] and threat['cwe'].startswith('CWE-')

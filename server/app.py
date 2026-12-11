@@ -97,6 +97,8 @@ ENV = os.environ.get
 GEO_DIR = Path(ENV('GEO_DIR') or DATA / 'geo')        # ukraine.pmtiles, places.json, manifest.json — реліз geo-* (ops/geo)
 GEO_TILES_PATH = '/geo/ukraine.pmtiles'
 GEO_RANGE_MAX = 8 * 1024 * 1024
+GEO_RESTRICTIONS_PATH = '/geo/restrictions.json'
+GLYPH_RANGE = re.compile(r'/fonts/glyphs/Noto Sans (?:Regular|Medium)/(?:\d{1,5})-(?:\d{1,5})\.pbf')
 _geo.bind(_geodesy, GEO_DIR, ENV('GEO_ENGINE_URL') or 'http://127.0.0.1:4181')
 class _OneLineFormatter(logging.Formatter):
     """Один запис = один рядок: CR/LF та інші розривачі рядка в повідомленні (зокрема з obs-fold заголовків клієнта)
@@ -1164,6 +1166,10 @@ class Handler(SimpleHTTPRequestHandler):
             return self.geo_api(self.path.split('?')[0][9:])
         if self.path.split('?')[0] == GEO_TILES_PATH:
             return self.geo_tiles()
+        if self.path.split('?')[0] == GEO_RESTRICTIONS_PATH:
+            return self.geo_layer('restrictions.json')
+        if GLYPH_RANGE.fullmatch(self.url_path()) and not os.path.isfile(self.translate_path(self.path)):
+            return self.empty_glyphs()
         if self.serve_gzip():
             return
         return super().do_GET()
@@ -1171,7 +1177,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_HEAD(self):
         if self.path.split('?')[0] in ('/api/lead', '/api/assist'):
             return self.method_not_allowed()
-        if self.path.split('?')[0] in ('/api/config', '/api/health', GEO_TILES_PATH) or self.path.split('?')[0].startswith('/api/geo/'):
+        if self.path.split('?')[0] in ('/api/config', '/api/health', GEO_TILES_PATH, GEO_RESTRICTIONS_PATH) or self.path.split('?')[0].startswith('/api/geo/'):
             return self.do_GET()
         if self.serve_gzip():
             return
@@ -1439,6 +1445,44 @@ class Handler(SimpleHTTPRequestHandler):
             log.error('geo crashed ip_hash=%s err=%s', _ip_hash(ip), type(e).__name__)
             return self.send_json(500, {'ok': False, 'error': 'geo'})
         return self.send_json(200, {'ok': True, **out})
+
+    def geo_layer(self, name):
+        """Шар даних із GEO_DIR цілим файлом: gzip (кеш за mtime і розміром), ETag → 304. Немає файла → 404 JSON."""
+        try:
+            st = os.stat(GEO_DIR / name)
+            key = (name, st.st_mtime_ns, st.st_size)
+            body = self._gz_cache.get(key)
+            if body is None:
+                body = gzip.compress((GEO_DIR / name).read_bytes(), 6, mtime=0)
+                self._gz_cache[key] = body
+        except OSError:
+            return self.send_json(404, {'ok': False, 'error': 'geo'})
+        etag = f'"{st.st_mtime_ns:x}-{st.st_size:x}-gz"'
+        self._vary_encoding = True
+        if self.headers.get('If-None-Match') == etag:
+            self.send_response(304); self.send_header('ETag', etag); self.send_header('Cache-Control', 'public, max-age=3600')
+            return self.end_headers()
+        if not self.accepts_gzip():
+            body, enc = (GEO_DIR / name).read_bytes(), None
+        else:
+            enc = 'gzip'
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        if enc:
+            self.send_header('Content-Encoding', enc)
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('ETag', etag); self.send_header('Cache-Control', 'public, max-age=3600')
+        self.end_headers()
+        if self.command != 'HEAD':
+            self.wfile.write(body)
+
+    def empty_glyphs(self):
+        """Назви в OSM бувають будь-яким письмом, а вендорено лише діапазони для української й латинки. Відсутній діапазон
+        відомого шрифту — порожня відповідь 200 (валідний PBF без гліфів): підпис без цих знаків, а не помилка 404 у консолі."""
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/x-protobuf')
+        self.send_header('Content-Length', '0')
+        self.end_headers()
 
     def geo_tiles(self):
         """Векторні тайли одним файлом PMTiles: лише один діапазон ≤ GEO_RANGE_MAX (клієнт PMTiles інакше не просить).

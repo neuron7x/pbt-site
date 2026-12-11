@@ -29,5 +29,5 @@ export default [
     },
   },
   // /karta/ — ES-модуль (імпортує вендорений MapLibre GL); ті самі правила, інший тип джерела.
-  { files: ['**/karta.js'], languageOptions: { sourceType: 'module' } },
+  { files: ['**/karta.js', '**/karta-style.js'], languageOptions: { sourceType: 'module' } },
 ];

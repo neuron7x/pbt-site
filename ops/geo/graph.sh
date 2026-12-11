@@ -2,12 +2,13 @@
 # Граф доріг, індекс поселень і числова перевірка з одного екстракту OSM — той самий скрипт для передпольотної проби на
 # малому екстракті, для повної збірки (geo-build.yml) і для репетиції на комп'ютері розробника. Fail-closed.
 #
-#   graph.sh <екстракт.osm.pbf> <каталог результату> <еталон.json> <мін. поселень> <мін. міст>
-#   STAGES="graph places verify" (типово всі): places потребує osmium-tool; graph і verify — лише pyvalhalla на PATH.
+#   graph.sh <екстракт.osm.pbf> <каталог результату> <еталон.json> <мін. поселень> <мін. міст> [мін. обмежень] [мін. областей] [мін. громад]
+#   STAGES="graph places overlays verify" (типово всі): places і overlays потребують osmium-tool; graph і verify — лише pyvalhalla на PATH.
 set -euo pipefail
 pbf=$(realpath "$1"); out=$(realpath -m "$2"); ref=$(realpath "$3"); min_places=$4; min_cities=$5
+min_restr=${6:-3000}; min_oblast=${7:-24}; min_hromada=${8:-1300}
 here=$(cd -P -- "$(dirname -- "$0")" && pwd)
-stages=${STAGES:-graph places verify}
+stages=${STAGES:-graph places overlays verify}
 mkdir -p "$out"
 work=$(mktemp -d "$out/.work.XXXXXX"); trap 'rm -rf "$work"' EXIT
 
@@ -24,6 +25,15 @@ if [[ " $stages " == *" places "* ]]; then
   osmium tags-filter "$pbf" n/place=city,town,village,hamlet -o "$work/places.osm.pbf"
   osmium export "$work/places.osm.pbf" -f geojsonseq -x print_record_separator=false --geometry-types=point \
     | python "$here/places.py" --out "$out/places.json" --min "$min_places" --min-cities "$min_cities"
+fi
+if [[ " $stages " == *" overlays "* ]]; then
+  # знаки обмежень (висота, ширина, довжина, маса, вісь, заборона вантажним) і межі областей, районів, громад
+  osmium tags-filter "$pbf" nw/maxheight nw/maxwidth nw/maxlength nw/maxweight nw/maxaxleload w/hgv=no -o "$work/restr.osm.pbf"
+  osmium export "$work/restr.osm.pbf" -f geojsonseq -x print_record_separator=false --geometry-types=point,linestring \
+    | python "$here/overlays.py" restrictions --out "$out/restrictions.json" --min "$min_restr"
+  osmium tags-filter "$pbf" r/admin_level=4,6,7 -o "$work/admin.osm.pbf"
+  osmium export "$work/admin.osm.pbf" -f geojsonseq -x print_record_separator=false --geometry-types=polygon \
+    | python "$here/overlays.py" admin --out "$out/admin.json" --min-oblast "$min_oblast" --min-hromada "$min_hromada"
 fi
 if [[ " $stages " == *" verify "* ]]; then
   python "$here/verify_routes.py" --tiles "$out/valhalla_tiles.tar" --reference "$ref" --out "$out/route-check.json"

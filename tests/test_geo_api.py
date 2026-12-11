@@ -196,3 +196,60 @@ def test_module_scripts_and_glyphs_get_types_the_browser_accepts_under_nosniff(s
     s = srv()
     assert get(s.base, '/vendor/maplibre-gl.mjs')[2]['Content-Type'].startswith('text/javascript')
     assert get(s.base, '/fonts/glyphs/Noto%20Sans%20Regular/1024-1279.pbf')[2]['Content-Type'] == 'application/x-protobuf'
+
+
+def test_missing_glyph_range_of_a_known_font_is_an_empty_pbf_not_a_404(srv):
+    s = srv()
+    code, raw, h = get(s.base, '/fonts/glyphs/Noto%20Sans%20Regular/1024-1279.pbf')
+    assert code == 200 and len(raw) > 50_000                                      # вендорений діапазон — справжній файл
+    code, raw, h = get(s.base, '/fonts/glyphs/Noto%20Sans%20Medium/19968-20223.pbf')
+    assert code == 200 and raw == b'' and h['Content-Type'] == 'application/x-protobuf'
+    for path in ('/fonts/glyphs/Other%20Font/0-255.pbf', '/fonts/glyphs/Noto%20Sans%20Regular/../../index.html', '/fonts/glyphs/Noto%20Sans%20Regular/abc.pbf'):
+        assert get(s.base, path)[0] in (404, 200) and get(s.base, path)[1] != b'' or get(s.base, path)[0] == 404, path
+    assert get(s.base, '/fonts/glyphs/Other%20Font/0-255.pbf')[0] == 404
+
+
+SQUARE = lambda x0, y0, x1, y1: [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]   # noqa: E731
+
+
+def test_click_names_hromada_raion_oblast_by_point_in_polygon_with_holes(srv, geo_dir):
+    """Громада з «діркою» (місто-анклав — окрема громада): точка в дірці належить внутрішній громаді, не зовнішній."""
+    outer = {'name': 'Диканська селищна громада', 'katottg': 'UA53080050000012345', 'bbox': [34.0, 49.0, 35.0, 50.0],
+             'polygons': [[SQUARE(34.0, 49.0, 35.0, 50.0), SQUARE(34.4, 49.4, 34.6, 49.6)]]}
+    inner = {'name': 'Полтавська міська громада', 'katottg': 'UA53080370000011111', 'bbox': [34.4, 49.4, 34.6, 49.6], 'polygons': [[SQUARE(34.4, 49.4, 34.6, 49.6)]]}
+    levels = {'4': [{'name': 'Полтавська область', 'katottg': '', 'bbox': [33, 48, 36, 51], 'polygons': [[SQUARE(33, 48, 36, 51)]]}],
+              '6': [{'name': 'Полтавський район', 'katottg': '', 'bbox': [34.0, 49.0, 35.0, 50.0], 'polygons': [[SQUARE(34.0, 49.0, 35.0, 50.0)]]}], '7': [outer, inner]}
+    (geo_dir / 'admin.json').write_text(json.dumps({'levels': levels}, ensure_ascii=False), encoding='utf-8')
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url)
+        at = lambda q: json.loads(get(s.base, '/api/geo/locate?at=' + q)[1]).get('admin')   # noqa: E731
+        assert at('49.5,34.5') == {'oblast': {'name': 'Полтавська область', 'katottg': ''}, 'raion': {'name': 'Полтавський район', 'katottg': ''},
+                                   'hromada': {'name': 'Полтавська міська громада', 'katottg': 'UA53080370000011111'}}
+        assert (at('49.2,34.2') or {}).get('hromada', {}).get('name') == 'Диканська селищна громада'
+        assert at('48.5,35.5') == {'oblast': {'name': 'Полтавська область', 'katottg': ''}, 'raion': None, 'hromada': None}
+    finally:
+        eng.close()
+
+
+def test_without_the_admin_layer_locate_still_answers_and_says_nothing_about_units(srv, geo_dir):
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url)
+        out = json.loads(get(s.base, '/api/geo/locate?at=49.63,34.43')[1])
+        assert out.get('admin', 'ключа немає') is None and out['place']['name'] == 'Абазівка'
+    finally:
+        eng.close()
+
+
+def test_restriction_layer_is_served_compressed_with_etag_and_missing_is_404(srv, geo_dir):
+    s = srv(GEO_DIR=geo_dir)
+    assert get(s.base, '/geo/restrictions.json')[0] == 404
+    rows = {'fields': ['kind', 'value', 'lat', 'lon'], 'rows': [['h', 3.5, 49.6, 34.53]] * 400}
+    (geo_dir / 'restrictions.json').write_text(json.dumps(rows), encoding='utf-8')
+    code, raw, h = get(s.base, '/geo/restrictions.json')
+    assert code == 200 and json.loads(raw) == rows and h['ETag'] and h.get('Content-Encoding') is None
+    code, gz, h2 = get(s.base, '/geo/restrictions.json', {'Accept-Encoding': 'gzip'})
+    import gzip
+    assert code == 200 and h2['Content-Encoding'] == 'gzip' and json.loads(gzip.decompress(gz)) == rows and len(gz) < len(raw) / 5
+    assert get(s.base, '/geo/restrictions.json', {'If-None-Match': h['ETag']})[0] == 304
