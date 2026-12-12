@@ -178,6 +178,23 @@ def test_no_files_outside_web(server):
         assert _get(server['base'], p)[0] == 404, p
 
 
+def test_nul_byte_or_lone_surrogate_in_the_path_is_an_ordinary_404(server):
+    """%00 і непарний сурогат (%ED%A0%80) розкодовуються в ім'я, якого ОС не приймає: os.path.realpath кидав ValueError
+    (у stdlib він ігнорує лише OSError), з'єднання закривалося без відповіді — за проксі це 502 — а трасування йшло в
+    журнал. Такого файла немає, тож це звичайний 404. Сирий сокет: відповіді на базі немає взагалі."""
+    import socket
+    host, port = server['base'].split('//')[1].split(':')
+    for path in ('/%00', '/x%00.png', '/media/%00', '/css/site.css%00', '/%ED%A0%80', '/js/%ED%A0%80.js'):
+        for method in ('GET', 'HEAD'):
+            with socket.create_connection((host, int(port)), timeout=10) as s:
+                s.sendall(f'{method} {path} HTTP/1.0\r\nHost: {host}\r\n\r\n'.encode('ascii'))
+                answer = b''
+                while chunk := s.recv(4096):
+                    answer += chunk
+            assert answer.startswith((b'HTTP/1.0 404 ', b'HTTP/1.1 404 ')), (method, path, answer[:80])
+    assert _get(server['base'], '/css/site.css')[0] == 200                     # і сервер після цього живий
+
+
 def test_fuzz_lead_endpoint_never_5xx(server):
     """Властивість: будь-яке тіло (випадкові типи, юнікод, керівні символи, вкладеність, великі числа) → 2xx/4xx з JSON {ok}.
     Жодної 5xx і жодного збою обробника (відтворювано: seed = номер випадку)."""
