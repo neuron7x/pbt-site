@@ -13,6 +13,7 @@ BBOX = (44.0, 52.6, 22.0, 40.5)            # Україна з запасом: �
 TIMEOUT_S = 6.0
 TRUCK = {'height': 4.0, 'width': 2.55, 'length': 16.5, 'weight': 40.0, 'axle_load': 10.0}   # типовий автопоїзд із тралом
 TRUCK_LIMITS = {'height': (2.0, 6.0), 'width': (2.0, 6.0), 'length': (6.0, 30.0), 'weight': (3.5, 150.0)}
+REACH_KM = (1.0, 180.0)                    # радіус зони дорогами: швидкість ≤ 90 км/год × час ≤ 2 год
 KINDS = {'city': 0, 'town': 1, 'village': 2, 'hamlet': 3}
 CELL = 4                                    # клітинок сітки на градус (0,25° ≈ 18–28 км)
 
@@ -104,17 +105,32 @@ def route(a, b, dims=None):
     return out
 
 
-def isochrone(p, minutes, costing, dims=None):
-    """Зона досяжності за час. Автопоїзд — з тими самими габаритами, що й маршрут: без costing_options рушій
-    рахував би власний типовий вантажний, і зона розходилася б із маршрутом для того самого вантажу."""
-    if costing not in ('auto', 'truck') or minutes not in (15, 30, 60, 90, 120):
+def reach(text):
+    """Радіус зони досяжності дорогами, км (до десятих); порожньо → None (зона за часом рушія)."""
+    if text in (None, ''):
+        return None
+    try:
+        v = float(text)
+    except ValueError:
+        raise BadRequest('km') from None
+    if not (math.isfinite(v) and REACH_KM[0] <= v <= REACH_KM[1]):
+        raise BadRequest('km')
+    return round(v, 1)
+
+
+def isochrone(p, minutes, costing, dims=None, km=None):
+    """Зона досяжності: за час рушія (minutes) або за довжиною шляху дорогами (km — модель сталої швидкості
+    автопоїзда, web/js/karta-travel.mjs); рівно одне з двох. Автопоїзд — з тими самими габаритами, що й маршрут:
+    без costing_options рушій рахував би власний типовий вантажний, і зона розходилася б із маршрутом."""
+    if costing not in ('auto', 'truck') or (km is None) == (minutes == 0) or (km is None and minutes not in (15, 30, 60, 90, 120)):
         raise BadRequest('isochrone')
     body = {'locations': [{'lat': p[0], 'lon': p[1]}], 'costing': costing,
-            'contours': [{'time': minutes}], 'polygons': True, 'denoise': 0.5, 'generalize': 150}
+            'contours': [{'time': minutes} if km is None else {'distance': km}], 'polygons': True, 'denoise': 0.5, 'generalize': 150}
     if costing == 'truck':
         body['costing_options'] = {'truck': dims or TRUCK}
     fc = _engine('isochrone', body)
-    return {'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'properties': {'minutes': minutes, 'costing': costing},
+    props = {'minutes': minutes, 'costing': costing} if km is None else {'km': km, 'costing': costing}
+    return {'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'properties': props,
                                                        'geometry': f['geometry']} for f in fc.get('features', [])[:1]]}
 
 

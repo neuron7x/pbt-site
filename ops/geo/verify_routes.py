@@ -10,7 +10,9 @@
   2. маршрут ≥ геодезичної відстані WGS84 (server/geodesy.py) — дорога не коротша за еліпсоїд;
   3. вантажний профіль (габарити з еталона): маршрут є (еталонні точки мусять бути досяжні автопоїздом),
      час ≥ легкового, довжина ≥ геодезичної.
-Плюс димові: ізохрона 30 хв від бази — непорожній полігон; locate — знайдено ребро дороги біля бази.
+Плюс димові: ізохрона 30 хв від бази — непорожній полігон; locate — знайдено ребро дороги біля бази;
+ізодистанція автопоїзда 10 км (модель сталої швидкості, web/js/karta-travel.mjs): рушій підтверджує метрику
+«distance», а зона лежить у геодезичному крузі того ж радіуса — шлях дорогами не коротший за еліпсоїд.
 Код 0 лише якщо пройшло все; звіт пишеться завжди."""
 import argparse
 import json
@@ -69,6 +71,14 @@ def main(argv=None):
         loc = actor.locate({'locations': [pt(base)], 'costing': 'auto', 'verbose': True})[0]
         report['locate_sample'] = (loc.get('edges') or [None])[0]         # сира форма ребра — під неї пишеться панель кліку
         ok &= len(ring) >= 8 and bool(loc.get('edges'))
+        d_km = 10
+        zone = actor.isochrone({'locations': [pt(base)], 'costing': 'truck', 'costing_options': {'truck': ref['truck']},
+                                'contours': [{'distance': d_km}], 'polygons': True})['features'][0]
+        far = max(geodesy.inverse(base['lat'], base['lon'], lat, lon) for lon, lat in zone['geometry']['coordinates'][0]) / 1000
+        report['truck_reach_10km'] = {'properties': zone.get('properties'), 'vertices': len(zone['geometry']['coordinates'][0]),
+                                      'farthest_geodesic_km': round(far, 3)}
+        # запас 10 % + 0,5 км — крок сітки ізолінії рушія; нижня межа відсікає вироджену зону
+        ok &= (zone.get('properties') or {}).get('metric') == 'distance' and 0.3 * d_km <= far <= 1.1 * d_km + 0.5
     except Exception as e:  # noqa: BLE001
         report['smoke_error'] = f'{type(e).__name__}: {e}'[:300]; ok = False
     report['ok'] = bool(ok)
