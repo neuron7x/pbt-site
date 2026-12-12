@@ -43,7 +43,9 @@ jobs:
       - name: Free runner disk and install tools
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends osmium-tool
+          # не `update && install` в одному рядку: під bash -e збій update мовчки пропускав install (run 48908709676)
+          bash tools/ci/provision.sh apt:osmium-tool
+          osmium --version
           python -m pip install --require-hashes -r ops/geo/requirements.txt
           df -h / | tail -1
       - name: Fetch the OSM extract (input recorded by hash and replication timestamp)

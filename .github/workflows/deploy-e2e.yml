@@ -67,6 +67,7 @@ jobs:
       - name: bootstrap (apt) and CI-only Caddy network deny
         run: |
           set -eu
+          bash tools/ci/provision.sh sources                 # deploy.py bootstrap сам кличе apt
           sudo python3 ops/deploy/deploy.py bootstrap
           sudo install -d /etc/systemd/system/caddy.service.d
           printf '[Service]\nIPAddressDeny=any\nIPAddressAllow=localhost\n' | sudo tee /etc/systemd/system/caddy.service.d/ci-no-acme.conf
