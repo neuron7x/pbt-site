@@ -44,10 +44,11 @@ def test_accent_hi_is_the_minimal_lightening_that_reaches_aa():
 def test_lighten_to_fails_closed_when_contrast_is_unreachable():
     """Аудит 2 (D11): lighten_to('#405DFF', '#BBBBBB', 4.5) крутився безкінечно; тепер — ValueError за межею L = 1."""
     import multiprocessing
-    with multiprocessing.get_context('fork').Pool(1) as pool:
+    # spawn, не fork: fork у багатопотоковому процесі pytest — DeprecationWarning Python 3.12 і ризик взаємного блокування
+    with multiprocessing.get_context('spawn').Pool(1) as pool:
         job = pool.apply_async(ref.lighten_to, ('#405DFF', '#BBBBBB', 4.5))
         with pytest.raises(ValueError, match='недосяжний'):
-            job.get(timeout=5)                      # зависання = multiprocessing.TimeoutError, не ValueError
+            job.get(timeout=30)                     # зависання = multiprocessing.TimeoutError, не ValueError; запас — на старт процесу
     assert ref.contrast(ref.lighten_to('#405DFF', '#111B37', 4.5), '#111B37') >= 4.5
 
 
