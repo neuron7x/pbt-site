@@ -28,7 +28,8 @@ def repo(tmp_path):
     r = tmp_path / 'r'
     r.mkdir()
     sh(r, 'init', '-q')
-    base = commit(r, {'mod.py': 'def f():\n    return 1\n', 'mod.cjs': 'exports.f = () => 1;\n',
+    # власний pytest.ini: без нього rootdir і addopts бралися б із конфігу теки-предка (напр. ~/pyproject.toml над TMPDIR)
+    base = commit(r, {'pytest.ini': '[pytest]\n', 'mod.py': 'def f():\n    return 1\n', 'mod.cjs': 'exports.f = () => 1;\n',
                       'tests/test_old.py': 'def test_old():\n    assert True\n'}, 'base')
     return r, base
 
