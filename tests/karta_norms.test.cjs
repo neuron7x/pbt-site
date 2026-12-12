@@ -75,6 +75,7 @@ test('межі введення одні на трьох рівнях: чист�
   assert.deepEqual(server, { height: [...RANGE.h], width: [...RANGE.w], length: [...RANGE.l], weight: [...RANGE.t] });
   const speedTag = (html.match(/<input id="ktSpeed"[^>]*>/) || [''])[0];
   assert.deepEqual([attr(speedTag, 'min'), attr(speedTag, 'max'), attr(speedTag, 'step')], [String(SPEED.min), String(SPEED.max), 'any']);
+  for (const tag of [...inputs, speedTag]) assert.equal(attr(tag, 'inputmode'), 'decimal', tag);    // дробове число — клавіатура з десятковим роздільником
   const longest = Math.max(...[...html.matchAll(/<option value="(\d+)">/g)].map(m => Number(m[1])));
   const reach = /^REACH_KM = \(([\d.]+), ([\d.]+)\)/m.exec(geo);
   assert.ok(reach, 'REACH_KM у server/geo.py');
