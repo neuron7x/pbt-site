@@ -18,8 +18,9 @@ jobs:
     name: Independent exact-main make gate (no main mutation)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    # Two hosted attempts spent 13–14 minutes provisioning before the unchanged gate.
-    timeout-minutes: 45
+    # Two hosted attempts spent 13–14 minutes provisioning before the unchanged gate. 12.12.2026: successful runs take
+    # 32–37 min; 60 leaves room for a slow runner (tests/test_ci_time_budget.py).
+    timeout-minutes: 60
     env:
       PYTHONDONTWRITEBYTECODE: '1'
       PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
@@ -44,9 +45,11 @@ jobs:
         run: python -m pip install --disable-pip-version-check --require-hashes -r requirements.txt
       - name: Install baseline browser media prerequisites
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends ffmpeg
-          python -m playwright install --with-deps chromium webkit firefox
+          # Network-only retry for runner provisioning; tests themselves are never retried. Each failed attempt stays visible as a warning.
+          retry() { for i in 1 2 3; do "$@" && return 0; echo "::warning::install attempt $i/3 failed: $*"; sleep $((i * 20)); done; return 1; }
+          retry sudo apt-get update -q
+          retry sudo apt-get install -y --no-install-recommends ffmpeg
+          retry python -m playwright install --with-deps chromium webkit firefox
       - name: Run unchanged main make gate at its immutable SHA
         run: make gate
       - name: Attach truthful baseline provenance
@@ -96,9 +99,11 @@ jobs:
         run: python -m pip install --disable-pip-version-check --require-hashes -r requirements.txt
       - name: Install browser and media prerequisites
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends ffmpeg
-          python -m playwright install --with-deps chromium webkit firefox
+          # Network-only retry for runner provisioning; tests themselves are never retried. Each failed attempt stays visible as a warning.
+          retry() { for i in 1 2 3; do "$@" && return 0; echo "::warning::install attempt $i/3 failed: $*"; sleep $((i * 20)); done; return 1; }
+          retry sudo apt-get update -q
+          retry sudo apt-get install -y --no-install-recommends ffmpeg
+          retry python -m playwright install --with-deps chromium webkit firefox
       - name: Execute selected tests on exact head and on merge-base
         run: python tools/red_on_base.py --base "$PBT_BASE_SHA" --head "$PBT_HEAD_SHA" --out artifacts/red-on-base.json
       - name: Preserve scoped negative-control report
@@ -113,12 +118,14 @@ jobs:
   release-gate:
     name: Native contracts → full gate → offline bundles / lab metrics
     runs-on: ubuntu-24.04
-    # 23abcfe: 29m35s with a cold runner. Leave headroom for full proof and uploads.
-    timeout-minutes: 40
+    # 23abcfe: 29m35s with a cold runner. 12.12.2026: successful runs 35–38 min, and run 48891190703 was cancelled at
+    # 40 min after a 36 min gate. 60 leaves room for a slow runner (tests/test_ci_time_budget.py).
+    timeout-minutes: 60
     env:
       PYTHONDONTWRITEBYTECODE: '1'
       PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
-      PYTEST_ADDOPTS: '--junitxml=artifacts/full-junit.xml'
+      # --durations: the 30 slowest phases are printed in every run — optimisation starts from this measurement
+      PYTEST_ADDOPTS: '--junitxml=artifacts/full-junit.xml --durations=30'
       PBT_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - name: Verified checkout (v7.0.1, Node 24)
@@ -151,9 +158,11 @@ jobs:
         run: python -m pip install --disable-pip-version-check --require-hashes -r requirements.txt
       - name: FFmpeg та системні бібліотеки браузерів
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends ffmpeg
-          python -m playwright install --with-deps chromium webkit firefox
+          # Network-only retry for runner provisioning; tests themselves are never retried. Each failed attempt stays visible as a warning.
+          retry() { for i in 1 2 3; do "$@" && return 0; echo "::warning::install attempt $i/3 failed: $*"; sleep $((i * 20)); done; return 1; }
+          retry sudo apt-get update -q
+          retry sudo apt-get install -y --no-install-recommends ffmpeg
+          retry python -m playwright install --with-deps chromium webkit firefox
       - name: Швидкий контрактний smoke до дорогого повного gate
         run: |
           python -m pytest -q -p no:cacheprovider \
@@ -164,6 +173,22 @@ jobs:
             tests/test_bundle_contract.py
       - name: Повний незмінений релізний гейт
         run: make gate
+      - name: JUnit is binding — no skip, no dilution, every required identity present
+        # Same verifier as offline acceptance (tools/meta_evidence_gate.junit): a green job can no longer carry a skipped,
+        # missing or renamed critical test that only `make accept` would have caught days later.
+        run: |
+          python - <<'PY'
+          import io, json, sys, zipfile
+          sys.path.insert(0, '.')
+          from tools import meta_evidence_gate as gate
+          policy = json.load(open('config/evidence-policy.json', encoding='utf-8'))
+          required = json.load(open('config/required-tests.json', encoding='utf-8'))['required']['release']
+          buf = io.BytesIO()
+          with zipfile.ZipFile(buf, 'w') as z:
+              z.write('artifacts/full-junit.xml')
+          cases = gate.junit(zipfile.ZipFile(buf), 'artifacts/full-junit.xml', policy['min_tests']['release'], required)
+          print(f'JUNIT BINDING PASS cases={cases} required={len(required)} floor={policy["min_tests"]["release"]}')
+          PY
       - name: Immutable offline entrypoints and byte-level SHA-256
         run: |
           test -s artifacts/full-junit.xml
@@ -219,6 +244,40 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+
+  junit-ratchet:
+    name: Base-relative JUnit ratchet (no silent test loss)
+    # min_tests.release is an absolute floor (390) far below the real suite: most tests could vanish and stay green.
+    # This oracle is relative: nothing executed on the immutable base may disappear from the PR JUnit without an
+    # auditable entry in config/test-removals.json.
+    if: github.event_name == 'pull_request'
+    needs: [baseline-control, release-gate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PBT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      PBT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Immutable exact-head checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Exact revision
+        run: test "$(git rev-parse HEAD)" = "$PBT_HEAD_SHA"
+      - name: Same-run base and head JUnit, then the ratchet
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'pbt-main-baseline-*' --pattern 'pbt-release-*' --dir "$RUNNER_TEMP/junit"
+          base="$(ls -d "$RUNNER_TEMP"/junit/pbt-main-baseline-* | sort -V | tail -n 1)"
+          head="$(ls -d "$RUNNER_TEMP"/junit/pbt-release-* | sort -V | tail -n 1)"
+          test "$(cat "$base/base-commit.txt")" = "$PBT_BASE_SHA"
+          python3 tools/junit_ratchet.py --base "$base/base-junit.xml" --head "$head/artifacts/full-junit.xml" \
+            --removals config/test-removals.json
 
   meta-self-test:
     name: Offline evidence verifier → positive + adversarial mutation controls
@@ -298,7 +357,8 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$PBT_HEAD_SHA"
           python -m pip install --disable-pip-version-check --require-hashes -r requirements.txt
-          python -m playwright install --with-deps chromium
+          retry() { for i in 1 2 3; do "$@" && return 0; echo "::warning::install attempt $i/3 failed: $*"; sleep $((i * 20)); done; return 1; }
+          retry python -m playwright install --with-deps chromium
       - name: Every designated fault must be killed by its oracle
         run: python tools/mutation_run.py --jobs 2 --out artifacts/mutation/mutation-ledger.json
       - name: Reviewed DOM sinks and three-valued release decision

@@ -42,6 +42,11 @@
       </fieldset>
       <ul class="kt-norms" id="ktNorms" aria-live="polite"></ul>
       <div class="kt-iso">
+        <label for="ktSpeed">Середня швидкість руху автопоїзда, км/год</label>
+        <input id="ktSpeed" type="number" inputmode="numeric" min="10" max="90" step="1" value="40">
+        <p class="kt-note">Час автопоїзда = довжина його маршруту ÷ ця швидкість, без зупинок. Зона досяжності — за тією ж швидкістю.</p>
+      </div>
+      <div class="kt-iso">
         <label for="ktIsoMin">Зона досяжності автопоїздом</label>
         <select id="ktIsoMin"><option value="0">не показувати</option><option value="30">30 хв</option><option value="60">1 год</option><option value="90">1 год 30 хв</option><option value="120">2 год</option></select>
         <p class="kt-note" id="ktIsoNote">Від бази; після кліку — від обраної точки. Типові габарити 4,0 × 2,55 × 16,5 м, 40 т.</p>
