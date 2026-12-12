@@ -1,6 +1,7 @@
 """Сторінка /karta/ (docs/geo/SPEC.md, ітерація 1б): MapLibre під суворою CSP і Trusted Types, клік → поселення, дорога,
 маршрут від бази двома профілями; прапорець з одного файла даних; пошук. Рушій і тайли — підставні (порожній PMTiles)."""
 import json
+import sqlite3
 import struct
 
 import server.geo as geo
@@ -259,3 +260,28 @@ def test_restriction_signs_come_from_the_data_layer_with_plain_labels_and_an_hon
         assert [e for e in pg.errors if '/api/geo/' not in e] == [], pg.errors
     finally:
         c.close()
+
+
+def test_click_names_the_real_osm_surface_and_warns_when_the_truck_exceeds_a_posted_limit(browser, srv, tmp_path):
+    """Шар roads.sqlite: замість категорії рушія «тверде, рівне» панель називає матеріал і стан з OSM, а обмеження
+    маси лінії порівнює з введеними габаритами. Без шару — як раніше (контроль у тесті кліку вище)."""
+    eng = Engine(shapes=(polyline6(LINE), polyline6(LINE)))
+    c, pg = open_map(browser, srv, tmp_path, eng.url)
+    try:
+        with sqlite3.connect(tmp_path / 'geo' / 'roads.sqlite') as db:
+            db.execute('CREATE TABLE road(id INTEGER PRIMARY KEY, tags TEXT NOT NULL)')
+            db.execute('INSERT INTO road VALUES (?, ?)', (882849313, json.dumps({'surface': 'asphalt', 'smoothness': 'bad', 'maxweight': '30', 'bridge': 'yes'})))
+        db.close()
+        pg.locator('#ktMap canvas').click(position={'x': 300, 'y': 300})
+        pg.wait_for_function("() => document.querySelector('#ktPanel .is-truck')")
+        text = pg.locator('#ktPanel').inner_text()
+        for part in ('асфальт', 'поганий', 'Обмеження: маса', '30 т', 'Автопоїзд не проходить: маса 40 т понад 30 т', 'Дані лінії OSM 882849313'):
+            assert part in text, (part, text)
+        assert 'тверде, рівне' not in text, text                                    # категорія рушія не підміняє даних
+        pg.locator('#ktTools summary').click()
+        pg.locator('#ktDims input[name=t]').fill('24')
+        pg.locator('#ktDims input[name=t]').blur()
+        pg.wait_for_function("() => document.querySelector('#ktPanel').textContent.includes('24 т') && !document.querySelector('#ktPanel .kt-road-warn')")
+        assert pg.errors == [], pg.errors
+    finally:
+        c.close(); eng.close()
