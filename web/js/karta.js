@@ -3,6 +3,7 @@
 import * as ml from '../vendor/maplibre-gl.mjs';
 import { style, shield, signs } from './karta-style.js';
 import { assess } from './karta-norms.mjs';
+import { describe as roadFacts } from './karta-road.mjs';
 import { minutes, reachKm, speed } from './karta-travel.mjs';
 
 const $ = id => document.getElementById(id);
@@ -66,8 +67,18 @@ async function inspect(lat, lon, title) {
     el('h1', 'kt-h', name), el('p', 'kt-coord', `${lat.toFixed(5)}° пн. ш., ${lon.toFixed(5)}° сх. д.`)];
   if (adm) nodes.push(rows([['Громада', adm.hromada && adm.hromada.name], ['Район', adm.raion && adm.raion.name], ['Область', adm.oblast && adm.oblast.name],
     ['КАТОТТГ громади', adm.hromada && adm.hromada.katottg]]));
-  if (rd) nodes.push(rows([['Дорога', rd.names.join(' · ') || 'без назви'], ['Клас', ROAD[rd.class] || rd.class], ['Покриття', SURFACE[rd.surface] || rd.surface],
-    ['Споруда', rd.bridge ? 'міст' : rd.tunnel ? 'тунель' : null]]));
+  if (rd) {
+    /* справжні теги лінії OSM (шар roads.sqlite) — замість категорії рушія, коли вони є; немає — категорія рушія, як і раніше */
+    const osm = roadFacts(rd.osm, used);
+    nodes.push(rows([['Дорога', rd.names.join(' · ') || 'без назви'], ['Клас', ROAD[rd.class] || rd.class],
+      ...(osm.rows.length ? osm.rows : [['Покриття', SURFACE[rd.surface] || rd.surface], ['Споруда', rd.bridge ? 'міст' : rd.tunnel ? 'тунель' : null]])]));
+    if (osm.warnings.length) {
+      const ul = el('ul', 'kt-norms kt-road-warn');
+      ul.append(...osm.warnings.map(w => el('li', w.key === 'over' ? 'is-permit' : 'is-local', w.text)));
+      nodes.push(ul);
+    }
+    if (rd.osm) nodes.push(el('p', 'kt-note', `Дані лінії OSM ${rd.way}: записи картографів на дату даних; відсутність обмеження тут не означає, що його немає на дорозі.`));
+  }
   if (R) {
     nodes.push(el('p', 'kt-eyebrow', 'Від бази · Полтава'), rows([['По прямій (WGS84)', km(R.geodesic_km)],
       ['Легковий', `${km(R.auto.km)} · ${hm(R.auto.min)}`],
