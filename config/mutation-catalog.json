@@ -693,6 +693,21 @@
    ]
   },
   {
+   "id": "M-ENV-file-path-ignored",
+   "task": "TEST-ISOLATION",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "    f = Path(os.environ.get('PBT_ENV_FILE') or ROOT / '.env')\n",
+     "replace": "    f = ROOT / '.env'\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_ambient_isolation.py::test_env_file_is_the_one_named_by_PBT_ENV_FILE"
+   ],
+   "note": "Сервер ігнорує PBT_ENV_FILE і читає .env свого дерева: тести не можуть відрізати файл оточення живого сайту."
+  },
+  {
    "id": "M-EVD-01-drift",
    "task": "EVD-01",
    "edits": [
@@ -1436,6 +1451,21 @@
    ]
   },
   {
+   "id": "M-TEST-isolation-keeps-server-env",
+   "task": "TEST-ISOLATION",
+   "edits": [
+    {
+     "file": "tests/conftest.py",
+     "find": "    for name in server_env_names():\n        environ.pop(name, None)\n",
+     "replace": "    for name in ():\n        environ.pop(name, None)\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_ambient_isolation.py::test_hostile_ambient_environment_is_replaced_before_any_server_starts"
+   ],
+   "note": "Ізоляція не прибирає змінні сервера: ключі й ліміти з оболонки потрапляють у тестові сервери (аудит 12.12)."
+  },
+  {
    "id": "M-WEB-01-hide-focused",
    "task": "WEB-01.T",
    "edits": [
@@ -1504,36 +1534,6 @@
    "oracle": [
     "tests/test_business_parity.py::test_fleet_and_material_facts_agree_between_catalog_and_interface"
    ]
-  },
-  {
-   "id": "M-TEST-isolation-keeps-server-env",
-   "task": "TEST-ISOLATION",
-   "edits": [
-    {
-     "file": "tests/conftest.py",
-     "find": "    for name in server_env_names():\n        environ.pop(name, None)\n",
-     "replace": "    for name in ():\n        environ.pop(name, None)\n"
-    }
-   ],
-   "oracle": [
-    "tests/test_ambient_isolation.py::test_hostile_ambient_environment_is_replaced_before_any_server_starts"
-   ],
-   "note": "Ізоляція не прибирає змінні сервера: ключі й ліміти з оболонки потрапляють у тестові сервери (аудит 12.12)."
-  },
-  {
-   "id": "M-ENV-file-path-ignored",
-   "task": "TEST-ISOLATION",
-   "edits": [
-    {
-     "file": "server/app.py",
-     "find": "    f = Path(os.environ.get('PBT_ENV_FILE') or ROOT / '.env')\n",
-     "replace": "    f = ROOT / '.env'\n"
-    }
-   ],
-   "oracle": [
-    "tests/test_ambient_isolation.py::test_env_file_is_the_one_named_by_PBT_ENV_FILE"
-   ],
-   "note": "Сервер ігнорує PBT_ENV_FILE і читає .env свого дерева: тести не можуть відрізати файл оточення живого сайту."
   }
  ]
 }

@@ -32,6 +32,8 @@ def isolate(environ):
     Стан сервера (журнал, сіль IP) — у власному тимчасовому каталозі сесії, не в репозиторному data/."""
     for name in server_env_names():
         environ.pop(name, None)
+    for name in [k for k in environ if k.startswith('GIT_CONFIG')]:           # і конфіг git з оточення: GIT_CONFIG_COUNT/KEY_n/VALUE_n, _PARAMETERS
+        environ.pop(name)
     environ.update(PINNED)
     environ['PBT_DATA_DIR'] = tempfile.mkdtemp(prefix='pbt-test-data-')
 

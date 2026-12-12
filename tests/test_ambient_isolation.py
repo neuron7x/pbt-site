@@ -19,13 +19,15 @@ def test_hostile_ambient_environment_is_replaced_before_any_server_starts(tmp_pa
     live = str(tmp_path / 'live-site-state')
     env = {'PATH': '/usr/bin', 'LANG': 'uk_UA.UTF-8', 'TMPDIR': '/var/tmp', 'ASSIST_LLM': '1', 'ALLOWED_ORIGINS': 'https://x.example',
            'RATE_LEAD_DAY': '1', 'MAX_CONNECTIONS': '1', 'GEO_DIR': '/srv/geo', 'GEO_ENGINE_URL': 'http://127.0.0.1:4181',
-           'PBT_DATA_DIR': live, 'PBT_ENV_FILE': '/etc/site.env', 'GIT_CONFIG_GLOBAL': '/home/x/.gitconfig', **dict.fromkeys(SECRETS, 'live')}
+           'PBT_DATA_DIR': live, 'PBT_ENV_FILE': '/etc/site.env', 'GIT_CONFIG_GLOBAL': '/home/x/.gitconfig', **dict.fromkeys(SECRETS, 'live'),
+           'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_KEY_0': 'commit.gpgsign', 'GIT_CONFIG_VALUE_0': 'true', 'GIT_CONFIG_PARAMETERS': "'commit.gpgsign=true'"}
     isolate(env)
     assert (env['PATH'], env['LANG'], env['TMPDIR']) == ('/usr/bin', 'uk_UA.UTF-8', '/var/tmp')       # не серверне — як було
     for name in (*SECRETS, 'ASSIST_LLM', 'ALLOWED_ORIGINS', 'RATE_LEAD_DAY', 'MAX_CONNECTIONS', 'GEO_DIR'):
         assert name not in env, name
     assert env['GEO_ENGINE_URL'] == 'http://127.0.0.1:9' and env['PBT_ENV_FILE'] == os.devnull
     assert env['GIT_CONFIG_GLOBAL'] == os.devnull and env['GIT_CONFIG_NOSYSTEM'] == '1'
+    assert sorted(k for k in env if k.startswith('GIT_CONFIG')) == ['GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM']   # і конфігу «з команди» немає
     assert env['PBT_DATA_DIR'] != live and Path(env['PBT_DATA_DIR']).is_dir() and not Path(live).exists()
 
 
@@ -43,7 +45,7 @@ def test_this_session_runs_isolated_and_git_sees_no_user_or_system_config(tmp_pa
     assert os.environ.get('PBT_ENV_FILE') == os.devnull and os.environ.get('GIT_CONFIG_GLOBAL') == os.devnull
     assert os.environ.get('GIT_CONFIG_NOSYSTEM') == '1'
     listed = subprocess.run(['git', 'config', '--list', '--show-scope'], cwd=tmp_path, capture_output=True, text=True, timeout=30)
-    assert listed.returncode == 0 and [line for line in listed.stdout.splitlines() if line.split('\t')[0] in ('global', 'system')] == [], listed.stdout
+    assert listed.returncode == 0 and [line for line in listed.stdout.splitlines() if line.split('\t')[0] in ('global', 'system', 'command')] == [], listed.stdout
 
 
 def test_env_file_is_the_one_named_by_PBT_ENV_FILE(tmp_path):
