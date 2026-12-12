@@ -3,7 +3,8 @@
 
     install.py [--tag geo-YYYYMMDD-N] [--dir ~/.local/share/plainbud-site/geo] [--no-engine]
 
-Кожен файл: уже є з тим самим SHA-256 → пропуск; інакше завантаження в .part, звірка SHA-256 з маніфестом, атомарна
+Кожен файл (обов'язкові FILES і шари LAYERS, названі маніфестом): уже є з тим самим SHA-256 → пропуск;
+шар, якого обраний реліз не називає, прибирається — дані різних релізів не змішуються; інакше завантаження в .part, звірка SHA-256 з маніфестом, атомарна
 заміна. manifest.json пишеться ОСТАННІМ — інтерфейс показує нову дату даних лише коли все на місці. Хеш не збігся →
 старі дані лишаються, код 1. Рушій: venv із закріпленим pyvalhalla (ops/geo/requirements.txt), перезапуск plainbud-geo.service."""
 import argparse
@@ -17,6 +18,7 @@ import sys
 REPO = 'neuron7x/plainbud-site'
 ROOT = Path(__file__).resolve().parents[2]
 FILES = ('ukraine.pmtiles', 'valhalla_tiles.tar', 'places.json', 'route-check.json', 'restrictions.json', 'admin.json')
+LAYERS = ('roads.sqlite',)      # шари, яких немає в релізах до geo-20261210-13 включно: ставляться, коли маніфест їх називає
 
 
 def sha256(path):
@@ -49,7 +51,7 @@ def install(tag, target, fetch=gh_fetch):
     if manifest.get('schema') != 'pbt-geo-manifest-v1' or not set(FILES) <= set(manifest.get('files', {})):
         part.unlink(); raise ValueError('manifest: wrong schema or incomplete file set')
     changed = []
-    for name in FILES:
+    for name in (*FILES, *(n for n in LAYERS if n in manifest['files'])):
         want, dst = manifest['files'][name], target / name
         if dst.is_file() and dst.stat().st_size == want['bytes'] and sha256(dst) == want['sha256']:
             continue
@@ -58,6 +60,9 @@ def install(tag, target, fetch=gh_fetch):
         if sha256(tmp) != want['sha256']:
             tmp.unlink(); part.unlink(); raise ValueError(f'{name}: sha256 mismatch — старі дані лишаються')
         os.replace(tmp, dst); changed.append(name)
+    for name in LAYERS:                                   # шар іншого релізу поруч із цим графом давав би чужі теги
+        if name not in manifest['files'] and (target / name).is_file():
+            (target / name).unlink(); changed.append(f'-{name}')
     old = target / 'manifest.json'
     if not old.is_file() or old.read_bytes() != part.read_bytes():
         os.replace(part, old); changed.append('manifest.json')

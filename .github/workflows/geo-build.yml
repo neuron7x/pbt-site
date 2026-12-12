@@ -75,7 +75,7 @@ jobs:
         run: |
           osmium extract -b "$(python -c "import json; print(json.load(open('ops/geo/reference_preflight.json'))['bbox'])")" \
             work/ukraine.osm.pbf -o work/preflight.osm.pbf
-          COVERAGE_MIN=0 ops/geo/graph.sh work/preflight.osm.pbf work/preflight ops/geo/reference_preflight.json 50 1 1 0 0   # рамка ріже дороги — зв'язність лише звітом
+          COVERAGE_MIN=0 ROADS_MIN=200 ops/geo/graph.sh work/preflight.osm.pbf work/preflight ops/geo/reference_preflight.json 50 1 1 0 0   # рамка ріже дороги — зв'язність лише звітом
           python ops/geo/manifest.py --dir work/preflight --osm-url preflight --osm-sha256 preflight --osm-timestamp preflight \
             --planetiler preflight --valhalla preflight --osmium preflight --source-sha preflight > /dev/null 2> work/preflight-manifest.err || true
           grep -qF "розміру: ['ukraine.pmtiles']" work/preflight-manifest.err   # бракує рівно тайлів — граф, поселення й звірка на місці
