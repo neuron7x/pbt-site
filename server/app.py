@@ -724,7 +724,10 @@ WEB_REAL = os.path.realpath(WEB)
 
 def in_web(path):
     """Реальний (після розіменування symlink) шлях — сам web/ або його нащадок. Порівняння з роздільником: 'web_x' не є нащадком 'web'."""
-    real = os.path.realpath(path)
+    try:
+        real = os.path.realpath(path)
+    except ValueError:                           # %00 або непарний сурогат у шляху: ОС такого імені не приймає — файла немає
+        return False
     return real == WEB_REAL or real.startswith(WEB_REAL + os.sep)
 
 

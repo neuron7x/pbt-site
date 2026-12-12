@@ -1436,6 +1436,21 @@
    ]
   },
   {
+   "id": "M-STATIC-nul-path-unhandled",
+   "task": "STATIC-PATH",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "    except ValueError:                           # %00 або непарний сурогат у шляху",
+     "replace": "    except KeyError:                             # %00 або непарний сурогат у шляху"
+    }
+   ],
+   "oracle": [
+    "tests/test_api.py::test_nul_byte_or_lone_surrogate_in_the_path_is_an_ordinary_404"
+   ],
+   "note": "ValueError з os.path.realpath для %00 у шляху не обробляється: з'єднання без відповіді (аудит 12.12)."
+  },
+  {
    "id": "M-WEB-01-hide-focused",
    "task": "WEB-01.T",
    "edits": [
