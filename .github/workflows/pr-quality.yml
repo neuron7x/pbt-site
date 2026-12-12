@@ -45,7 +45,9 @@ jobs:
         run: python -m pip install --disable-pip-version-check --require-hashes -r requirements.txt
       - name: Install baseline browser media prerequisites
         run: |
-          # Network-only retry for runner provisioning; tests themselves are never retried. Each failed attempt stays visible as a warning.
+          # Ця job перевіряє БАЗУ її власним деревом, де скрипта підготовки раннера може ще не бути, тож ті самі правила — тут:
+          # стороннє джерело apt (packages.microsoft.com, 403 у runs 48847313977 і 48908709676) вимкнено, повтор — лише встановлення.
+          sudo grep -lZ 'packages.microsoft.com' /etc/apt/sources.list.d/* 2>/dev/null | xargs -0r -I{} sudo mv -- {} {}.disabled-by-ci
           retry() { for i in 1 2 3; do "$@" && return 0; echo "::warning::install attempt $i/3 failed: $*"; sleep $((i * 20)); done; return 1; }
           retry sudo apt-get update -q
           retry sudo apt-get install -y --no-install-recommends ffmpeg
@@ -99,11 +101,7 @@ jobs:
         run: python -m pip install --disable-pip-version-check --require-hashes -r requirements.txt
       - name: Install browser and media prerequisites
         run: |
-          # Network-only retry for runner provisioning; tests themselves are never retried. Each failed attempt stays visible as a warning.
-          retry() { for i in 1 2 3; do "$@" && return 0; echo "::warning::install attempt $i/3 failed: $*"; sleep $((i * 20)); done; return 1; }
-          retry sudo apt-get update -q
-          retry sudo apt-get install -y --no-install-recommends ffmpeg
-          retry python -m playwright install --with-deps chromium webkit firefox
+          bash tools/ci/provision.sh apt:ffmpeg playwright:chromium,webkit,firefox
       - name: Execute selected tests on exact head and on merge-base
         run: python tools/red_on_base.py --base "$PBT_BASE_SHA" --head "$PBT_HEAD_SHA" --out artifacts/red-on-base.json
       - name: Preserve scoped negative-control report
@@ -158,11 +156,7 @@ jobs:
         run: python -m pip install --disable-pip-version-check --require-hashes -r requirements.txt
       - name: FFmpeg та системні бібліотеки браузерів
         run: |
-          # Network-only retry for runner provisioning; tests themselves are never retried. Each failed attempt stays visible as a warning.
-          retry() { for i in 1 2 3; do "$@" && return 0; echo "::warning::install attempt $i/3 failed: $*"; sleep $((i * 20)); done; return 1; }
-          retry sudo apt-get update -q
-          retry sudo apt-get install -y --no-install-recommends ffmpeg
-          retry python -m playwright install --with-deps chromium webkit firefox
+          bash tools/ci/provision.sh apt:ffmpeg playwright:chromium,webkit,firefox
       - name: Швидкий контрактний smoke до дорогого повного gate
         run: |
           python -m pytest -q -p no:cacheprovider \
@@ -357,8 +351,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$PBT_HEAD_SHA"
           python -m pip install --disable-pip-version-check --require-hashes -r requirements.txt
-          retry() { for i in 1 2 3; do "$@" && return 0; echo "::warning::install attempt $i/3 failed: $*"; sleep $((i * 20)); done; return 1; }
-          retry python -m playwright install --with-deps chromium
+          bash tools/ci/provision.sh playwright:chromium
       - name: Every designated fault must be killed by its oracle
         run: python tools/mutation_run.py --jobs 2 --out artifacts/mutation/mutation-ledger.json
       - name: Reviewed DOM sinks and three-valued release decision
