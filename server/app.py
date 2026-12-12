@@ -83,7 +83,9 @@ DATA.chmod(0o700)
 
 
 def load_env():
-    f = ROOT / '.env'
+    """Файл оточення: PBT_ENV_FILE, типово <сайт>/.env. Явний шлях потрібен тестам (os.devnull — жодного файла):
+    інакше .env із дерева, де біжать тести, повертав би в процес ключі й адреси живого сайту."""
+    f = Path(os.environ.get('PBT_ENV_FILE') or ROOT / '.env')
     if f.exists():
         for line in f.read_text(encoding='utf-8').splitlines():
             line = line.strip()

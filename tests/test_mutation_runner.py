@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _tree(tmp_path, source='VALUE = 1\n', test='from target import VALUE\n\ndef test_value():\n    assert VALUE == 1\n'):
+    (tmp_path / 'pytest.ini').write_text('[pytest]\n')       # власний rootdir: конфіг теки-предка не впливає на вердикт
     (tmp_path / 'target.py').write_text(source)
     (tmp_path / 'test_target.py').write_text(test)
     return tmp_path
