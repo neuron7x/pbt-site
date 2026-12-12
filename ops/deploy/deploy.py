@@ -46,6 +46,8 @@ STATE_PROPS = ['-p', 'DynamicUser=yes', '-p', 'User=pbt-site', '-p', 'Group=pbt-
                '-p', 'EnvironmentFile=-/etc/pbt-site/env', '-p', 'Environment=PBT_DATA_DIR=/var/lib/pbt-site',
                '-p', 'Environment=LEAD_DB=/var/lib/pbt-site/leads.db', '-p', 'UMask=0077']
 ROLLBACK_BUDGET_S = 300
+STEP_TIMEOUT_S = 600            # стеля одного зовнішнього кроку (systemctl, systemd-run)
+CADDY_RELOAD_TIMEOUT_S = 120    # reload чинного Caddy триває секунди; довше — завис
 
 
 class Refusal(Exception):
@@ -124,8 +126,9 @@ class Host:
     """Усі шляхи — під root (у тестах — тимчасовий каталог); зовнішні команди — через задані бінарники."""
 
     def __init__(self, root='/', systemctl='/usr/bin/systemctl', systemd_run='/usr/bin/systemd-run',
-                 health_url='http://127.0.0.1:4180/api/health', health_wait=30.0, log=print):
+                 health_url='http://127.0.0.1:4180/api/health', health_wait=30.0, log=print, step_timeout=STEP_TIMEOUT_S):
         self.root = Path(root)
+        self.step_timeout = step_timeout
         self.systemctl = systemctl
         self.systemd_run = systemd_run
         self.health_url = health_url
@@ -140,11 +143,16 @@ class Host:
     def p(self, absolute):
         return self.root / absolute.lstrip('/')
 
-    def run(self, *cmd, check=True, **kw):
-        return subprocess.run(list(cmd), check=check, capture_output=True, text=True, timeout=600, **kw)
+    def run(self, *cmd, check=True, timeout=None, **kw):
+        """Завислий крок — це збій кроку з кодом 124, а не трасування: далі діє той самий шлях, що й для ненульового коду."""
+        limit = timeout or self.step_timeout
+        try:
+            return subprocess.run(list(cmd), check=check, capture_output=True, text=True, timeout=limit, **kw)
+        except subprocess.TimeoutExpired:
+            raise subprocess.CalledProcessError(124, list(cmd), stderr=f'не завершився за {limit:g} с') from None
 
-    def ctl(self, *args, check=True):
-        return self.run(self.systemctl, *args, check=check)
+    def ctl(self, *args, check=True, timeout=None):
+        return self.run(self.systemctl, *args, check=check, timeout=timeout)
 
     # ── журнал ─────────────────────────────────────────────
     def entries(self):
@@ -307,7 +315,17 @@ class Host:
         self.ctl('start', *TIMERS)
         if 'caddy' in changed:
             self.ctl('enable', '--quiet', 'caddy.service')
-            self.ctl('reload-or-restart', 'caddy.service')
+            try:
+                self.ctl('reload-or-restart', 'caddy.service', timeout=min(self.step_timeout, CADDY_RELOAD_TIMEOUT_S))
+            except subprocess.CalledProcessError as exc:
+                # CI 11.12.2026, runs 48867006455 і 48887129664: reload Caddy 2.6.2 одразу після старту завис на всі 600 с.
+                # Завислу задачу reload systemd не обов'язково замінить новою задачею restart, тож спершу SIGKILL усім
+                # процесам юніта (і Caddy, і завислому ExecReload): задача reload завершується, restart стартує з тією
+                # самою конфігурацією. Не вдався й він — збій активації (журнал, відкат). Перевірено на справжньому
+                # systemd у deploy-e2e: ExecReload підмінено на sleep 900.
+                self.log(f'caddy: reload не вдався ({(exc.stderr or "").strip() or exc.returncode}) — перезапуск')
+                self.ctl('kill', '--signal=SIGKILL', 'caddy.service', check=False)
+                self.ctl('restart', 'caddy.service')
         if not self.healthy():
             return False, before, switching or bool(changed)
         if switching or changed:
@@ -340,6 +358,10 @@ def preflight(host):
             raise Refusal(f'немає {binary} — спершу deploy.py bootstrap')
 
 
+def step_failure(exc):
+    return f'deploy FAIL: {" ".join(map(str, exc.cmd[:3]))} → код {exc.returncode}: {(exc.stderr or "").strip()[:300]}'
+
+
 def cmd_install(host, facts, sha):
     problems = check_facts(facts, sha)
     if problems:
@@ -347,11 +369,18 @@ def cmd_install(host, facts, sha):
     preflight(host)
     host.fetch(facts.get('PBT_REPO_URL') or DEFAULT_REPO, sha)
     host.extract(sha)
-    ok, before, acted = host.activate(sha, facts, 'install')
+    before = host.active_sha()
+    try:
+        ok, before, acted = host.activate(sha, facts, 'install')
+    except subprocess.CalledProcessError as exc:
+        # Крок активації впав або завис уже після перемикання: хост стоїть на неперевіреному релізі.
+        # Це той самий збій, що й непройдений health/smoke, — запис у журнал і автоматичний відкат.
+        print(step_failure(exc), file=sys.stderr)
+        ok, acted = False, True
     if ok:
         print(f'deploy OK: {sha}' + ('' if acted else ' (без змін)'))
         return 0
-    print(f'deploy FAIL: {sha} не пройшов health/smoke', file=sys.stderr)
+    print(f'deploy FAIL: {sha} не пройшов активацію, health або smoke', file=sys.stderr)
     host.record(sha=sha, action='install', result='fail', previous=before)
     if before and before != sha:
         print(f'deploy: автоматичний відкат на {before}', file=sys.stderr)
@@ -371,11 +400,15 @@ def cmd_rollback(host, facts, target=None):
     known = {e.get('sha') for e in host.entries() if e.get('result') == 'ok'}
     if target not in known or not (host.releases / target / '.release-sha').is_file():
         raise Refusal(f'{target} не був успішно розгорнутий на цьому хості — відкат лише на відомий реліз')
-    ok, _, _ = host.activate(target, facts, 'rollback')
+    try:
+        ok, _, _ = host.activate(target, facts, 'rollback')
+    except subprocess.CalledProcessError as exc:
+        print(step_failure(exc), file=sys.stderr)
+        ok = False
     elapsed = time.monotonic() - started
     if not ok:
         host.record(sha=target, action='rollback', result='fail', previous=current)
-        print(f'rollback FAIL: {target} не пройшов health/smoke за {elapsed:.1f} с', file=sys.stderr)
+        print(f'rollback FAIL: {target} не пройшов активацію, health або smoke за {elapsed:.1f} с', file=sys.stderr)
         return 1
     within = elapsed <= ROLLBACK_BUDGET_S
     print(f'rollback {"OK" if within else "SLOW"}: {current} → {target} за {elapsed:.1f} с (бюджет {ROLLBACK_BUDGET_S} с)')
@@ -421,6 +454,7 @@ def main(argv=None):
     ap.add_argument('--systemd-run', default='/usr/bin/systemd-run', help=argparse.SUPPRESS)
     ap.add_argument('--health-url', default='http://127.0.0.1:4180/api/health', help=argparse.SUPPRESS)
     ap.add_argument('--health-wait', type=float, default=30.0, help=argparse.SUPPRESS)
+    ap.add_argument('--step-timeout', type=float, default=STEP_TIMEOUT_S, help=argparse.SUPPRESS)
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('check')
     sub.add_parser('bootstrap')
@@ -430,7 +464,7 @@ def main(argv=None):
     rollback = sub.add_parser('rollback')
     rollback.add_argument('--to')
     args = ap.parse_args(argv)
-    host = Host(args.root, args.systemctl, args.systemd_run, args.health_url, args.health_wait)
+    host = Host(args.root, args.systemctl, args.systemd_run, args.health_url, args.health_wait, step_timeout=args.step_timeout)
     facts = read_env_file(os.environ.get('PBT_DEPLOY_ENV') or host.p('/etc/pbt-site/deploy.env'))
     try:
         if args.cmd == 'check':
@@ -446,8 +480,7 @@ def main(argv=None):
         print(f'deploy REFUSED: {exc}', file=sys.stderr)
         return 2
     except subprocess.CalledProcessError as exc:
-        print(f'deploy FAIL: {" ".join(map(str, exc.cmd[:3]))} → код {exc.returncode}: {(exc.stderr or "").strip()[:300]}',
-              file=sys.stderr)
+        print(step_failure(exc), file=sys.stderr)
         return 1
 
 
