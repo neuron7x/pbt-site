@@ -1,5 +1,5 @@
 """Фікстури: ізольований сервер (власна БД, високі ліміти) + браузер Playwright."""
-import os, socket, subprocess, sys, time, urllib.request
+import os, re, socket, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 import pytest
 from playwright.sync_api import sync_playwright
@@ -11,11 +11,35 @@ def _free_port():
     s = socket.socket(); s.bind(('127.0.0.1', 0)); p = s.getsockname()[1]; s.close(); return p
 
 
+# Що тести задають самі, хоч би що було в оточенні машини: файла .env немає, рушій карти — порт, де ніхто не слухає
+# (типовий 4181 на хості займе справжній Valhalla), git без конфігу користувача й системи (підпис комітів, гаки, шаблони).
+PINNED = {'PBT_ENV_FILE': os.devnull, 'GEO_ENGINE_URL': 'http://127.0.0.1:9', 'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1'}
+
+
+def server_env_names():
+    """Усі змінні оточення, які читає сервер: ENV('X') і os.environ.get('X') у server/*.py. Список береться з коду,
+    тож нова змінна сервера потрапляє під ізоляцію сама (інші форми читання забороняє tests/test_ambient_isolation.py)."""
+    names = set()
+    for source in sorted((ROOT / 'server').glob('*.py')):
+        names.update(re.findall(r"(?:\bENV|\bos\.environ\.get)\(\s*'([A-Z][A-Z0-9_]*)'", source.read_text(encoding='utf-8')))
+    return names
+
+
+def isolate(environ):
+    """Прибрати з оточення все, що читає сервер, і поставити PINNED. Сервери тестів успадковують os.environ, тож без
+    цього ключ ANTHROPIC_API_KEY із оболонки вів тест у справжній API, ALLOWED_ORIGINS чи RATE_* міняли вердикти, а
+    заданий іззовні PBT_DATA_DIR спрямовував журнал і сіль тестів у стан живого сайту (аудит 12.12).
+    Стан сервера (журнал, сіль IP) — у власному тимчасовому каталозі сесії, не в репозиторному data/."""
+    for name in server_env_names():
+        environ.pop(name, None)
+    for name in [k for k in environ if k.startswith('GIT_CONFIG')]:           # і конфіг git з оточення: GIT_CONFIG_COUNT/KEY_n/VALUE_n, _PARAMETERS
+        environ.pop(name)
+    environ.update(PINNED)
+    environ['PBT_DATA_DIR'] = tempfile.mkdtemp(prefix='pbt-test-data-')
+
+
 def pytest_configure(config):
-    """Стан сервера (журнал, сіль IP) усіх тестів — у тимчасовому каталозі сесії, не в репозиторному data/: імпорт
-    server/app.py у процесі і кожен підпроцес успадковують PBT_DATA_DIR (за 9 год прогонів data/server.log виріс до 8 МБ)."""
-    import tempfile
-    os.environ.setdefault('PBT_DATA_DIR', tempfile.mkdtemp(prefix='pbt-test-data-'))
+    isolate(os.environ)
 
 
 @pytest.fixture(scope='session')
