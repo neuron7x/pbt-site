@@ -48,5 +48,9 @@ test('нерозібране обмеження й заборони для ва�
   assert.match(odd.warnings[0].text, /висота.*12'6"/);
   assert.deepEqual(describe({ hgv: 'no' }).warnings.map(w => w.key), ['over']);
   assert.deepEqual(describe({ hgv: 'destination' }).warnings.map(w => w.key), ['local']);
-  assert.deepEqual(describe({ hgv: 'yes' }).warnings, []);
+  for (const open of ['yes', 'designated', 'permissive']) assert.deepEqual(describe({ hgv: open }).warnings, [], open);
+  for (const closed of ['private', 'agricultural', 'forestry', 'permit', 'unknown_value']) {      // рецензія PR 140: не мовчати
+    const [w] = describe({ hgv: closed }).warnings;
+    assert.equal(w.key, 'local', closed); assert.match(w.text, new RegExp(`hgv=${closed}`));
+  }
 });

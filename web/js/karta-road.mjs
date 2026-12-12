@@ -19,6 +19,7 @@ const LIMIT = Object.freeze([      // тег OSM, поле габаритів, �
   ['maxweight', 't', 'маса', 'т'], ['maxaxleload', null, 'навантаження на вісь', 'т'], ['maxheight', 'h', 'висота', 'м'],
   ['maxwidth', 'w', 'ширина', 'м'], ['maxlength', 'l', 'довжина', 'м'],
 ]);
+const HGV_OPEN = new Set(['yes', 'designated', 'permissive']);
 const NUM = /^\s*(\d+(?:[.,]\d+)?)\s*(t|т|m|м)?\s*$/i;
 const n = v => String(v).replace('.', ',');
 
@@ -60,8 +61,11 @@ export function describe(osm, dims = {}) {
       warnings.push({ key: 'axle', text: `Навантаження на вісь обмежено ${n(lim)} т: звірте зі схемою осей автопоїзда.` });
     }
   }
+  /* hgv: дозволи — мовчать; заборона — застереження «не проходить»; усе інше (private, agricultural, forestry, permit,
+     невідоме) — застереження з дослівним значенням: доступ для вантажних обмежено, і логіст має це бачити */
   const hgv = tag('hgv');
   if (hgv === 'no') warnings.push({ key: 'over', text: 'Вантажним рух заборонено (hgv=no).' });
   else if (hgv === 'destination' || hgv === 'delivery') warnings.push({ key: 'local', text: 'Вантажним — лише під’їзд до місця призначення.' });
+  else if (hgv && !HGV_OPEN.has(hgv)) warnings.push({ key: 'local', text: `Доступ вантажним обмежено: hgv=${hgv} — уточніть дозвіл.` });
   return { rows, warnings };
 }
