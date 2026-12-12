@@ -1,0 +1,5 @@
+{
+  "schema": "pbt-test-removals-v1",
+  "note": "Свідомо прибрані або звужені тести. Без запису тут JUnit гілки не може мати менше, ніж JUnit незмінного main (tools/junit_ratchet.py). kind=removed: ідентичності в гілці бути не може. kind=reduced: потрібен min_cases.",
+  "entries": []
+}

@@ -3,12 +3,12 @@
 # малому екстракті, для повної збірки (geo-build.yml) і для репетиції на комп'ютері розробника. Fail-closed.
 #
 #   graph.sh <екстракт.osm.pbf> <каталог результату> <еталон.json> <мін. поселень> <мін. міст> [мін. обмежень] [мін. областей] [мін. громад]
-#   STAGES="graph places overlays verify coverage" (типово всі); COVERAGE_MIN — мін. частка міст і селищ, досяжних легковим (0,98): places і overlays потребують osmium-tool; graph і verify — лише pyvalhalla на PATH.
+#   STAGES="graph places overlays roads verify coverage" (типово всі); ROADS_MIN — мін. проїзних ліній із тегами ознак (100000); COVERAGE_MIN — мін. частка міст і селищ, досяжних легковим (0,98): places і overlays потребують osmium-tool; graph і verify — лише pyvalhalla на PATH.
 set -euo pipefail
 pbf=$(realpath "$1"); out=$(realpath -m "$2"); ref=$(realpath "$3"); min_places=$4; min_cities=$5
 min_restr=${6:-3000}; min_oblast=${7:-24}; min_hromada=${8:-1300}
 here=$(cd -P -- "$(dirname -- "$0")" && pwd)
-stages=${STAGES:-graph places overlays verify coverage}
+stages=${STAGES:-graph places overlays roads verify coverage}
 mkdir -p "$out"
 work=$(mktemp -d "$out/.work.XXXXXX"); trap 'rm -rf "$work"' EXIT
 
@@ -34,6 +34,12 @@ if [[ " $stages " == *" overlays "* ]]; then
   osmium tags-filter "$pbf" r/admin_level=4,6,7 -o "$work/admin.osm.pbf"
   osmium export "$work/admin.osm.pbf" -f geojsonseq -x print_record_separator=false --geometry-types=polygon \
     | python "$here/overlays.py" admin --out "$out/admin.json" --min-oblast "$min_oblast" --min-hromada "$min_hromada"
+fi
+if [[ " $stages " == *" roads "* ]]; then
+  # справжні теги проїзних ліній (матеріал і стан покриття, смуги, обмеження, мости): ключ — ідентифікатор лінії OSM,
+  # який рушій називає під точкою; геометрія не потрібна, тому без вузлів (-R) і текстом OPL
+  osmium tags-filter "$pbf" w/highway -R -o "$work/roads.osm.pbf"
+  osmium cat "$work/roads.osm.pbf" -t way -f opl | python "$here/roads.py" --out "$out/roads.sqlite" --min "${ROADS_MIN:-100000}"
 fi
 if [[ " $stages " == *" verify "* ]]; then
   python "$here/verify_routes.py" --tiles "$out/valhalla_tiles.tar" --reference "$ref" --out "$out/route-check.json"

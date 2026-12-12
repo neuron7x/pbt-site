@@ -61,7 +61,7 @@ def test_map_runs_under_strict_csp_and_a_click_gives_place_road_and_both_routes(
         pg.wait_for_function("() => document.querySelector('#ktPanel .is-truck')")
         text = pg.locator('#ktPanel').inner_text()
         for part in ('М-03 · Харківське шосе', 'магістральна', 'тверде, рівне', 'міст', 'По прямій (WGS84)',
-                     '145 км · 1 год 54 хв', '151,2 км · 2 год 32 хв'):
+                     '145 км · 1 год 54 хв', '151,2 км · 3 год 47 хв', 'за середньої швидкості 40 км/год'):       # автопоїзд: 151,2 ÷ 40 = 3,78 год
             assert part in text, (part, text)
         route = pg.evaluate("window.pbtMap.getSource('route').getData().then(d => d.features.map(f => [f.properties.profile, f.geometry.coordinates]))")
         assert route == [['auto', [[lon, lat] for lat, lon in LINE]], ['truck', [[lon, lat] for lat, lon in LINE[::2]]]]   # polyline6 → [lon, lat]
@@ -172,7 +172,7 @@ def test_reach_zone_layers_and_scale_bar_follow_the_map(browser, srv, tmp_path):
         pg.locator('#ktIsoMin').select_option('60')
         pg.wait_for_function("() => document.getElementById('ktIsoNote').textContent.includes('за 1 год 00 хв від бази')")
         iso = [req for a, req in eng.seen if a == 'isochrone']
-        assert iso[0]['contours'] == [{'time': 60}] and iso[0]['costing'] == 'truck' and iso[0]['locations'] == [{'lat': 49.5883, 'lon': 34.5514}]
+        assert iso[0]['contours'] == [{'distance': 40.0}] and iso[0]['costing'] == 'truck' and iso[0]['locations'] == [{'lat': 49.5883, 'lon': 34.5514}]
         assert pg.evaluate("window.pbtMap.getSource('iso').getData().then(d => d.features.length)") == 1
         pg.locator('#ktIsoMin').select_option('0')
         pg.wait_for_function("() => window.pbtMap.getSource('iso').getData().then(d => d.features.length === 0)")
@@ -212,6 +212,33 @@ def test_reach_zone_is_computed_for_the_entered_dimensions_and_names_them(browse
         sent = [req.get('costing_options') for a, req in eng.seen if a == 'isochrone']
         assert sent == [{'truck': geo.TRUCK}, {'truck': {**geo.TRUCK, 'weight': 62.0}}], sent
         assert pg.errors == [], pg.errors
+    finally:
+        c.close(); eng.close()
+
+
+def test_truck_time_and_reach_zone_follow_the_entered_travel_speed(browser, srv, tmp_path):
+    """Трал із технікою їде повільніше, ніж дозволяє дорога: час автопоїзда = довжина його маршруту ÷ введена середня
+    швидкість (типово 40 км/год), зона досяжності — шлях дорогами до v·T; обидва числа — з однієї моделі."""
+    eng = Engine(shapes=(polyline6(LINE), polyline6(LINE)))
+    c, pg = open_map(browser, srv, tmp_path, eng.url)
+    try:
+        pg.locator('#ktTools summary').click()
+        pg.locator('#ktIsoMin').select_option('90')
+        pg.locator('#ktMap canvas').click(position={'x': 300, 'y': 300})
+        pg.wait_for_function("() => document.querySelector('#ktPanel .is-truck')")
+        text = pg.locator('#ktPanel').inner_text()
+        assert '151,2 км · 3 год 47 хв' in text and 'за середньої швидкості 40 км/год' in text, text      # 226,8 хв → 227
+        pg.locator('#ktSpeed').fill('60')
+        pg.locator('#ktSpeed').blur()
+        pg.wait_for_function("() => document.querySelector('#ktPanel').textContent.includes('за середньої швидкості 60 км/год')")
+        assert '151,2 км · 2 год 32 хв' in pg.locator('#ktPanel').inner_text()                              # 151,2 хв → 152
+        pg.wait_for_function("() => document.getElementById('ktIsoNote').textContent.includes('зі швидкістю 60 км/год: дорогами до 90 км')")
+        zones = [req['contours'] for a, req in eng.seen if a == 'isochrone']
+        assert zones[0] == [{'distance': 60.0}] and zones[-1] == [{'distance': 90.0}], zones                # 40 і 60 км/год × 1,5 год
+        pg.locator('#ktSpeed').fill('200')                                                                  # поза межами — типова, і текст це називає
+        pg.locator('#ktSpeed').blur()
+        pg.wait_for_function("() => document.querySelector('#ktPanel').textContent.includes('за середньої швидкості 40 км/год')")
+        assert [e for e in pg.errors if '/api/geo/' in e] == [], pg.errors
     finally:
         c.close(); eng.close()
 

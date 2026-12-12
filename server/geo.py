@@ -2,8 +2,10 @@
 геоданих у GEO_DIR (ukraine.pmtiles, places.json, manifest.json — реліз geo-*, docs/geo/SPEC.md). Лише stdlib.
 
 Немає даних або рушій мовчить → Unavailable (503), ніколи не вигадане число. Відстань по прямій — еліпсоїд WGS84."""
+from contextlib import closing
 import json
 import math
+import sqlite3
 import threading
 import urllib.error
 import urllib.parse
@@ -13,6 +15,7 @@ BBOX = (44.0, 52.6, 22.0, 40.5)            # Україна з запасом: �
 TIMEOUT_S = 6.0
 TRUCK = {'height': 4.0, 'width': 2.55, 'length': 16.5, 'weight': 40.0, 'axle_load': 10.0}   # типовий автопоїзд із тралом
 TRUCK_LIMITS = {'height': (2.0, 6.0), 'width': (2.0, 6.0), 'length': (6.0, 30.0), 'weight': (3.5, 150.0)}
+REACH_KM = (1.0, 180.0)                    # радіус зони дорогами: швидкість ≤ 90 км/год × час ≤ 2 год
 KINDS = {'city': 0, 'town': 1, 'village': 2, 'hamlet': 3}
 CELL = 4                                    # клітинок сітки на градус (0,25° ≈ 18–28 км)
 
@@ -104,17 +107,32 @@ def route(a, b, dims=None):
     return out
 
 
-def isochrone(p, minutes, costing, dims=None):
-    """Зона досяжності за час. Автопоїзд — з тими самими габаритами, що й маршрут: без costing_options рушій
-    рахував би власний типовий вантажний, і зона розходилася б із маршрутом для того самого вантажу."""
-    if costing not in ('auto', 'truck') or minutes not in (15, 30, 60, 90, 120):
+def reach(text):
+    """Радіус зони досяжності дорогами, км (до десятих); порожньо → None (зона за часом рушія)."""
+    if text in (None, ''):
+        return None
+    try:
+        v = float(text)
+    except ValueError:
+        raise BadRequest('km') from None
+    if not (math.isfinite(v) and REACH_KM[0] <= v <= REACH_KM[1]):
+        raise BadRequest('km')
+    return round(v, 1)
+
+
+def isochrone(p, minutes, costing, dims=None, km=None):
+    """Зона досяжності: за час рушія (minutes) або за довжиною шляху дорогами (km — модель сталої швидкості
+    автопоїзда, web/js/karta-travel.mjs); рівно одне з двох. Автопоїзд — з тими самими габаритами, що й маршрут:
+    без costing_options рушій рахував би власний типовий вантажний, і зона розходилася б із маршрутом."""
+    if costing not in ('auto', 'truck') or (km is None) == (minutes == 0) or (km is None and minutes not in (15, 30, 60, 90, 120)):
         raise BadRequest('isochrone')
     body = {'locations': [{'lat': p[0], 'lon': p[1]}], 'costing': costing,
-            'contours': [{'time': minutes}], 'polygons': True, 'denoise': 0.5, 'generalize': 150}
+            'contours': [{'time': minutes} if km is None else {'distance': km}], 'polygons': True, 'denoise': 0.5, 'generalize': 150}
     if costing == 'truck':
         body['costing_options'] = {'truck': dims or TRUCK}
     fc = _engine('isochrone', body)
-    return {'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'properties': {'minutes': minutes, 'costing': costing},
+    props = {'minutes': minutes, 'costing': costing} if km is None else {'km': km, 'costing': costing}
+    return {'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'properties': props,
                                                        'geometry': f['geometry']} for f in fc.get('features', [])[:1]]}
 
 
@@ -206,8 +224,26 @@ def search(q, limit=8):
     return [_place(h[4]) for h in hits[:limit]]
 
 
+def road_tags(way_id):
+    """Теги лінії OSM із шару дорожніх ознак (roads.sqlite, ops/geo/roads.py) — дослівно, як їх вніс картограф.
+    Немає файла шару, рядка чи ідентифікатора → None: панель показує категорію рушія і не називає матеріалу."""
+    if type(way_id) is not int or way_id <= 0:
+        return None
+    path = _dir / 'roads.sqlite'
+    if not path.is_file():
+        return None
+    try:   # лише читання й без блокувань: файл замінюється цілим (os.replace), кожен запит відкриває чинний
+        with closing(sqlite3.connect(f'file:{urllib.parse.quote(str(path))}?mode=ro&immutable=1', uri=True, timeout=1)) as db:
+            row = db.execute('SELECT tags FROM road WHERE id = ?', (way_id,)).fetchone()
+        tags = json.loads(row[0]) if row else None
+    except (sqlite3.Error, ValueError):
+        return None
+    return {str(k)[:20]: str(v)[:40] for k, v in tags.items()} if isinstance(tags, dict) and tags else None
+
+
 def locate(p):
-    """Клік по довільній точці: найближче поселення й найближча дорога (назва, клас, покриття) з графа."""
+    """Клік по довільній точці: найближче поселення й найближча дорога з графа (назва, клас, категорія покриття)
+    плюс ідентифікатор лінії OSM і її справжні теги з шару дорожніх ознак (osm; None — шару чи тегів немає)."""
     out = {'lat': p[0], 'lon': p[1], 'place': nearest_place(p), 'admin': admin_at(p), 'road': None}
     res = _engine('locate', {'locations': [{'lat': p[0], 'lon': p[1]}], 'costing': 'auto', 'verbose': True})
     edges = (res[0] if isinstance(res, list) and res else {}).get('edges') or []
@@ -215,7 +251,8 @@ def locate(p):
         e = edges[0]
         info, edge = e.get('edge_info') or {}, e.get('edge') or {}
         cls = edge.get('classification') or {}
-        out['road'] = {'names': [str(n)[:120] for n in (info.get('names') or [])][:4],
+        way = info.get('way_id') if type(info.get('way_id')) is int else None
+        out['road'] = {'names': [str(n)[:120] for n in (info.get('names') or [])][:4], 'way': way, 'osm': road_tags(way),
                        'class': cls.get('classification'), 'surface': cls.get('surface'), 'use': cls.get('use'),
                        'bridge': bool(edge.get('bridge')), 'tunnel': bool(edge.get('tunnel'))}
     return out
